@@ -49,7 +49,6 @@
 - Start-up phases: `PROFILING    : Compiling Game scripts took: N ms`, also `CreateEntities`, `Game::LoadEntities`,
   `Entities load`, `Initializing road networks...`, `Loading StringTable`, `ScriptProjectManager init`.
 - Addons: `ENGINE       : gproj: '<path>/<Name>_<GUID>/addon.gproj' guid: '<GUID>' (packed)`.
-
 - With a player connected the stats line ends with `, [C0], PktLoss: 0/100, Rtt: 0 ms` (one block per client).
 - Timestamps: default `HH:MM:SS.mmm`, `-logTime datetime` gives `YYYY-MM-DD HH:MM:SS.mmm`, `-logTime none` none.
   Command line: `ENGINE : CLI Params: ...` (may contain passwords, redact).
