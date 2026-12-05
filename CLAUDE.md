@@ -90,6 +90,11 @@
   and prints a summary: max frame time percentiles, hitch share, entity load, worst intervals by max frame time, and
   hints checked against the log content. `muninn compare` compares two or more sessions (modset diff, load check).
   Not yet: script errors per mod, start-up costs, dependencies, trend view, report.txt/findings.json.
+- Huginn 0.1.0 (5 December 2026): project `Huginn/` (GUID `6B0B5C75E278A8F2`, symlinked into the Workbench addons),
+  `HGN_FrameSamplerSystem` registered via a `ChimeraSystemsConfig.conf` override, prints `HGN 1 start|min|stop` lines;
+  verified on the test server (`LOCALMODS=6B0B5C75E278A8F2 tools/run-server.sh`, the server compiles the unpacked
+  project itself). Engine lessons: `Print(stringVariable)` logs `string line = '...'`, use `PrintFormat("%1", line,
+  level: ...)`; `OnCleanup` runs on Ctrl+C shutdown; `System.MemoryAllocationKB()` is 0 on the Linux server.
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when

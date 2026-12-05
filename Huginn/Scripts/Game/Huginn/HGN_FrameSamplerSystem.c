@@ -2,18 +2,24 @@
 //!
 //! Lines (read by Muninn, format version HGN_FORMAT):
 //!   HGN 1 start version=0.1.0
-//!   HGN 1 min s=60 frames=3598 worst=124.3 n50=2 n100=1 mem=185432 self=0
+//!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 self=0 [mem=185432]
 //!   HGN 1 stop s=180 frames=10790 worst=124.3
 //!
 //! The mod only observes. Per frame it does a few additions and comparisons, no allocation, no logging.
 //!
+//! Frame time comes from the wall clock (System.GetTickCount between two frames, whole milliseconds), not from
+//! args.GetTimeSliceSeconds(). Test server, 5 December 2026: the wall clock gave 85 ms where -logStats gave 87.3 ms
+//! in the same second, while the time slice reported exactly 100.0 ms (likely the first frame after loading, which
+//! -logStats does not cover; whether the engine caps the time slice at 0.1 s stays open). The wall clock follows
+//! -logStats, so it is the measure.
+//!
 //! APIs, all used the same way in vanilla (data007):
-//! - GameSystem, InitInfo, OnInit, OnCleanup, OnUpdatePoint, args.GetTimeSliceSeconds(), ShouldBePaused:
+//! - GameSystem, InitInfo, OnInit, OnCleanup, OnUpdatePoint, ShouldBePaused:
 //!   scripts/Game/Systems/SCR_AmbientPatrolSystem.c
 //! - ESystemPoint.Frame: scripts/Game/Systems/EffectManagerSystem.c:7
 //! - System.MemoryAllocationKB(): scripts/Game/Network/NetworkedStats/Stats/SCR_MemoryNetworkedStat.c:31
 //! - System.GetTickCount(): scripts/Game/Editor/Components/Editor/SCR_ServerInfoEditorComponent.c:21
-//! - float.ToString(lenDec: 1): scripts/Game/UserActions/SCR_CampaignBuildingBuildUserAction.c:230
+//! - PrintFormat(..., level: LogLevel.NORMAL): scripts/Game/Global/SCR_SortedArray.c:167
 //! The system must be listed in Configs/Systems/ChimeraSystemsConfig.conf (override in this addon).
 class HGN_FrameSamplerSystem : GameSystem
 {
@@ -29,6 +35,9 @@ class HGN_FrameSamplerSystem : GameSystem
 
 	//! Per-second values of the last HGN_RING_SECONDS seconds, for the hitch context of the next step.
 	protected static const int HGN_RING_SECONDS = 64;
+
+	//! Tick count of the previous frame; 0 before the first frame.
+	protected int m_iLastTick;
 
 	// Current second
 	protected float m_fSecondMs;
@@ -85,8 +94,7 @@ class HGN_FrameSamplerSystem : GameSystem
 			worst = m_fMinuteWorstMs;
 
 		Print(string.Format("HGN %1 stop s=%2 frames=%3 worst=%4", HGN_FORMAT,
-			Math.Round((m_fSessionMs + m_fMinuteMs) / 1000), m_iSessionFrames + m_iMinuteFrames,
-			worst.ToString(lenDec: 1)), LogLevel.NORMAL);
+			Math.Round((m_fSessionMs + m_fMinuteMs) / 1000), m_iSessionFrames + m_iMinuteFrames, worst), LogLevel.NORMAL);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -97,11 +105,17 @@ class HGN_FrameSamplerSystem : GameSystem
 	}
 
 	//------------------------------------------------------------------------------------------------
-	// TODO(verify-api): is the time slice at the Frame point the real frame time (not clamped or scaled)?
-	// Checked by the first server test against the -logStats max frame time.
 	override event protected void OnUpdatePoint(WorldUpdatePointArgs args)
 	{
-		float ms = args.GetTimeSliceSeconds() * 1000;
+		int now = System.GetTickCount();
+		if (m_iLastTick == 0)
+		{
+			m_iLastTick = now;
+			return;
+		}
+		float ms = now - m_iLastTick;
+		m_iLastTick = now;
+
 
 		m_iSecondFrames++;
 		m_fSecondMs += ms;
@@ -153,9 +167,19 @@ class HGN_FrameSamplerSystem : GameSystem
 		if (m_fMinuteWorstMs > m_fSessionWorstMs)
 			m_fSessionWorstMs = m_fMinuteWorstMs;
 
-		Print(string.Format("HGN %1 min s=%2 frames=%3 worst=%4 n50=%5 n100=%6 mem=%7 self=%8", HGN_FORMAT,
-			Math.Round(m_fMinuteMs / 1000), m_iMinuteFrames, m_fMinuteWorstMs.ToString(lenDec: 1),
-			m_iMinuteLong, m_iMinuteHitch, System.MemoryAllocationKB(), m_iSelfMs), LogLevel.NORMAL);
+		string line = string.Format("HGN %1 min s=%2 frames=%3 worst=%4 n50=%5 n100=%6 self=%7", HGN_FORMAT,
+			Math.Round(m_fMinuteMs / 1000), m_iMinuteFrames, m_fMinuteWorstMs, m_iMinuteLong, m_iMinuteHitch,
+			m_iSelfMs);
+
+		// System.MemoryAllocationKB() returned 0 on the Linux dedicated server (test server, 5 December 2026);
+		// -logStats has the memory there. Only report it where it works.
+		int memKB = System.MemoryAllocationKB();
+		if (memKB > 0)
+			line += " mem=" + memKB;
+
+		// Print(variable) logs "string line = '...'"; PrintFormat logs the text itself
+		// (as in scripts/Autotest/WorkbenchGame/TestFramework/SCR_AutotestConfigValidationPlugin.c:44).
+		PrintFormat("%1", line, level: LogLevel.NORMAL);
 
 		m_fMinuteMs = 0;
 		m_iMinuteFrames = 0;

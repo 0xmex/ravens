@@ -88,11 +88,13 @@ or the panel does not expose the parameter), and `-logStats` cannot say what hap
 which mods the entities came from. Huginn adds exactly that and does not repeat what `-logStats` already gives for
 free (entity, AI and vehicle counts, memory, network per client).
 
-- **Frame sampler:** a `GameSystem` at `ESystemPoint.Frame` reads the frame time from
-  `WorldUpdatePointArgs.GetTimeSliceSeconds()` every frame and keeps, per second: the worst frame time, the number of
-  frames, and the frames of 50 ms or more. A few operations per frame, values go into a ring buffer (fixed size, no
-  allocation per sample, no static tables). Replaces `System.GetFPS()` once per second, which averages the hitches
-  away. `System.MemoryAllocationKB()` once per minute for the memory trend.
+- **Frame sampler (built, version 0.1.0):** `HGN_FrameSamplerSystem`, a `GameSystem` at `ESystemPoint.Frame`, server
+  only. It takes the frame time from the wall clock (`System.GetTickCount()` between two frames) and keeps, per
+  second: the worst frame time, the number of frames, and the frames of 50 and 100 ms or more. A few operations per
+  frame, values go into a ring buffer (fixed size, no allocation per sample, no static tables). Test server,
+  5 December 2026: worst frame 88 ms against 91.2 ms in `-logStats`, frame counts within 0.3 %. The time slice
+  (`GetTimeSliceSeconds()`) reported exactly 100.0 ms instead and is not used. `System.MemoryAllocationKB()` returns 0
+  on the Linux dedicated server, so `mem=` is only written where it is above 0; `-logStats` has the memory.
 - **Hitch detection:** a second whose worst frame time stands out against the moving baseline (and against the frame
   time the `-maxFPS` cap allows), not a fixed FPS threshold. The capped FPS of an idle server is no signal.
 - **Context at a hitch:** player and AI count, recent events (player joined or left, respawn wave, GM placements,
