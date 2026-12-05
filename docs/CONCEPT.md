@@ -1,4 +1,4 @@
-# Ravens: concept 0.1
+# Ravens: concept 0.2
 
 5 December 2026. Ravens has two parts named after Odin's ravens: **Huginn** (thought), the mod that collects data on
 the server and, opt-in, on clients; **Muninn** (memory), the offline analyser that reads the logs and Huginn's files
@@ -24,23 +24,45 @@ The mod only observes. It never stops, changes or unloads scripts or mods.
 | console.log `Module: Game; loaded Nx files; Nx classes; used N K of static memory` | Script init size of the whole modset | none (offline) | QM design, risk "Script init budget": with/without QM measured +332 K |
 | console.log `PROFILING : <step> took: N ms` | Start-up phases: compiling, entities load, CreateEntities, Game::LoadEntities, road networks, string tables | none (offline) | any server console.log |
 | console.log `gproj: '<path>/<Name>_<GUID>/addon.gproj' guid: '<GUID>'` | Loaded addons with folder name and GUID | none | any server console.log |
-| Workbench script profiler | Time per script function with file path | only in Workbench, not on a live server | to be documented for admins |
+| Workbench script profiler | Time per script function with file path | only in Workbench, not on a live server | to be documented for mod developers |
+| `System.GetTickCount()` | Millisecond clock in script; `GetTickCount(start)` returns the time since `start` | negligible | `scripts/Game/Generators/Common/SCR_TimeMeasurementHelper.c` (BeginMeasure, EndMeasure); also used by CryneX and Server Admin Tools |
+| `GameSystem` at `ESystemPoint.Frame` | Called once per frame; `WorldUpdatePointArgs.GetTimeSliceSeconds()` gives the frame time | a few operations per frame | `scripts/Game/Systems/FireDamageSystem.c:3-8,19-21` (pattern, FixedFrame), `scripts/Game/Systems/EffectManagerSystem.c:7` (Frame) |
+| `SCR_AddonTool.GetResourceAddons(prefab, true)` | The addons that ship or modify a prefab, so entities can be counted per mod | loads the prefab container on every call, needs a cache per prefab | `scripts/Game/Global/SCR_AddonTools.c:25` |
+| `GameProject.GetLoadedAddons()` | Loaded addon GUIDs from script (modset without parsing the log) | once at start | `scripts/Game/Global/SCR_AddonTools.c`, method `LoadAddons` |
+| `-checkInstance` + `DumpInstances(true)` | Script allocations as CSV in the log (count, class, file, line, method) | test server only | BI wiki "Script Profiling" |
+| Diag server `ArmaReforgerServerDiag` | Same server with the Diag Menu: "Slow script" log (off, 1, 2, 5, 10 ms) and script profiler; settings can be loaded with `-diagMenu <file>` | test server only | BI wiki "Development Executables", "Diag Menu", "Startup Parameters"; the binary ships with the Linux server |
 
 Not measurable from a mod: how long the scripts of other mods run. Enforce Script has no hook for timing foreign
-functions. Attribution to a mod therefore comes from the logs (errors and warnings carry a path), from start-up
-comparisons (with and without a mod), and for silent slow scripts from the Workbench profiler.
+functions. Attribution to a mod therefore comes from these sources, strongest first (decided 5 December 2026):
 
-Still to verify before use: the Workshop API for dependency lookup; `System.GetTickCount` or another millisecond clock in script; how a script path in a
+1. Script errors, warnings and log spam per mod (the lines carry a path).
+2. Entities per mod: which mods the dynamic entities come from at a hitch (Huginn, a hint, not proof).
+3. Comparing sessions (`muninn compare`): A/B runs or halving the modset, with each mod's dependencies kept
+   together. This is how admins find heavy mods today (Terabit KB, Loafhosts); Muninn makes it measurable.
+4. "Slow script" lines from the diag server on a test server, once its output is verified (see open items).
+5. Start-up cost per mod (compile-only runs, optional).
+
+The Workbench profiler is documented for mod developers, not as an admin tool. Class name prefixes are a weak hint:
+`modded class SCR_...` keeps the vanilla name.
+
+Still to verify before use: the Workshop API for dependency lookup; whether a `GameSystem` needs a systems config
+entry and runs on the dedicated server; the format of the diag server's "Slow script" lines and whether
+`-diagMenu <file>` enables them without a screen; whether `Print` from a frame callback can cause hitches; how a script path in a
 warning maps to an addon when several addons ship the same path (modded classes); whether a mod can read the
 `-logStats` values directly instead of parsing the log; file write limits on rented servers (`$logs:` vs `$profile:`).
 
 ## Server requirements for a good analysis
 
-Recommended start parameters (verified on 5 December 2026 with the Linux dedicated server):
+Recommended start parameters (verified on 5 December 2026 with the Linux dedicated server). Muninn checks them on
+the command line and against what the log actually contains:
 
 - `-logStats 10000`: one stats line every 10 s. Each line carries avg/min/max frame time of its interval, so 10 s
   locates a drop six times better than 60 s. Cost: one log line per interval (about 3 MB per day at 10 s). 60000
-  still works but only gives a minute grid.
+  still works but only gives a minute grid. `-logStats` without a value means every second (BI wiki, confirmed on the
+  test server); `-logStats 0` switches the lines off. Host panels may limit the interval: Loafhosts allows 120 to 600 s
+  (default 600). Muninn reports the interval it finds in the log.
+- Leave `-logLevel` out. With `-logLevel warning` the engine drops every normal line: the command line, the addon
+  list, PROFILING and the stats lines (test server, 5 December 2026). Muninn recognises such a log by their absence.
 - `-logTime datetime`: every line in console.log, script.log and error.log starts with `2026-12-05 17:47:22.605`.
   Without it the default is `17:47:22.605` (no date, the analyser counts days from the file header; long sessions
   past midnight become guesswork). `-logTime none` removes timestamps completely, then only counts are possible.
@@ -60,16 +82,44 @@ Test server: `tools/run-server.sh` (vanilla Conflict Arland by default, `MODS=gu
 
 ### 1. Huginn, the mod (server side, lightweight)
 
-- Samples `System.GetFPS()` and `System.MemoryAllocationKB()` once per second into a ring buffer (fixed size, no
-  allocation per sample, no static tables).
-- Detects drops: FPS below a threshold (config, default for example 20) or a sudden fall against the moving average.
-  For each drop it records the time and the context of the moment: player count, AI count, recent events in the last
-  seconds (player joined or left, respawn wave, GM placements, vehicle spawns), as far as vanilla events offer them
-  cheaply.
-- Memory trend: growth per hour over the session (leak suspicion).
-- Writes `$logs:huginn_report.txt` and `$logs:huginn_findings.json` every N minutes (default 10) and at shutdown.
-  No analysis on the server beyond simple thresholds, so the mod cannot cause drops itself.
+Why a mod at all, when `-logStats` exists: many admins cannot get a fine stats interval (host panels allow 120 to 600 s,
+or the panel does not expose the parameter), and `-logStats` cannot say what happened in the second of a hitch or
+which mods the entities came from. Huginn adds exactly that and does not repeat what `-logStats` already gives for
+free (entity, AI and vehicle counts, memory, network per client).
+
+- **Frame sampler:** a `GameSystem` at `ESystemPoint.Frame` reads the frame time from
+  `WorldUpdatePointArgs.GetTimeSliceSeconds()` every frame and keeps, per second: the worst frame time, the number of
+  frames, and the frames of 50 ms or more. A few operations per frame, values go into a ring buffer (fixed size, no
+  allocation per sample, no static tables). Replaces `System.GetFPS()` once per second, which averages the hitches
+  away. `System.MemoryAllocationKB()` once per minute for the memory trend.
+- **Hitch detection:** a second whose worst frame time stands out against the moving baseline (and against the frame
+  time the `-maxFPS` cap allows), not a fixed FPS threshold. The capped FPS of an idle server is no signal.
+- **Context at a hitch:** player and AI count, recent events (player joined or left, respawn wave, GM placements,
+  vehicle spawns) as far as vanilla events offer them cheaply, and a snapshot **entities per mod**: dynamic entities
+  grouped by `SCR_AddonTool.GetResourceAddons(prefab, true)`, spread over several frames with a fixed budget per
+  frame and a cache per prefab, marked as a hint. No full-world scan on a timer (CryneX queries the whole world every
+  5 minutes).
+- **Modset from script:** once at start, the loaded addons from `GameProject.GetLoadedAddons()`, so the modset is
+  known even when the addon lines are missing from the log.
+- **Own cost:** Huginn measures its own time per minute with `System.GetTickCount()` and reports it. The mod must
+  cost less than it measures.
+- **Output:** see "Huginn output" below (proposal, Ben decides). No analysis on the server beyond simple thresholds.
 - Config in `$profile:Huginn/config.json` (thresholds, intervals), created with defaults on first start.
+
+#### Huginn output (proposal, open)
+
+Everything goes into console.log as compact lines, one timeline with `-logStats` and the engine messages:
+
+- Prefix and format version on every line (`HGN 1 ...`), then `key=value` fields. The format can grow without breaking
+  Muninn (the Grafana regex for `-logStats` broke in 2025 on a format change).
+- One summary line per minute: frames, worst frame time, frames of 50 ms and 100 ms or more, memory, own cost.
+  About 1440 lines and 0.3 MB per day.
+- One line per hitch with the per-second values of the 30 s before it from the ring buffer, and the context. Rate
+  limited: at most one per 10 s, at most 60 per hour, then one line with the number suppressed.
+- A start line (version, config, modset) and a shutdown line (session summary).
+- Normal log level, so Huginn's own lines never count as warnings. With `-logLevel warning` they disappear together
+  with `-logStats`, and Muninn says so.
+- No files during the session; `report.txt` and `findings.json` come from Muninn.
 
 ### 1b. Client probe (opt-in, decided 5 December 2026)
 
@@ -124,12 +174,22 @@ Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's
   for anything missing (optional, needs network, API still to verify). The result is the full modset with the
   dependency tree, so findings can name the mod a dependency was pulled in by.
 
-- **Server FPS**: timeline from `-logStats` and the mod, worst minutes, drops with their context.
+- **Server performance**: timeline from `-logStats` and the mod. Max frame time per interval is the main measure
+  (median, p95, p99, worst; share of intervals with a frame of 100 ms or more), FPS only next to it and relative to
+  the `-maxFPS` cap. Worst intervals are ranked by max frame time. The average frame time per 1000 dynamic entities
+  (first live log: about +0.3 ms) relates load to frame time. The real stats interval comes from the timestamps.
 - **Script errors and warnings per mod**: counts and rate per minute, the noisiest paths, mapped to the addon.
   Error floods are a common real cause of drops.
 - **Start-up costs**: total static script memory, files and classes; the slow start-up phases.
 - **Correlation**: log lines in the seconds around each drop.
 - **Hints**: plain-language findings ranked by impact ("Mod X logs 400 errors per minute, starting with ...").
+
+**Compare sessions** (`muninn compare <session> <session> [...]`, decided 5 December 2026): one row per session with
+frame time percentiles, hitch share, load and memory trend, changes against the first session, the modset diff, and
+warnings when the load differs (players or AI by more than 25 %) or a side has fewer than 30 samples. A logs folder
+stands for all its sessions in time order, so the same command serves A/B tests, halving a modset and long-term
+trends over many sessions. To do: a trend view over many sessions (per day or week) and a significance measure that
+respects that consecutive samples are not independent.
 
 Optional, as a separate command: **init cost per mod**. Compile-only runs of the dedicated server, each with one mod
 left out, compare `used N K of static memory` and compile time. Runs on Ben's Linux server without players, like
@@ -146,12 +206,14 @@ versions, server parameters, and the time range. Small enough to paste into a ch
 1. **Analyser first**, on existing logs only: log reader (both timestamp formats), CLI params, `-logStats`, warnings
    and errors per mod, start-up costs, modset with dependencies, report.
    Gives value with zero risk and no mod needed. Test data: QM dev server logs.
-2. **Mod**: sampler, drop detection with context, report files in `$logs:`.
-   2b. **Client probe**: options tab with the opt-in setting (13 languages), client sampler, summaries to the server,
-   platform per player from the server.
-3. **Correlation and hints** in the analyser, reading the mod's files.
-4. **Init cost per mod** command.
-5. Workshop release (console compatible: scripts only, small).
+2. **Compare sessions** (`muninn compare`, first version done 5 December 2026), then the trend view.
+3. **Mod**: frame sampler, hitch detection with context and entities per mod, log lines.
+4. **Correlation and hints** in the analyser, reading Huginn's lines; diag server "Slow script" lines once verified.
+5. **Client probe** (1b): options tab with the opt-in setting (13 languages), client sampler, summaries to the
+   server, platform per player from the server. Moved back on 5 December 2026: it only measures FPS, causes on the
+   client (meshes, textures, particles) only show in the diag executable.
+6. **Init cost per mod** command.
+7. Workshop release (console compatible: scripts only, small).
 
 ## Open questions for Ben
 

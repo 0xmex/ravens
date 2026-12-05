@@ -59,6 +59,9 @@
   Command line: `ENGINE : CLI Params: ...` (may contain passwords, redact).
 - Test server: `tools/run-server.sh` (port 2021, profile in git-ignored `testdata/server/profile`).
 - `-logStats 0` switches the stats lines off (live server log, 6 h, no stats line). Muninn warns since `2c332e1`.
+  `-logStats` without a value logs every second (test server, 5 December 2026).
+- `-logLevel warning` drops every normal line: no `CLI Params`, no `gproj:`, no PROFILING, no stats lines; only
+  warnings, errors and a few context lines remain (test server, 5 December 2026). Muninn detects it by their absence.
 - Context lines: a log entry can be preceded by indented engine context lines with the same timestamp
   (`WORLD : UpdateEntities`, ` WORLD : Frame`, `  RPL : rpl::Pip::ProcessNetToGame`, then the indented message).
   They are not hitches or errors, only where in the frame the message was logged.
@@ -82,8 +85,12 @@
 
 ## Status (5 December 2026)
 
-- Muninn reads console.log (both timestamp formats, header, CLI params with redaction, `-logStats` lines) and prints a
-  summary with start-parameter hints. Not yet: script errors per mod, start-up costs, modset, report.txt/findings.json.
+- Muninn reads console.log (both timestamp formats, header, CLI params with redaction, `-logStats` lines, addon list)
+  and prints a summary: max frame time percentiles, hitch share, entity load, worst intervals by max frame time, and
+  hints checked against the log content. `muninn compare` compares two or more sessions (modset diff, load check).
+  Not yet: script errors per mod, start-up costs, dependencies, trend view, report.txt/findings.json.
+- Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
+  moved back. Huginn's output (log lines instead of files) is a proposal Ben still decides.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when
   `-logStats` is off; per-frame log spam detection (e.g. 1300 lines per minute from one mod).
 
