@@ -9,6 +9,7 @@
 #   LOGSTATS   -logStats interval in ms, default 10000 (Ravens recommendation)
 #   PROFILE    server profile folder, default <repo>/testdata/server/profile (git-ignored)
 #   PORT       bind port, default 2021 (QM uses 2001 and 2011)
+#   DEFINES    comma-separated script defines, e.g. HGN_TEST (Huginn test stalls, never on a live server)
 #   ADMINPW    admin password, only passed when set
 # Extra arguments are passed on to the server unchanged.
 set -euo pipefail
@@ -37,6 +38,11 @@ if [ -n "${LOCALMODS:-}" ]; then
 fi
 if [ ${#IDS[@]} -gt 0 ]; then
   ARGS+=(-addonsDir "$(IFS=,; echo "${DIRS[*]}")" -addons "$(IFS=,; echo "${IDS[*]}")")
+fi
+# -scrDefine sets a script preprocessor definition, one parameter per name (BI wiki, Startup Parameters)
+if [ -n "${DEFINES:-}" ]; then
+  IFS=, read -ra DEFS <<< "$DEFINES"
+  for d in "${DEFS[@]}"; do ARGS+=(-scrDefine "$d"); done
 fi
 if [ -n "${ADMINPW:-}" ]; then
   ARGS+=(-adminPassword "$ADMINPW")

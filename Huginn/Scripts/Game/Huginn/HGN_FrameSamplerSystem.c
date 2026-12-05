@@ -1,9 +1,11 @@
-//! Huginn (Ravens): measures every server frame and prints one summary line per minute into console.log.
+//! Huginn (Ravens): measures every server frame, prints one summary line per minute and one line per hitch into
+//! console.log.
 //!
 //! Lines (read by Muninn, format version HGN_FORMAT):
-//!   HGN 1 start version=0.1.0
-//!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 self=0 [mem=185432]
-//!   HGN 1 stop s=180 frames=10790 worst=124.3
+//!   HGN 1 start version=0.2.0
+//!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432]
+//!   HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,...,312,... frames=60,60,...,41,...
+//!   HGN 1 stop s=180 frames=10790 worst=124
 //!
 //! The mod only observes. Per frame it does a few additions and comparisons, no allocation, no logging.
 //!
@@ -13,6 +15,12 @@
 //! -logStats does not cover; whether the engine caps the time slice at 0.1 s stays open). The wall clock follows
 //! -logStats, so it is the measure.
 //!
+//! Hitch: a frame of at least max(HGN_HITCH_FRAME_MS, HGN_HITCH_FACTOR x baseline) after the warm-up. The baseline is
+//! an exponential moving average of the frame time that only learns from frames that are not hitches. The first
+//! hitch frame opens an event; hitch frames in the next HGN_EVENT_MS belong to it. Then one line is printed with the
+//! per-second values around it, and no new event starts before HGN_EVENT_COOLDOWN_MS after the first one. At most
+//! HGN_HITCH_LINES_PER_HOUR lines per hour; events beyond that are only counted (hsup= in the minute line).
+//!
 //! APIs, all used the same way in vanilla (data007):
 //! - GameSystem, InitInfo, OnInit, OnCleanup, OnUpdatePoint, ShouldBePaused:
 //!   scripts/Game/Systems/SCR_AmbientPatrolSystem.c
@@ -20,24 +28,47 @@
 //! - System.MemoryAllocationKB(): scripts/Game/Network/NetworkedStats/Stats/SCR_MemoryNetworkedStat.c:31
 //! - System.GetTickCount(): scripts/Game/Editor/Components/Editor/SCR_ServerInfoEditorComponent.c:21
 //! - PrintFormat(..., level: LogLevel.NORMAL): scripts/Game/Global/SCR_SortedArray.c:167
+//! - GetGame().GetPlayerManager().GetPlayerCount(): scripts/Game/Components/Voting/SCR_VotingBase.c:402
+//! - AIWorld.GetCurrentNumOfActiveAIs(): scripts/Game/generated/AI/AIWorld.c:19
+//! - float.ToString(lenDec: 1): scripts/Game/UserActions/SCR_CampaignBuildingBuildUserAction.c:230
 //! The system must be listed in Configs/Systems/ChimeraSystemsConfig.conf (override in this addon).
 class HGN_FrameSamplerSystem : GameSystem
 {
-	protected static const string HGN_VERSION = "0.1.0";
+	protected static const string HGN_VERSION = "0.2.0";
 	protected static const int HGN_FORMAT = 1;
 
-	//! Frames of this length or more count as long frames and as hitch frames, in ms.
+	//! Frames of this length or more count as long frames and as hitch-length frames, in ms.
 	protected static const float HGN_LONG_FRAME_MS = 50;
 	protected static const float HGN_HITCH_FRAME_MS = 100;
+
+	//! Hitch threshold relative to the baseline, and the weight of a new frame in the baseline.
+	protected static const float HGN_HITCH_FACTOR = 3;
+	protected static const float HGN_BASE_WEIGHT = 0.01;
+
+	//! No hitch detection in the first HGN_WARMUP_MS after the first frame (loading the world).
+	protected static const int HGN_WARMUP_MS = 30000;
+
+	//! An event collects hitch frames for HGN_EVENT_MS, the next event starts at the earliest HGN_EVENT_COOLDOWN_MS
+	//! after the start of the previous one.
+	protected static const int HGN_EVENT_MS = 5000;
+	protected static const int HGN_EVENT_COOLDOWN_MS = 10000;
+	protected static const int HGN_HITCH_LINES_PER_HOUR = 60;
+
+	//! Seconds before the hitch that the line shows; the seconds of the event window come on top.
+	protected static const int HGN_HITCH_SECONDS_BEFORE = 30;
 
 	//! Length of one summary, in ms of measured frame time.
 	protected static const float HGN_MINUTE_MS = 60000;
 
-	//! Per-second values of the last HGN_RING_SECONDS seconds, for the hitch context of the next step.
+	//! Per-second values of the last HGN_RING_SECONDS seconds.
 	protected static const int HGN_RING_SECONDS = 64;
 
-	//! Tick count of the previous frame; 0 before the first frame.
+	//! Tick counts of the first and the previous frame; 0 before the first frame.
+	protected int m_iFirstTick;
 	protected int m_iLastTick;
+
+	//! Moving average of the frame time, ms.
+	protected float m_fBaseMs;
 
 	// Current second
 	protected float m_fSecondMs;
@@ -48,6 +79,7 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected ref array<float> m_aRingWorstMs;
 	protected ref array<int> m_aRingFrames;
 	protected int m_iRingHead;
+	protected int m_iRingCount;
 
 	// Current minute
 	protected float m_fMinuteMs;
@@ -55,14 +87,32 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected float m_fMinuteWorstMs;
 	protected int m_iMinuteLong;
 	protected int m_iMinuteHitch;
+	protected int m_iMinuteEvents;
+	protected int m_iMinuteSuppressed;
+	protected int m_iMinuteCount;
 
-	//! Time the previous summary took (building and printing the line), reported in the next line, in ms.
+	//! Huginn's own time in this minute (hitch lines, and the previous minute line), in ms.
 	protected int m_iSelfMs;
+
+	// Hitch event
+	protected bool m_bEventOpen;
+	protected int m_iEventStartTick;
+	protected int m_iCooldownUntilTick;
+	protected float m_fEventWorstMs;
+	protected int m_iEventFrames;
+	protected float m_fEventBaseMs;
+	protected int m_iEventPlayers;
+	protected int m_iEventAI;
+	protected int m_iHourLines;
 
 	// Whole session
 	protected float m_fSessionMs;
 	protected int m_iSessionFrames;
 	protected float m_fSessionWorstMs;
+
+#ifdef HGN_TEST
+	protected ref HGN_TestStall m_TestStall;
+#endif
 
 	//------------------------------------------------------------------------------------------------
 	override static void InitInfo(WorldSystemInfo outInfo)
@@ -81,11 +131,15 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_aRingFrames = {};
 		m_aRingFrames.Resize(HGN_RING_SECONDS);
 
+#ifdef HGN_TEST
+		m_TestStall = new HGN_TestStall();
+		Print("HGN test stalls are on (-scrDefine HGN_TEST), never use this on a live server", LogLevel.WARNING);
+#endif
+
 		Print(string.Format("HGN %1 start version=%2", HGN_FORMAT, HGN_VERSION), LogLevel.NORMAL);
 	}
 
 	//------------------------------------------------------------------------------------------------
-	// TODO(verify-api): does OnCleanup run when the dedicated server shuts down? Checked by the first server test.
 	override event protected void OnCleanup()
 	{
 		// include the unfinished minute
@@ -110,12 +164,12 @@ class HGN_FrameSamplerSystem : GameSystem
 		int now = System.GetTickCount();
 		if (m_iLastTick == 0)
 		{
+			m_iFirstTick = now;
 			m_iLastTick = now;
 			return;
 		}
 		float ms = now - m_iLastTick;
 		m_iLastTick = now;
-
 
 		m_iSecondFrames++;
 		m_fSecondMs += ms;
@@ -134,11 +188,110 @@ class HGN_FrameSamplerSystem : GameSystem
 				m_iMinuteHitch++;
 		}
 
+		DetectHitch(now, ms);
+
 		if (m_fSecondMs >= 1000)
 			CloseSecond();
 
+		if (m_bEventOpen && now - m_iEventStartTick >= HGN_EVENT_MS)
+			CloseEvent(now);
+
 		if (m_fMinuteMs >= HGN_MINUTE_MS)
 			CloseMinute();
+
+#ifdef HGN_TEST
+		m_TestStall.Tick(now - m_iFirstTick);
+#endif
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Compares the frame with the baseline, opens or extends a hitch event, or updates the baseline.
+	protected void DetectHitch(int now, float ms)
+	{
+		if (m_fBaseMs == 0)
+			m_fBaseMs = ms;
+
+		float threshold = Math.Max(HGN_HITCH_FRAME_MS, HGN_HITCH_FACTOR * m_fBaseMs);
+		if (ms < threshold)
+		{
+			m_fBaseMs += HGN_BASE_WEIGHT * (ms - m_fBaseMs);
+			return;
+		}
+
+		if (now - m_iFirstTick < HGN_WARMUP_MS)
+			return;
+
+		if (m_bEventOpen)
+		{
+			m_iEventFrames++;
+			if (ms > m_fEventWorstMs)
+				m_fEventWorstMs = ms;
+			return;
+		}
+
+		// hitch frames in the cooldown after an event still count in n50/n100 of the minute line
+		if (now < m_iCooldownUntilTick)
+			return;
+
+		m_bEventOpen = true;
+		m_iEventStartTick = now;
+		m_iCooldownUntilTick = now + HGN_EVENT_COOLDOWN_MS;
+		m_iEventFrames = 1;
+		m_fEventWorstMs = ms;
+		m_fEventBaseMs = m_fBaseMs;
+		m_iMinuteEvents++;
+
+		m_iEventPlayers = -1;
+		PlayerManager players = GetGame().GetPlayerManager();
+		if (players)
+			m_iEventPlayers = players.GetPlayerCount();
+
+		m_iEventAI = -1;
+		AIWorld aiWorld = GetGame().GetAIWorld();
+		if (aiWorld)
+			m_iEventAI = aiWorld.GetCurrentNumOfActiveAIs();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Ends the event window and prints the hitch line, unless the hourly limit is reached.
+	protected void CloseEvent(int now)
+	{
+		m_bEventOpen = false;
+		if (m_iHourLines >= HGN_HITCH_LINES_PER_HOUR)
+		{
+			m_iMinuteSuppressed++;
+			return;
+		}
+		m_iHourLines++;
+
+		int start = System.GetTickCount();
+
+		// the seconds before the hitch plus the seconds of the event window, oldest first
+		int count = HGN_HITCH_SECONDS_BEFORE + HGN_EVENT_MS / 1000;
+		if (count > m_iRingCount)
+			count = m_iRingCount;
+
+		string worstList;
+		string framesList;
+		for (int i = 0; i < count; i++)
+		{
+			int index = (m_iRingHead - count + i + HGN_RING_SECONDS) % HGN_RING_SECONDS;
+			if (i > 0)
+			{
+				worstList += ",";
+				framesList += ",";
+			}
+			worstList += ((int)m_aRingWorstMs[index]).ToString();
+			framesList += m_aRingFrames[index].ToString();
+		}
+
+		string line = string.Format("HGN %1 hitch delay=%2 ms=%3 n=%4 base=%5 players=%6 ai=%7", HGN_FORMAT,
+			now - m_iEventStartTick, (int)m_fEventWorstMs, m_iEventFrames, m_fEventBaseMs.ToString(lenDec: 1),
+			m_iEventPlayers, m_iEventAI);
+		line += " worst=" + worstList + " frames=" + framesList;
+		PrintFormat("%1", line, level: LogLevel.NORMAL);
+
+		m_iSelfMs += System.GetTickCount() - start;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -148,6 +301,8 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_aRingWorstMs[m_iRingHead] = m_fSecondWorstMs;
 		m_aRingFrames[m_iRingHead] = m_iSecondFrames;
 		m_iRingHead = (m_iRingHead + 1) % HGN_RING_SECONDS;
+		if (m_iRingCount < HGN_RING_SECONDS)
+			m_iRingCount++;
 
 		m_fSecondMs = 0;
 		m_iSecondFrames = 0;
@@ -157,7 +312,8 @@ class HGN_FrameSamplerSystem : GameSystem
 	//------------------------------------------------------------------------------------------------
 	//! Prints the minute summary and starts the next minute.
 	//! System.GetTickCount() has whole milliseconds only, so the cost per frame (microseconds) cannot be measured;
-	//! self covers the summary work, which is the only place where Huginn does more than arithmetic.
+	//! self covers the hitch lines and the previous minute line, the only places where Huginn does more than
+	//! arithmetic.
 	protected void CloseMinute()
 	{
 		int start = System.GetTickCount();
@@ -167,9 +323,12 @@ class HGN_FrameSamplerSystem : GameSystem
 		if (m_fMinuteWorstMs > m_fSessionWorstMs)
 			m_fSessionWorstMs = m_fMinuteWorstMs;
 
-		string line = string.Format("HGN %1 min s=%2 frames=%3 worst=%4 n50=%5 n100=%6 self=%7", HGN_FORMAT,
+		string line = string.Format("HGN %1 min s=%2 frames=%3 worst=%4 n50=%5 n100=%6 hitches=%7 self=%8", HGN_FORMAT,
 			Math.Round(m_fMinuteMs / 1000), m_iMinuteFrames, m_fMinuteWorstMs, m_iMinuteLong, m_iMinuteHitch,
-			m_iSelfMs);
+			m_iMinuteEvents, m_iSelfMs);
+
+		if (m_iMinuteSuppressed > 0)
+			line += " hsup=" + m_iMinuteSuppressed;
 
 		// System.MemoryAllocationKB() returned 0 on the Linux dedicated server (test server, 5 December 2026);
 		// -logStats has the memory there. Only report it where it works.
@@ -186,7 +345,14 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_fMinuteWorstMs = 0;
 		m_iMinuteLong = 0;
 		m_iMinuteHitch = 0;
+		m_iMinuteEvents = 0;
+		m_iMinuteSuppressed = 0;
 
+		m_iMinuteCount++;
+		if (m_iMinuteCount % 60 == 0)
+			m_iHourLines = 0;
+
+		// this minute line counts towards the next minute's self
 		m_iSelfMs = System.GetTickCount() - start;
 	}
 }
