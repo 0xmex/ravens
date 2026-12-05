@@ -1,0 +1,72 @@
+// Package addons reads the loaded addons from the gproj lines of console.log (ENGINE channel):
+//
+//	gproj: '/path/addons/MFDFramework_64EE818E08AFCF94/addon.gproj' guid: '64EE818E08AFCF94' (packed)
+//	gproj: '/path/to/QM_Core/addon.gproj' guid: '6B036E23C9D5EFD9'
+//
+// Workshop downloads live in folders named <Name>_<GUID>; local projects use their own folder name.
+package addons
+
+import (
+	"path"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Addon is one loaded addon.
+type Addon struct {
+	Name   string // folder name without the _<GUID> suffix
+	GUID   string
+	Packed bool // loaded from a packed Workshop download
+}
+
+var gprojRe = regexp.MustCompile(`^gproj: '(.*)' guid: '([0-9A-Fa-f]+)'( \(packed\))?`)
+
+// Parse reads the text of an ENGINE entry. It returns false if the text is not a gproj line.
+func Parse(text string) (Addon, bool) {
+	m := gprojRe.FindStringSubmatch(text)
+	if m == nil {
+		return Addon{}, false
+	}
+	p := strings.ReplaceAll(m[1], `\`, "/")
+	dir := path.Base(path.Dir(p))
+	if dir == "." || dir == "/" {
+		dir = strings.TrimSuffix(path.Base(p), ".gproj")
+	}
+	guid := strings.ToUpper(m[2])
+	name := dir
+	if i := strings.LastIndexByte(dir, '_'); i > 0 && strings.EqualFold(dir[i+1:], guid) {
+		name = dir[:i]
+	}
+	return Addon{Name: name, GUID: guid, Packed: m[3] != ""}, true
+}
+
+// Set is a modset keyed by GUID.
+type Set map[string]Addon
+
+// Add inserts an addon; the first entry for a GUID wins.
+func (s Set) Add(a Addon) {
+	if _, ok := s[a.GUID]; !ok {
+		s[a.GUID] = a
+	}
+}
+
+// Diff returns the addons in b that are not in a (added) and those in a that are not in b (removed), sorted by name.
+func Diff(a, b Set) (added, removed []Addon) {
+	for g, x := range b {
+		if _, ok := a[g]; !ok {
+			added = append(added, x)
+		}
+	}
+	for g, x := range a {
+		if _, ok := b[g]; !ok {
+			removed = append(removed, x)
+		}
+	}
+	byName := func(l []Addon) {
+		sort.Slice(l, func(i, j int) bool { return strings.ToLower(l[i].Name) < strings.ToLower(l[j].Name) })
+	}
+	byName(added)
+	byName(removed)
+	return added, removed
+}
