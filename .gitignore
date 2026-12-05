@@ -1,0 +1,15 @@
+# Workbench rebuilds this database itself
+resourceDatabase.rdb
+
+# enfusion-mcp handlers, never part of the mod
+**/Scripts/WorkbenchGame/EnfusionMCP/
+
+# Vanilla or third-party reference copies, never committed
+ref/
+
+# Logs and local test data (may contain player names and IDs)
+*.log
+logs/
+profile/
+testdata/
+__pycache__/

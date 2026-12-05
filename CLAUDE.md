@@ -1,0 +1,56 @@
+# Perfmon: notes for Claude Code
+
+## Project
+
+- Arma Reforger server performance monitor (working name, Ben may rename it). Started 5 December 2026 as a side
+  project next to Quartermaster (QM, `~/arma/quartermaster`).
+- Goal: make it easier for admins to analyse a modset and test new mods. Output: `report.txt` in the server's session
+  log folder, plus `findings.json` for an AI. The mod only observes, it never stops or changes scripts or mods.
+- Concept: `docs/CONCEPT.md` (read it first). It lists what is verified measurable and what is not.
+- Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo.
+- Ben decides scope and priorities; Claude leads the technical side. Talk to Ben in German; everything in the repo is
+  English (code, comments, commits, docs).
+
+## Rules carried over from Ben's other mods (see ~/arma/CLAUDE.md and ~/arma/quartermaster/CLAUDE.md)
+
+1. Never guess engine APIs. Check every vanilla class or method in the game's scripts through the arga-enfusion tools
+   (pak_grep, pak_cat; scripts live in data007) and cite file:line. Mark anything unverified with `// TODO(verify-api)`.
+2. Do not create or hand-edit `.meta`, `.gproj` or GUIDs, never invent GUIDs. Ben creates resources in Workbench,
+   Claude edits their text afterwards; resolve GUIDs with rdb_guid_of.
+3. Workbench only through Steam. Check that port 5775 listens before any wb_* call. Never use wb_launch or mod_build.
+4. Remove the EnfusionMCP handlers (`Scripts/WorkbenchGame/EnfusionMCP/`, git-ignored) before every publish.
+5. No statically initialized tables or large static arrays (script init budget). Fixed-size buffers, no allocation per
+   sample. The mod must cost less than it measures.
+6. Prefix everything (`PFM_` as working prefix).
+7. Server-side only; nothing runs on clients unless needed.
+8. Commit after each step, style `area: change`, messages end with
+   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push, tag or rewrite history without Ben's OK.
+9. Never commit logs or test data (player names, Identity IDs).
+10. When Ben is to start the game and test something, post the current Reforger startup parameters with the request.
+
+## Environment (Ben's machine, CachyOS)
+
+- Dedicated server (Linux): `~/.local/share/Steam/steamapps/common/Arma Reforger Server/ArmaReforgerServer`.
+  QM's scripts in `~/arma/quartermaster/testdata/server/` show how Ben runs it: `run.sh` (command line mode,
+  `-logStats 60000`, `-maxFPS 60`, `-profile`, `-addonsDir`, `-addons`), `compile-check-mods.sh` (compile and stop).
+  Copy the approach, not the files (testdata is git-ignored there).
+- Workshop mods downloaded by the client: `~/.local/share/Steam/steamapps/compatdata/1874880/pfx/drive_c/users/steamuser/Documents/My Games/ArmaReforger/addons/<Name>_<GUID>/`.
+- Server logs: `<profile>/logs/logs_<date>_<time>/console.log`, `script.log`, `error.log`.
+  Real sample logs: `~/arma/quartermaster/testdata/server/profile/logs/` (local only, do not copy into this repo).
+- Client logs (Reforger runs in the Workbench Proton prefix 1874880): `.../compatdata/1874880/pfx/drive_c/users/steamuser/Documents/My Games/ArmaReforger/logs/`.
+- Workbench addons folder: `.../compatdata/1874880/pfx/drive_c/users/steamuser/Documents/My Games/ArmaReforgerWorkbench/addons/`
+  (Ben's addons are symlinked there).
+
+## Log formats seen (5 December 2026)
+
+- `-logStats`: `DEFAULT      : FPS: 60.0, frame time (avg: 16.7 ms, min: 2.5 ms, max: 55.9 ms, mean: 16.7 ms, median: 16.5 ms), Mem: 178154 kB, Player: 0, AI: 4, AIChar: 0, Veh: 0 (0), Proj (S: 0, M: 0, G: 0 | 0), Streaming(Dynam: 81, Static: 6958, Disabled: 25 | New: 0, Del: 0, Bump: 16)`
+- Script warnings: `SCRIPT    (W): @"scripts/Game/Editor/.../SCR_EditableEntityComponent.c,787": 'GetPlayerPlatformKind' is obsolete`
+- Init size: `SCRIPT       : Module: Game; loaded Nx files; Nx classes; used N K of static memory; ...`
+- Start-up phases: `PROFILING    : Compiling Game scripts took: N ms`, also `CreateEntities`, `Game::LoadEntities`,
+  `Entities load`, `Initializing road networks...`, `Loading StringTable`, `ScriptProjectManager init`.
+- Addons: `ENGINE       : gproj: '<path>/<Name>_<GUID>/addon.gproj' guid: '<GUID>' (packed)`.
+
+## Workflow
+
+- Plan mode before engine work. Small steps, Ben compiles and tests, then continue.
+- Start with milestone 1 (offline analyser on existing logs), see `docs/CONCEPT.md`.

@@ -1,0 +1,85 @@
+# Perfmon: concept 0.1
+
+Working name, Ben may rename it. 5 December 2026.
+
+## Goal
+
+Help server admins analyse a modset and test new mods: what costs server performance, when, and which mod is likely
+behind it. The result is a `report.txt` in the server's session log folder that an admin can read, plus a compact
+`findings.json` that can be handed to an AI for deeper analysis.
+
+The mod only observes. It never stops, changes or unloads scripts or mods.
+
+## What is measurable (verified on 5 December 2026)
+
+| Source | What it gives | Cost | Reference |
+|---|---|---|---|
+| Server parameter `-logStats <ms>` | One line per interval in console.log: `FPS: 60.0, frame time (avg, min, max, mean, median), Mem: <kB>, Player, AI, AIChar, Veh, Proj (S, M, G), Streaming(Dynam, Static, Disabled, New, Del, Bump)` | none, engine built in | QM dev server runs with `-logStats 60000`, see `~/arma/quartermaster/testdata/server/run.sh` and its logs |
+| `System.GetFPS()` | Current FPS, from script | negligible | `scripts/Game/Network/NetworkedStats/Stats/SCR_ServerFPSNetworkedStat.c:24` |
+| `System.MemoryAllocationKB()` | Allocated memory, from script | negligible | `scripts/Game/Network/NetworkedStats/Stats/SCR_MemoryNetworkedStat.c:31` |
+| `$logs:` file system | Writing files into the current session log folder | file I/O, keep rare | `scripts/Game/GameMode/Statistics/SCR_GameModeStatistics.c:458` (`FileIO.OpenFile("$logs:/" + filename, FileMode.WRITE)`) |
+| console.log `SCRIPT (W)` / `(E)` lines | Warnings and errors with the script path, e.g. `@"scripts/Game/....c,787"` | none (offline) | any server console.log |
+| console.log `Module: Game; loaded Nx files; Nx classes; used N K of static memory` | Script init size of the whole modset | none (offline) | QM design, risk "Script init budget": with/without QM measured +332 K |
+| console.log `PROFILING : <step> took: N ms` | Start-up phases: compiling, entities load, CreateEntities, Game::LoadEntities, road networks, string tables | none (offline) | any server console.log |
+| console.log `gproj: '<path>/<Name>_<GUID>/addon.gproj' guid: '<GUID>'` | Loaded addons with folder name and GUID | none | any server console.log |
+| Workbench script profiler | Time per script function with file path | only in Workbench, not on a live server | to be documented for admins |
+
+Not measurable from a mod: how long the scripts of other mods run. Enforce Script has no hook for timing foreign
+functions. Attribution to a mod therefore comes from the logs (errors and warnings carry a path), from start-up
+comparisons (with and without a mod), and for silent slow scripts from the Workbench profiler.
+
+Still to verify before use: `System.GetTickCount` or another millisecond clock in script; how a script path in a
+warning maps to an addon when several addons ship the same path (modded classes); whether a mod can read the
+`-logStats` values directly instead of parsing the log; file write limits on rented servers (`$logs:` vs `$profile:`).
+
+## Parts
+
+### 1. The mod (server only, lightweight)
+
+- Samples `System.GetFPS()` and `System.MemoryAllocationKB()` once per second into a ring buffer (fixed size, no
+  allocation per sample, no static tables).
+- Detects drops: FPS below a threshold (config, default for example 20) or a sudden fall against the moving average.
+  For each drop it records the time and the context of the moment: player count, AI count, recent events in the last
+  seconds (player joined or left, respawn wave, GM placements, vehicle spawns), as far as vanilla events offer them
+  cheaply.
+- Memory trend: growth per hour over the session (leak suspicion).
+- Writes `$logs:perfmon_report.txt` and `$logs:perfmon_findings.json` every N minutes (default 10) and at shutdown.
+  No analysis on the server beyond simple thresholds, so the mod cannot cause drops itself.
+- Config in `$profile:Perfmon/config.json` (thresholds, intervals), created with defaults on first start.
+
+### 2. The analyser (offline, Python, runs anywhere)
+
+Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's report and findings). Output: a
+`report.txt` (and the same as JSON) with:
+
+- **Server FPS**: timeline from `-logStats` and the mod, worst minutes, drops with their context.
+- **Script errors and warnings per mod**: counts and rate per minute, the noisiest paths, mapped to the addon.
+  Error floods are a common real cause of drops.
+- **Start-up costs**: total static script memory, files and classes; the slow start-up phases.
+- **Correlation**: log lines in the seconds around each drop.
+- **Hints**: plain-language findings ranked by impact ("Mod X logs 400 errors per minute, starting with ...").
+
+Optional, as a separate command: **init cost per mod**. Compile-only runs of the dedicated server, each with one mod
+left out, compare `used N K of static memory` and compile time. Runs on Ben's Linux server without players, like
+QM's `testdata/server/compile-check-mods.sh`. Needs dependency handling (a mod that others depend on cannot be left
+out alone).
+
+### 3. Report for an AI
+
+`findings.json`: compact, no raw logs, every finding with evidence lines (shortened), the modset with GUIDs and
+versions, server parameters, and the time range. Small enough to paste into a chat.
+
+## Milestones (proposal)
+
+1. **Analyser first**, on existing logs only: parse `-logStats`, warnings and errors per mod, start-up costs, report.
+   Gives value with zero risk and no mod needed. Test data: QM dev server logs.
+2. **Mod**: sampler, drop detection with context, report files in `$logs:`.
+3. **Correlation and hints** in the analyser, reading the mod's files.
+4. **Init cost per mod** command.
+5. Workshop release (console compatible: scripts only, small).
+
+## Open questions for Ben
+
+- Name and prefix (working name `perfmon`, prefix `PFM_`).
+- Public Workshop mod or for the group only?
+- Should the analyser also run as a website or only as a script?

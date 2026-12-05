@@ -1,0 +1,1 @@
+- [Perfmon](perfmon-project.md) — Nebenprojekt Server-Performance-Monitor, alles in ~/arma/perfmon/CLAUDE.md
