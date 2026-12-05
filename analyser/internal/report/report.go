@@ -227,7 +227,7 @@ func printHuginn(p func(string, ...any), s *session) {
 			if !x.Time.IsZero() {
 				when = x.Time.Format("15:04:05.000")
 			}
-			p("    %s  %6.0f ms  %d frames  normal %5.1f ms  players %s  AI %s  worst in the %ds before %s",
+			p("    %s  %6.0f ms  %d frames  normal %5.1f ms  players %s  AI soldiers %s  worst in the %ds before %s",
 				when, x.Ms, x.Frames, x.BaseMs, count(x.Players), count(x.AI),
 				max(len(x.SecWorst)-huginn.EventSeconds, 0), beforeText(x))
 		}

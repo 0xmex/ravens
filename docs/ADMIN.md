@@ -50,7 +50,8 @@ Lines Huginn writes (format version `1`, read by Muninn):
 
 **Hitch:** a frame of 100 ms or more that is also at least three times the server's normal frame time. Huginn
 waits 5 s after the first hitch frame, collects further hitch frames into the same event (`n`), then writes one line
-with the worst frame (`ms`), the normal frame time before it (`base`), players and active AI at the moment of the
+with the worst frame (`ms`), the normal frame time before it (`base`), players and active AI soldiers (`ai`, the
+same count as `AIChar` in the `-logStats` lines; their `AI` also counts AI groups and vehicle agents) at the moment of the
 hitch, and the worst frame and frame count of each second around it (30 s before, 5 s after). The first 30 s after
 the start are skipped, because loading the world always stalls. At most one hitch line every 10 s and 60 per hour;
 further events are only counted in the minute line, so the totals stay complete.
@@ -108,7 +109,5 @@ added or removed, and a warning when the load differs by more than 25 % or a ses
 - No report file yet: Muninn prints to the terminal (`report.txt` and `findings.json` for AI tools are planned).
 - Script errors per mod, start-up costs, entities per mod at a hitch and recent events (joins, Game Master
   placements) are planned, not built.
-- `ai=` counts the agents the engine reports as active; on the test server this looked like AI characters only, to be
-  checked on a server with AI soldiers.
 - Huginn's memory field (`mem=`) stays empty on Linux servers; the `-logStats` lines carry the memory.
 - Without a clean shutdown the stop line is missing (Muninn says so); the minute lines are still complete.

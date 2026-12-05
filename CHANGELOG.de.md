@@ -8,6 +8,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Muninns Hänger-Liste schreibt „AI soldiers“: Huginns `ai=` zählt aktive KI-Soldaten, genau wie `AIChar` in den
+  `-logStats`-Zeilen (mit einem gespawnten Trupp auf dem Testserver geprüft). Die Admin-Anleitung erklärt den
+  Unterschied zu `AI`, das auch KI-Gruppen und Fahrzeug-Agenten zählt.
+
 ## [0.3.0] - 2026-12-05 (Muninn im Browser)
 
 ### Neu

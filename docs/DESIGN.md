@@ -110,7 +110,8 @@ free (entity, AI and vehicle counts, memory, network per client).
   an exponential moving average of the frame time (weight 0.01) that only learns from frames that are not hitches;
   not a fixed FPS threshold, since the capped FPS of an idle server is no signal. No detection in the first 30 s
   (loading the world). The first hitch frame opens an event, hitch frames in the next 5 s belong to it; then one
-  line with the worst frame, the number of hitch frames, the baseline, players, active AI and the per-second values
+  line with the worst frame, the number of hitch frames, the baseline, players, active AI soldiers (`ai=`, the same
+  count as `AIChar` in `-logStats`, checked with a spawned squad on 5 December 2026) and the per-second values
   of the 35 s around it. The next event starts at the earliest 10 s after the previous one; at most 60 lines per
   hour, events beyond are counted in the minute line. Test server, 5 December 2026: three planned events at the
   expected seconds (`-logStats` showed them in the same second), three stalls within 2 s gave one event with `n=3`.

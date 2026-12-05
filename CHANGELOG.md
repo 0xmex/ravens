@@ -8,6 +8,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- Muninn's hitch list says "AI soldiers": Huginn's `ai=` counts active AI soldiers, the same as `AIChar` in the
+  `-logStats` lines (checked with a spawned squad on the test server). The admin guide explains the difference to
+  `AI`, which also counts AI groups and vehicle agents.
+
 ## [0.3.0] - 2026-12-05 (Muninn in the browser)
 
 ### Added

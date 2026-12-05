@@ -5,7 +5,7 @@ likely behind it. Named after Odin's ravens:
 
 | Part | What it does |
 | --- | --- |
-| **Huginn** (thought) | Server mod. Measures every server frame and writes compact lines into `console.log`: one summary per minute and one line per hitch, with players, active AI and the seconds before it. Only observes, writes no files, costs a few operations per frame. |
+| **Huginn** (thought) | Server mod. Measures every server frame and writes compact lines into `console.log`: one summary per minute and one line per hitch, with players, active AI soldiers and the seconds before it. Only observes, writes no files, costs a few operations per frame. |
 | **Muninn** (memory) | Offline analyser, one program per platform. Reads a session's `console.log` (engine `-logStats` lines, start parameters, loaded addons, Huginn's lines) and prints a report; `muninn compare` compares sessions, for A/B tests of a mod or long-term trends. |
 
 Muninn works without Huginn, on the engine's own log lines. Huginn adds what the engine log cannot say: the exact

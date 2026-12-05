@@ -112,6 +112,7 @@ class HGN_FrameSamplerSystem : GameSystem
 
 #ifdef HGN_TEST
 	protected ref HGN_TestStall m_TestStall;
+	protected ref array<AIAgent> m_aTestAgents = {};
 #endif
 
 	//------------------------------------------------------------------------------------------------
@@ -246,12 +247,33 @@ class HGN_FrameSamplerSystem : GameSystem
 		if (players)
 			m_iEventPlayers = players.GetPlayerCount();
 
-		// TODO(verify-api): which agents count as active? 0 on the test server where -logStats showed AI 7 and
-		// AIChar 0, so probably AI characters only; to check with AI soldiers on the map.
+		// Active AI characters (the AI budget, scripts/Game/generated/AI/AIWorld.c:18-19). Test server with a spawned
+		// rifle squad, 5 December 2026: 6, the same as AIChar in -logStats; AI there (14) also counts groups and other
+		// agents (AIWorld.GetAIAgents).
 		m_iEventAI = -1;
 		AIWorld aiWorld = GetGame().GetAIWorld();
 		if (aiWorld)
 			m_iEventAI = aiWorld.GetCurrentNumOfActiveAIs();
+
+#ifdef HGN_TEST
+		// Which AI count does what? AIWorld.GetAIAgents and AIGroup : AIAgent: scripts/Game/generated/AI/AIWorld.c:26,
+		// scripts/Game/generated/AI/AIGroup.c:16; AIAgent.GetControlledEntity: scripts/Game/generated/AI/AIAgent.c:18.
+		if (aiWorld)
+		{
+			aiWorld.GetAIAgents(m_aTestAgents);
+			int groups, controlled;
+			foreach (AIAgent agent : m_aTestAgents)
+			{
+				if (AIGroup.Cast(agent))
+					groups++;
+				else if (agent && agent.GetControlledEntity())
+					controlled++;
+			}
+			PrintFormat("HGN test ai active=%1 limit=%2 agents=%3 groups=%4 controlled=%5", m_iEventAI,
+				aiWorld.GetLimitOfActiveAIs(), m_aTestAgents.Count(), groups, controlled, level: LogLevel.NORMAL);
+			m_aTestAgents.Clear();
+		}
+#endif
 	}
 
 	//------------------------------------------------------------------------------------------------

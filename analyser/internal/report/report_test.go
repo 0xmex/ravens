@@ -184,7 +184,7 @@ func TestRunHuginnSection(t *testing.T) {
 	}
 	for _, want := range []string{"version      0.1.0", "2 minutes, 7140 frames, 59.5 FPS", "212.4 ms (minute ending 20:02:00)",
 		"4 of 50 ms or more, 1 of 100 ms", "no stop line",
-		"hitches      1 events", "20:01:25.100     212 ms  1 frames  normal  16.7 ms  players 3  AI ?  worst in the 3s before 90 ms"} {
+		"hitches      1 events", "20:01:25.100     212 ms  1 frames  normal  16.7 ms  players 3  AI soldiers ?  worst in the 3s before 90 ms"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, out.String())
 		}
