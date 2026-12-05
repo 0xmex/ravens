@@ -2,10 +2,11 @@
 //! console.log.
 //!
 //! Lines (read by Muninn, format version HGN_FORMAT):
-//!   HGN 1 start version=0.4.0
+//!   HGN 1 start version=0.5.0
 //!   HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0     (once per loaded addon, after the start line)
-//!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432]
+//!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432] ev=spawn:12,death:3
 //!   HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,...,312,... frames=60,60,...,41,...
+//!     evh=spawn:6 ev10=join:1 evmods=SilencePVEMod:6,DCOAI:6     (HGN_EventCounter)
 //!   HGN 1 ents why=timer total=38211 vanilla=30102 ... (HGN_EntityCensus, every 5 minutes and after a hitch)
 //!   HGN 1 stop s=180 frames=10790 worst=124
 //!
@@ -38,7 +39,7 @@
 //! The system must be listed in Configs/Systems/ChimeraSystemsConfig.conf (override in this addon).
 class HGN_FrameSamplerSystem : GameSystem
 {
-	protected static const string HGN_VERSION = "0.4.0";
+	protected static const string HGN_VERSION = "0.5.0";
 	protected static const int HGN_FORMAT = 1;
 
 	//! Frames of this length or more count as long frames and as hitch-length frames, in ms.
@@ -115,6 +116,7 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected float m_fSessionWorstMs;
 
 	protected ref HGN_EntityCensus m_Census;
+	protected ref HGN_EventCounter m_Events;
 
 #ifdef HGN_TEST
 	protected ref HGN_TestStall m_TestStall;
@@ -146,6 +148,8 @@ class HGN_FrameSamplerSystem : GameSystem
 		Print(string.Format("HGN %1 start version=%2", HGN_FORMAT, HGN_VERSION), LogLevel.NORMAL);
 		PrintModset();
 		m_Census = new HGN_EntityCensus(HGN_FORMAT);
+		m_Events = new HGN_EventCounter(HGN_RING_SECONDS);
+		m_Events.TrySubscribe();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -167,6 +171,8 @@ class HGN_FrameSamplerSystem : GameSystem
 	//------------------------------------------------------------------------------------------------
 	override event protected void OnCleanup()
 	{
+		m_Events.Unsubscribe();
+
 		// include the unfinished minute
 		float worst = m_fSessionWorstMs;
 		if (m_fMinuteWorstMs > worst)
@@ -213,7 +219,7 @@ class HGN_FrameSamplerSystem : GameSystem
 				m_iMinuteHitch++;
 		}
 
-		DetectHitch(now, ms);
+		m_Events.EndFrame(DetectHitch(now, ms));
 		m_iSelfMs += m_Census.Tick(now);
 
 		if (m_fSecondMs >= 1000)
@@ -232,7 +238,8 @@ class HGN_FrameSamplerSystem : GameSystem
 
 	//------------------------------------------------------------------------------------------------
 	//! Compares the frame with the baseline, opens or extends a hitch event, or updates the baseline.
-	protected void DetectHitch(int now, float ms)
+	//! Returns 0 for a frame outside an event, 1 for the first frame of a new event, 2 for a further hitch frame.
+	protected int DetectHitch(int now, float ms)
 	{
 		if (m_fBaseMs == 0)
 			m_fBaseMs = ms;
@@ -241,23 +248,23 @@ class HGN_FrameSamplerSystem : GameSystem
 		if (ms < threshold)
 		{
 			m_fBaseMs += HGN_BASE_WEIGHT * (ms - m_fBaseMs);
-			return;
+			return 0;
 		}
 
 		if (now - m_iFirstTick < HGN_WARMUP_MS)
-			return;
+			return 0;
 
 		if (m_bEventOpen)
 		{
 			m_iEventFrames++;
 			if (ms > m_fEventWorstMs)
 				m_fEventWorstMs = ms;
-			return;
+			return 2;
 		}
 
 		// hitch frames in the cooldown after an event still count in n50/n100 of the minute line
 		if (now < m_iCooldownUntilTick)
-			return;
+			return 0;
 
 		m_bEventOpen = true;
 		m_iEventStartTick = now;
@@ -300,6 +307,7 @@ class HGN_FrameSamplerSystem : GameSystem
 			m_aTestAgents.Clear();
 		}
 #endif
+		return 1;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -338,7 +346,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		string line = string.Format("HGN %1 hitch delay=%2 ms=%3 n=%4 base=%5 players=%6 ai=%7", HGN_FORMAT,
 			now - m_iEventStartTick, (int)m_fEventWorstMs, m_iEventFrames, m_fEventBaseMs.ToString(lenDec: 1),
 			m_iEventPlayers, m_iEventAI);
-		line += " worst=" + worstList + " frames=" + framesList;
+		line += " worst=" + worstList + " frames=" + framesList + m_Events.EventFields();
 		PrintFormat("%1", line, level: LogLevel.NORMAL);
 
 		m_iSelfMs += System.GetTickCount() - start;
@@ -357,6 +365,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_fSecondMs = 0;
 		m_iSecondFrames = 0;
 		m_fSecondWorstMs = 0;
+		m_Events.CloseSecond();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -385,6 +394,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		int memKB = System.MemoryAllocationKB();
 		if (memKB > 0)
 			line += " mem=" + memKB;
+		line += m_Events.MinuteField();
 
 		// Print(variable) logs "string line = '...'"; PrintFormat logs the text itself
 		// (as in scripts/Autotest/WorkbenchGame/TestFramework/SCR_AutotestConfigValidationPlugin.c:44).

@@ -4,7 +4,8 @@
 //!
 //! Schedule (ms since the first measured frame): an AI rifle squad spawns at the first spawn point at 20 s (so the
 //! AI counts of the hitch lines can be checked against -logStats), one 250 ms stall at 45 s, three within 2 s at
-//! 135 s (one event), one at 225 s.
+//! 135 s (one event), one at 225 s together with a second squad spawned in the same frame (to check the event
+//! counts and the involved mods of a hitch line).
 //!
 //! APIs: SCR_SpawnPoint.GetSpawnPoints(): scripts/Game/GameMode/Respawn/SCR_SpawnPoint.c:527;
 //! GetGame().SpawnEntityPrefab(Resource.Load(...), world, params) with params.Transform[3]:
@@ -45,6 +46,8 @@ class HGN_TestStall
 			return;
 
 		m_iStep++;
+		if (m_iStep == 5)
+			SpawnSquad();
 		int end = System.GetTickCount() + HGN_STALL_MS;
 		while (System.GetTickCount() < end)
 		{
