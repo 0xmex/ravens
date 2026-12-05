@@ -9,9 +9,15 @@
 - Goal: make it easier for admins to analyse a modset and test new mods. Output: Muninn writes `report.txt` and
   `findings.json` (for an AI) from the downloaded logs. Huginn only writes log lines into console.log, no files on the
   server, so Muninn is required (decided 5 December 2026). The mod only observes, it never stops or changes scripts or mods.
-- Concept: `docs/CONCEPT.md` (read it first). It lists what is verified measurable and what is not.
+- Design: `docs/DESIGN.md` (read it first). It lists what is verified measurable and what is not. Admin guide:
+  `docs/ADMIN.md`. Changes: `CHANGELOG.md` and `CHANGELOG.de.md`. License: MIT (decided 5 December 2026, also for
+  Huginn on the Workshop, entered there as a custom license).
+- Versioning like QM: `<Reforger minor>.<feature>.<patch>`, `0.x.y` during development, Huginn and Muninn share one
+  number (`HGN_VERSION` in `HGN_FrameSamplerSystem.c`, `version` in `analyser/cmd/muninn/main.go`). Update
+  `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at the
+  latest; tag `v<version>`, no tag without the German section.
 - Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo. Hosting decided 5 December 2026: GitHub
-  under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens` (not created yet).
+  under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens`, public.
 - Ben decides scope and priorities; Claude leads the technical side. Talk to Ben in German; everything in the repo is
   English (code, comments, commits, docs).
 
@@ -95,6 +101,8 @@
   verified on the test server (`LOCALMODS=6B0B5C75E278A8F2 tools/run-server.sh`, the server compiles the unpacked
   project itself). Engine lessons: `Print(stringVariable)` logs `string line = '...'`, use `PrintFormat("%1", line,
   level: ...)`; `OnCleanup` runs on Ctrl+C shutdown; `System.MemoryAllocationKB()` is 0 on the Linux server.
+- Huginn 0.2.0 (5 December 2026): hitch detection with context (`HGN 1 hitch ...`), test stalls only with
+  `DEFINES=HGN_TEST tools/run-server.sh` (`-scrDefine HGN_TEST`). Muninn lists the hitch events in its HUGINN section.
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when
@@ -103,7 +111,7 @@
 ## Workflow
 
 - Plan mode before engine work. Small steps, Ben compiles and tests, then continue.
-- Start with milestone 1 (offline analyser on existing logs), see `docs/CONCEPT.md`.
+- Start with milestone 1 (offline analyser on existing logs), see `docs/DESIGN.md`.
 - Analyser: Go, standard library only, in `analyser/`. Check with `gofmt -l .`, `go vet ./...`, `go test ./...`;
   build with `go build -o muninn ./cmd/muninn` (Windows: `GOOS=windows GOARCH=amd64`). Binaries are git-ignored.
   Test fixtures are hand-written lines in the tests, never copies of real logs.

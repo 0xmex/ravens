@@ -1,8 +1,19 @@
-# Ravens: concept 0.2
+# Ravens: design 0.3
 
-5 December 2026. Ravens has two parts named after Odin's ravens: **Huginn** (thought), the mod that collects data on
-the server and, opt-in, on clients; **Muninn** (memory), the offline analyser that reads the logs and Huginn's files
-and writes the report.
+5 December 2026 · Ben
+
+Ravens has two parts named after Odin's ravens: **Huginn** (thought), the mod that collects data on the server and,
+opt-in, on clients; **Muninn** (memory), the offline analyser that reads the logs and Huginn's lines and writes the
+report. This document is the single source for implementation. Version 0.2 (concept) set the attribution order and
+Huginn's output; 0.3 (5 December 2026) records the frame sampler and the hitch detection as built and tested, and
+takes over QM's versioning. Admin documentation: [ADMIN.md](ADMIN.md); changes per release: [CHANGELOG.md](../CHANGELOG.md).
+
+## Versioning
+
+`<Reforger minor>.<feature>.<patch>` from the first public release on, `0.x.y` during development. Huginn and Muninn
+share one version number and are released together (Huginn's start line and `muninn version` show it). Every
+release gets a tag `v<version>` and a section in `CHANGELOG.md` and `CHANGELOG.de.md`. Huginn's line format has its
+own number (`HGN 1`), raised only when a change would break older Muninn versions.
 
 ## Goal
 
@@ -27,7 +38,7 @@ The mod only observes. It never stops, changes or unloads scripts or mods.
 | console.log `gproj: '<path>/<Name>_<GUID>/addon.gproj' guid: '<GUID>'` | Loaded addons with folder name and GUID | none | any server console.log |
 | Workbench script profiler | Time per script function with file path | only in Workbench, not on a live server | to be documented for mod developers |
 | `System.GetTickCount()` | Millisecond clock in script; `GetTickCount(start)` returns the time since `start` | negligible | `scripts/Game/Generators/Common/SCR_TimeMeasurementHelper.c` (BeginMeasure, EndMeasure); also used by CryneX and Server Admin Tools |
-| `GameSystem` at `ESystemPoint.Frame` | Called once per frame; `WorldUpdatePointArgs.GetTimeSliceSeconds()` gives the frame time | a few operations per frame | `scripts/Game/Systems/FireDamageSystem.c:3-8,19-21` (pattern, FixedFrame), `scripts/Game/Systems/EffectManagerSystem.c:7` (Frame) |
+| `GameSystem` at `ESystemPoint.Frame` | Called once per frame; the frame time comes from `System.GetTickCount()` between two calls (`GetTimeSliceSeconds()` reported a flat 100.0 ms on a 85 ms frame) | a few operations per frame | `scripts/Game/Systems/FireDamageSystem.c:3-8,19-21` (pattern, FixedFrame), `scripts/Game/Systems/EffectManagerSystem.c:7` (Frame) |
 | `SCR_AddonTool.GetResourceAddons(prefab, true)` | The addons that ship or modify a prefab, so entities can be counted per mod | loads the prefab container on every call, needs a cache per prefab | `scripts/Game/Global/SCR_AddonTools.c:25` |
 | `GameProject.GetLoadedAddons()` | Loaded addon GUIDs from script (modset without parsing the log) | once at start | `scripts/Game/Global/SCR_AddonTools.c`, method `LoadAddons` |
 | `-checkInstance` + `DumpInstances(true)` | Script allocations as CSV in the log (count, class, file, line, method) | test server only | BI wiki "Script Profiling" |
@@ -95,9 +106,18 @@ free (entity, AI and vehicle counts, memory, network per client).
   5 December 2026: worst frame 88 ms against 91.2 ms in `-logStats`, frame counts within 0.3 %. The time slice
   (`GetTimeSliceSeconds()`) reported exactly 100.0 ms instead and is not used. `System.MemoryAllocationKB()` returns 0
   on the Linux dedicated server, so `mem=` is only written where it is above 0; `-logStats` has the memory.
-- **Hitch detection:** a second whose worst frame time stands out against the moving baseline (and against the frame
-  time the `-maxFPS` cap allows), not a fixed FPS threshold. The capped FPS of an idle server is no signal.
-- **Context at a hitch:** player and AI count, recent events (player joined or left, respawn wave, GM placements,
+- **Hitch detection (built, version 0.2.0):** a frame of at least `max(100 ms, 3 x baseline)`, where the baseline is
+  an exponential moving average of the frame time (weight 0.01) that only learns from frames that are not hitches;
+  not a fixed FPS threshold, since the capped FPS of an idle server is no signal. No detection in the first 30 s
+  (loading the world). The first hitch frame opens an event, hitch frames in the next 5 s belong to it; then one
+  line with the worst frame, the number of hitch frames, the baseline, players, active AI and the per-second values
+  of the 35 s around it. The next event starts at the earliest 10 s after the previous one; at most 60 lines per
+  hour, events beyond are counted in the minute line. Test server, 5 December 2026: three planned events at the
+  expected seconds (`-logStats` showed them in the same second), three stalls within 2 s gave one event with `n=3`.
+- **Test stalls:** `HGN_TestStall` holds single frames on purpose so the detection can be checked; it compiles only
+  with `-scrDefine HGN_TEST` (`tools/run-server.sh`: `DEFINES=HGN_TEST`) and warns in the log. The only place where
+  Huginn changes what it measures, and never in a release build.
+- **Context at a hitch (next steps):** recent events (player joined or left, respawn wave, GM placements,
   vehicle spawns) as far as vanilla events offer them cheaply, and a snapshot **entities per mod**: dynamic entities
   grouped by `SCR_AddonTool.GetResourceAddons(prefab, true)`, spread over several frames with a fixed budget per
   frame and a cache per prefab, marked as a hint. No full-world scan on a timer (CryneX queries the whole world every
@@ -211,7 +231,8 @@ versions, server parameters, and the time range. Small enough to paste into a ch
    and errors per mod, start-up costs, modset with dependencies, report.
    Gives value with zero risk and no mod needed. Test data: QM dev server logs.
 2. **Compare sessions** (`muninn compare`, first version done 5 December 2026), then the trend view.
-3. **Mod**: frame sampler, hitch detection with context and entities per mod, log lines.
+3. **Mod**: frame sampler (0.1.0), hitch detection with context (0.2.0), entities per mod and modset from script
+   next, log lines.
 4. **Correlation and hints** in the analyser, reading Huginn's lines; diag server "Slow script" lines once verified.
 5. **Client probe** (1b): options tab with the opt-in setting (13 languages), client sampler, summaries to the
    server, platform per player from the server. Moved back on 5 December 2026: it only measures FPS, causes on the
