@@ -13,3 +13,8 @@ logs/
 profile/
 testdata/
 __pycache__/
+
+# Analyser build output
+/analyser/perfmon
+/analyser/perfmon.exe
+/dist/

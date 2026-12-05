@@ -69,7 +69,15 @@ Test server: `tools/run-server.sh` (vanilla Conflict Arland by default, `MODS=gu
   No analysis on the server beyond simple thresholds, so the mod cannot cause drops itself.
 - Config in `$profile:Perfmon/config.json` (thresholds, intervals), created with defaults on first start.
 
-### 2. The analyser (offline, Python, runs anywhere)
+### 2. The analyser (offline, Go, one file per platform)
+
+Written in Go (decided 5 December 2026): one static binary per platform (Windows, Linux, macOS), cross-compiled
+from Linux, no runtime to install, standard library only. Admins download it from GitHub releases (with SHA256
+checksums) and run it on a log folder; most will run it on Windows with logs downloaded from a rented server.
+No AppImage needed, the Linux binary already runs without installation. Later option: the same code compiled to
+WebAssembly as a web page where the logs never leave the browser. Windows code signing is an open question
+(without it SmartScreen warns on first start). Code: `analyser/`, tests with `go test ./...`.
+
 
 Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's report and findings). Output: a
 `report.txt` (and the same as JSON) with:
@@ -111,4 +119,4 @@ versions, server parameters, and the time range. Small enough to paste into a ch
 
 - Name and prefix (working name `perfmon`, prefix `PFM_`).
 - Public Workshop mod or for the group only?
-- Should the analyser also run as a website or only as a script?
+- Should the analyser also run as a website (WebAssembly) besides the binaries?

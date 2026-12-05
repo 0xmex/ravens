@@ -58,3 +58,6 @@
 
 - Plan mode before engine work. Small steps, Ben compiles and tests, then continue.
 - Start with milestone 1 (offline analyser on existing logs), see `docs/CONCEPT.md`.
+- Analyser: Go, standard library only, in `analyser/`. Check with `gofmt -l .`, `go vet ./...`, `go test ./...`;
+  build with `go build -o perfmon ./cmd/perfmon` (Windows: `GOOS=windows GOARCH=amd64`). Binaries are git-ignored.
+  Test fixtures are hand-written lines in the tests, never copies of real logs.
