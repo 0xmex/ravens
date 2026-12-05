@@ -186,8 +186,25 @@ class HGN_EventCounter
 
 	//------------------------------------------------------------------------------------------------
 	//! Ends a frame. hitch: 0 no hitch frame, 1 first frame of a new hitch event, 2 further frame of the open event.
-	void EndFrame(int hitch)
+	//! Before the end of the warm-up (counted false) the events are dropped: loading the world registers hundreds
+	//! of editable entities (Arland: 667 in the first minute), which would drown the session's numbers.
+	void EndFrame(int hitch, bool counted)
 	{
+		if (!counted)
+		{
+			for (int k = 0; k < HGN_KINDS; k++)
+			{
+				m_aFrame[k] = 0;
+			}
+			for (int i = 0; i < m_iFrameEntities; i++)
+			{
+				m_aFrameEntities[i] = null;
+			}
+			m_iFrameEntities = 0;
+			m_iFrameEntitiesLost = 0;
+			return;
+		}
+
 		if (hitch == 1)
 		{
 			for (int k = 0; k < HGN_KINDS; k++)

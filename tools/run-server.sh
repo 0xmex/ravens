@@ -8,10 +8,15 @@
 #   LOCALMODS  comma-separated GUIDs of unpacked projects in this repo (e.g. Huginn), loaded from the repo folder
 #   LOGSTATS   -logStats interval in ms, default 10000 (Ravens recommendation)
 #   PROFILE    server profile folder, default <repo>/testdata/server/profile (git-ignored)
-#   PORT       bind port, default 2021 (QM uses 2001 and 2011)
 #   DEFINES    comma-separated script defines, e.g. HGN_TEST (Huginn test stalls, never on a live server)
 #   ADMINPW    admin password, only passed when set
 # Extra arguments are passed on to the server unchanged.
+# The server listens on UDP 2001: the port is a config file entry (bindPort/publicPort), not a startup parameter,
+# and command line mode has no config file (test 6 December 2026: -bindPort 2021 was ignored, it listened on 2001).
+# Do not run it next to another local server on 2001 (QM's test server).
+# Join from the client (Steam launch options of Arma Reforger), Huginn loaded from this repo:
+#   -addonsDir "Z:\home\ben\arma\ravens" -addons 6B0B5C75E278A8F2 -client 127.0.0.1:2001
+# with MODS=... add the same GUIDs to -addons (the client finds them in its download folder).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(dirname "$HERE")"
@@ -22,7 +27,6 @@ mkdir -p "$PROFILE"
 
 ARGS=(
   -server "${SCENARIO:-{C41618FD18E9D714\}Missions/23_Campaign_Arland.conf}"
-  -bindPort "${PORT:-2021}"
   -profile "$PROFILE"
   -maxFPS 60
   -logStats "${LOGSTATS:-10000}"

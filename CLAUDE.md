@@ -38,7 +38,10 @@
 8. Commit after each step, style `area: change`, messages end with
    `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push, tag or rewrite history without Ben's OK.
 9. Never commit logs or test data (player names, Identity IDs).
-10. When Ben is to start the game and test something, post the current Reforger startup parameters with the request.
+10. Every time Ben is to join the test server or start the game to test something, post with the request the
+    server's startup parameters and the client's Steam launch options, ready to paste (Ben, 6 December 2026). Client
+    for the test server: `-addonsDir "Z:\home\ben\arma\ravens" -addons 6B0B5C75E278A8F2[,<MODS GUIDs>]
+    -client 127.0.0.1:2001` (worked on 6 December 2026; the client loads the unpacked Huginn project).
 11. All user-facing text in the 13 Reforger languages via a CSV and generated string tables, like QM (concept 1b).
 
 ## Environment (Ben's machine, CachyOS)
@@ -67,7 +70,8 @@
 - With a player connected the stats line ends with `, [C0], PktLoss: 0/100, Rtt: 0 ms` (one block per client).
 - Timestamps: default `HH:MM:SS.mmm`, `-logTime datetime` gives `YYYY-MM-DD HH:MM:SS.mmm`, `-logTime none` none.
   Command line: `ENGINE : CLI Params: ...` (may contain passwords, redact).
-- Test server: `tools/run-server.sh` (port 2021, profile in git-ignored `testdata/server/profile`).
+- Test server: `tools/run-server.sh` (UDP port 2001: `-bindPort` is no startup parameter, only a config entry, so
+  the script does not set it; profile in git-ignored `testdata/server/profile`).
 - `-logStats 0` switches the stats lines off (live server log, 6 h, no stats line). Muninn warns since `2c332e1`.
   `-logStats` without a value logs every second (test server, 5 December 2026).
 - `-logLevel warning` drops every normal line: no `CLI Params`, no `gproj:`, no PROFILING, no stats lines; only
@@ -113,7 +117,8 @@
   server-config-snippet.json` with `SCENARIO='{67760B769C2D1E5F}Missions/SilencePVEKunar.conf' MODS=<its 8 GUIDs>`.
 - Huginn 0.5.0 (6 December 2026, not released yet): `HGN_EventCounter`, events around hitches (`evh`, `ev10`,
   `evmods`, minute `ev`). Engine lessons: `out` is a keyword too; an AI group spawns its members in the frames after
-  the group (squad: hitch frame `edit:1`, members later `spawn:6`).
+  the group (squad: hitch frame `edit:1`, members later `spawn:6`). Join test with Ben (6 December 2026): join,
+  pspawn, death and left all counted. Events before the 30 s warm-up are dropped (world load: 667 edit).
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when

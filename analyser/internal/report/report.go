@@ -406,7 +406,11 @@ func printCensus(p func(string, ...any), s *session) {
 	for _, c := range cs {
 		maxMs = max(maxMs, c.MaxMs)
 	}
-	p("  entities     %d census passes, dynamic entities by the addon that defines their prefab (a hint, not proof;", len(cs))
+	passes := "census passes"
+	if len(cs) == 1 {
+		passes = "census pass"
+	}
+	p("  entities     %d %s, dynamic entities by the addon that defines their prefab (a hint, not proof;", len(cs), passes)
 	p("               entities a mod spawns from vanilla prefabs count as vanilla), worst census frame %d ms", maxMs)
 	p("               %d placed without prefab, not counted below", last.NoPrefab)
 
@@ -445,7 +449,11 @@ func printCensus(p func(string, ...any), s *session) {
 	if growth {
 		head += fmt.Sprintf(" %10s", "per hour")
 	}
-	p("%s   (%s and %s)", head, when(first), when(last))
+	if len(cs) == 1 {
+		p("%s   (%s)", head, when(last))
+	} else {
+		p("%s   (%s and %s)", head, when(first), when(last))
+	}
 	row := func(name string, a, b int, aKnown bool) {
 		fa := "-"
 		if aKnown {

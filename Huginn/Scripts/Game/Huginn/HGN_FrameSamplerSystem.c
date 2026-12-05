@@ -219,7 +219,7 @@ class HGN_FrameSamplerSystem : GameSystem
 				m_iMinuteHitch++;
 		}
 
-		m_Events.EndFrame(DetectHitch(now, ms));
+		m_Events.EndFrame(DetectHitch(now, ms), now - m_iFirstTick >= HGN_WARMUP_MS);
 		m_iSelfMs += m_Census.Tick(now);
 
 		if (m_fSecondMs >= 1000)
