@@ -7,7 +7,8 @@
 - Goal: make it easier for admins to analyse a modset and test new mods. Output: `report.txt` in the server's session
   log folder, plus `findings.json` for an AI. The mod only observes, it never stops or changes scripts or mods.
 - Concept: `docs/CONCEPT.md` (read it first). It lists what is verified measurable and what is not.
-- Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo.
+- Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo. Hosting decided 5 December 2026: GitHub
+  under Ben's account `0xmex` (not the quartermaster-mods org); repo name waits for the final project name.
 - Ben decides scope and priorities; Claude leads the technical side. Talk to Ben in German; everything in the repo is
   English (code, comments, commits, docs).
 
