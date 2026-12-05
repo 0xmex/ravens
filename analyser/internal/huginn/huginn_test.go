@@ -160,3 +160,38 @@ func TestNearest(t *testing.T) {
 		t.Errorf("no time %d", i)
 	}
 }
+
+func TestHitchEvents(t *testing.T) {
+	l, _ := Parse("HGN 1 hitch delay=5000 ms=300 n=1 base=16.7 players=1 ai=6 worst=18 frames=60 evh=spawn:6,edit:1 ev10=- evmods=DCOAI:1,vanilla:6,bad")
+	h, _ := ParseHitch(l)
+	if !h.HasEvents || Get(h.During, Spawn) != 6 || Get(h.During, Edit) != 1 || len(h.Before) != 0 {
+		t.Errorf("events %+v", h)
+	}
+	if len(h.Mods) != 2 || h.Mods[0] != (Count{"DCOAI", 1}) || h.Mods[1] != (Count{"vanilla", 6}) {
+		t.Errorf("mods %+v", h.Mods)
+	}
+	l, _ = Parse("HGN 1 hitch delay=5000 ms=300 n=1 base=16.7 players=1 ai=6 worst=18 frames=60")
+	if h, _ := ParseHitch(l); h.HasEvents {
+		t.Error("0.4.0 line has no events")
+	}
+}
+
+func TestSummarizeEvents(t *testing.T) {
+	var lines []Line
+	for _, s := range []string{
+		"HGN 1 min s=60 frames=3600 worst=20 n50=0 n100=0 hitches=0 self=0 ev=spawn:12,join:1",
+		"HGN 1 min s=60 frames=3600 worst=20 n50=0 n100=0 hitches=0 self=0 ev=-",
+		"HGN 1 min s=60 frames=3600 worst=20 n50=0 n100=0 hitches=0 self=0 ev=spawn:30,death:4",
+	} {
+		l, _ := Parse(s)
+		lines = append(lines, l)
+	}
+	s := Summarize(lines)
+	if s.EventTotals[Spawn] != 42 || s.EventTotals[Join] != 1 || s.EventTotals[Death] != 4 || s.BusiestSpawns != 30 {
+		t.Errorf("totals %+v busiest %d", s.EventTotals, s.BusiestSpawns)
+	}
+	l, _ := Parse("HGN 1 min s=60 frames=3600 worst=20")
+	if s := Summarize([]Line{l}); s.EventTotals != nil {
+		t.Error("no ev field, no totals")
+	}
+}

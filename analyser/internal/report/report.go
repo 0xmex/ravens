@@ -5,6 +5,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +18,7 @@ import (
 )
 
 // Version is the Ravens version; Huginn and Muninn share one number (CHANGELOG.md).
-const Version = "0.4.0"
+const Version = "0.5.0"
 
 // Input is one session log: a name for the report (path or file name) and its console.log content.
 type Input struct {
@@ -261,14 +262,122 @@ func printHuginn(p func(string, ...any), s *session) {
 			p("    %s  %6.0f ms  %d frames  normal %5.1f ms  players %s  AI soldiers %s  worst in the %ds before %s%s",
 				when, x.Ms, x.Frames, x.BaseMs, count(x.Players), count(x.AI),
 				max(len(x.SecWorst)-huginn.EventSeconds, 0), beforeText(x), censusNear(h.Censuses, x.Time))
+			if x.HasEvents {
+				p("      %s", eventsText(x))
+			}
 		}
+		printHitchEvents(p, h)
 	}
+	printEventTotals(p, h)
 	printCensus(p, s)
 	if !h.Stopped {
 		p("  ! no stop line: the server did not shut down cleanly, or the log was copied while it ran")
 	}
 	if h.UnknownVersion > 0 {
 		p("  ! %d lines in a newer Huginn format, update Muninn", h.UnknownVersion)
+	}
+}
+
+// eventNames are the event kinds in report order, with their names in the report.
+var eventNames = []struct{ kind, one, many string }{
+	{huginn.Spawn, "character spawn", "character spawns"},
+	{huginn.Edit, "editable entity registered", "editable entities registered"},
+	{huginn.Death, "death", "deaths"},
+	{huginn.Join, "join", "joins"},
+	{huginn.Left, "leave", "leaves"},
+	{huginn.PSpawn, "player spawn", "player spawns"},
+}
+
+// eventList names the counts, e.g. "6 character spawns, 1 join"; "nothing" when empty.
+func eventList(cs []huginn.Count) string {
+	var parts []string
+	for _, e := range eventNames {
+		n := huginn.Get(cs, e.kind)
+		if n == 1 {
+			parts = append(parts, "1 "+e.one)
+		} else if n > 1 {
+			parts = append(parts, fmt.Sprintf("%d %s", n, e.many))
+		}
+	}
+	if len(parts) == 0 {
+		return "nothing"
+	}
+	return strings.Join(parts, ", ")
+}
+
+// eventsText is the second line of a hitch: what happened in its frames and before.
+func eventsText(x huginn.Hitch) string {
+	t := "during: " + eventList(x.During)
+	if len(x.Mods) > 0 {
+		var mods []string
+		for _, m := range x.Mods {
+			mods = append(mods, fmt.Sprintf("%s %d", m.Name, m.N))
+		}
+		t += " (prefabs from " + strings.Join(mods, ", ") + ")"
+	}
+	return t + "; 10 s before: " + eventList(x.Before)
+}
+
+// printHitchEvents sums up the events of the hitch lines: the mods involved and whether hitches come with spawns.
+func printHitchEvents(p func(string, ...any), h huginn.Summary) {
+	with, spawning := 0, 0
+	mods := map[string]int{} // hitches a mod was involved in
+	for _, x := range h.Hitches {
+		if !x.HasEvents {
+			continue
+		}
+		with++
+		if huginn.Get(x.During, huginn.Spawn)+huginn.Get(x.During, huginn.Edit) > 0 {
+			spawning++
+		}
+		for _, m := range x.Mods {
+			if m.Name != "vanilla" && m.Name != "more" {
+				mods[m.Name]++
+			}
+		}
+	}
+	if with == 0 {
+		return
+	}
+	if len(mods) > 0 {
+		names := make([]string, 0, len(mods))
+		for m := range mods {
+			names = append(names, m)
+		}
+		sort.Slice(names, func(i, j int) bool {
+			if mods[names[i]] != mods[names[j]] {
+				return mods[names[i]] > mods[names[j]]
+			}
+			return names[i] < names[j]
+		})
+		var parts []string
+		for _, m := range names {
+			parts = append(parts, fmt.Sprintf("%s %d", m, mods[m]))
+		}
+		p("  mods in hitch frames (hitches whose spawned, killed or registered entities have prefabs from the mod):")
+		p("    %s", strings.Join(parts, ", "))
+	}
+	if with >= 2 && spawning*2 >= with {
+		p("  ! %d of %d hitches had spawns or new editable entities in the hitch frame: look at what spawns them", spawning, with)
+	}
+}
+
+// printEventTotals prints the events of the session from the minute lines.
+func printEventTotals(p func(string, ...any), h huginn.Summary) {
+	if h.EventTotals == nil {
+		return
+	}
+	var cs []huginn.Count
+	for k, n := range h.EventTotals {
+		cs = append(cs, huginn.Count{Name: k, N: n})
+	}
+	p("  events       %s", eventList(cs))
+	if h.BusiestSpawns > 0 {
+		at := ""
+		if !h.BusiestSpawnAt.IsZero() {
+			at = " (minute ending " + h.BusiestSpawnAt.Format("15:04:05") + ")"
+		}
+		p("               most character spawns in one minute: %d%s", h.BusiestSpawns, at)
 	}
 }
 

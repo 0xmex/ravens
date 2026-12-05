@@ -1,9 +1,10 @@
 // Package huginn reads the lines that the Huginn mod prints into console.log (SCRIPT channel):
 //
-//	HGN 1 start version=0.4.0
+//	HGN 1 start version=0.5.0
 //	HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0
-//	HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432]
+//	HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432] ev=spawn:12,death:3
 //	HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,312,... frames=60,60,41,...
+//	    evh=spawn:6,edit:1 ev10=join:1 evmods=DCOAI:1
 //	HGN 1 ents why=timer total=23537 vanilla=1928 noprefab=20890 unknown=57 mods=ArmaTerrainCore:658,DCOAI:3 more=0 moresum=0 s=17 maxms=1
 //	HGN 1 stop s=180 frames=10790 worst=124
 //
@@ -74,6 +75,10 @@ type Summary struct {
 	Addons   []Addon  // from the addon lines, in load order
 	Censuses []Census // from the ents lines, in time order
 
+	EventTotals    map[string]int // events of the min lines (ev=) by kind; nil without ev fields
+	BusiestSpawns  int            // most character spawns in one minute
+	BusiestSpawnAt time.Time      // end of that minute
+
 	Hitches    []Hitch // from the hitch lines, worst first
 	Events     int     // hitch events counted by the min lines (hitches=), printed or not
 	Suppressed int     // events without a line because of the hourly limit (hsup=)
@@ -92,6 +97,56 @@ type Hitch struct {
 	SecFrames []int
 	// Worst frame in the seconds before the event (the seconds of the event window excluded), 0 if none.
 	BeforeMs float64
+	// Events (Huginn 0.5.0 and later; HasEvents false before): in the hitch frames, in the 10 s before the first
+	// hitch frame, and the mods that define or modify the prefabs of the entities spawned, killed or registered in
+	// the hitch frames ("vanilla" when none, "more" for entities beyond Huginn's buffer).
+	HasEvents bool
+	During    []Count
+	Before    []Count
+	Mods      []Count
+}
+
+// Count is a named number: an event kind or an addon ID with its count.
+type Count struct {
+	Name string
+	N    int
+}
+
+// Event kinds in Huginn's ev fields.
+const (
+	Join   = "join"   // player connected
+	Left   = "left"   // player disconnected
+	PSpawn = "pspawn" // player spawned
+	Spawn  = "spawn"  // character spawned, AI included
+	Death  = "death"  // character or vehicle destroyed
+	Edit   = "edit"   // editable entity registered (Game Master placements, groups, compositions)
+)
+
+// ParseCounts reads "a:1,b:2"; "-" or "" is an empty list. Malformed items are skipped.
+func ParseCounts(s string) []Count {
+	if s == "" || s == "-" {
+		return nil
+	}
+	var out []Count
+	for _, p := range strings.Split(s, ",") {
+		name, n, ok := strings.Cut(p, ":")
+		v, err := strconv.Atoi(n)
+		if !ok || name == "" || err != nil {
+			continue
+		}
+		out = append(out, Count{name, v})
+	}
+	return out
+}
+
+// Get returns the count of a name, 0 if missing.
+func Get(cs []Count, name string) int {
+	for _, c := range cs {
+		if c.Name == name {
+			return c.N
+		}
+	}
+	return 0
 }
 
 // EventSeconds is the length of the event window after the first hitch frame in the per-second lists.
@@ -123,6 +178,12 @@ func ParseHitch(l Line) (Hitch, bool) {
 	}
 	for _, v := range splitList(l.Fields["frames"]) {
 		h.SecFrames = append(h.SecFrames, int(v))
+	}
+	if _, ok := l.Fields["evh"]; ok {
+		h.HasEvents = true
+		h.During = ParseCounts(l.Fields["evh"])
+		h.Before = ParseCounts(l.Fields["ev10"])
+		h.Mods = ParseCounts(l.Fields["evmods"])
 	}
 	before := len(h.SecWorst) - EventSeconds
 	for i := 0; i < before; i++ {
@@ -173,6 +234,18 @@ func Summarize(lines []Line) Summary {
 			s.Suppressed += intField(l, "hsup")
 			if w, ok := l.Float("worst"); ok && w > s.WorstMs {
 				s.WorstMs, s.WorstAt = w, l.Time
+			}
+			if ev, ok := l.Fields["ev"]; ok {
+				if s.EventTotals == nil {
+					s.EventTotals = map[string]int{}
+				}
+				cs := ParseCounts(ev)
+				for _, c := range cs {
+					s.EventTotals[c.Name] += c.N
+				}
+				if n := Get(cs, Spawn); n > s.BusiestSpawns {
+					s.BusiestSpawns, s.BusiestSpawnAt = n, l.Time
+				}
 			}
 		case "hitch":
 			if h, ok := ParseHitch(l); ok {

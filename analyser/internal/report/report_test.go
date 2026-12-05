@@ -262,3 +262,28 @@ func TestLoadedAddonsOnly(t *testing.T) {
 		t.Errorf("without the loaded block, want the available ones: %+v", s.addons)
 	}
 }
+
+func TestRunEvents(t *testing.T) {
+	txt := "Log /p/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n" +
+		"2026-12-06 20:00:00.000 SCRIPT       : HGN 1 start version=0.5.0\n" +
+		"2026-12-06 20:01:00.000 SCRIPT       : HGN 1 min s=60 frames=3600 worst=20 n50=0 n100=0 hitches=0 self=0 ev=spawn:12,join:1\n" +
+		"2026-12-06 20:01:30.000 SCRIPT       : HGN 1 hitch delay=5000 ms=300 n=1 base=16.7 players=1 ai=6 worst=18,300,18,18,18,18 frames=60,40,60,60,60,60 evh=spawn:6,edit:1 ev10=join:1 evmods=DCOAI:1,SilencePVEMod:6\n" +
+		"2026-12-06 20:01:50.000 SCRIPT       : HGN 1 hitch delay=5000 ms=200 n=1 base=16.7 players=1 ai=6 worst=18,200,18,18,18,18 frames=60,40,60,60,60,60 evh=edit:2 ev10=- evmods=DCOAI:2\n" +
+		"2026-12-06 20:02:00.000 SCRIPT       : HGN 1 min s=60 frames=3500 worst=300 n50=2 n100=2 hitches=2 self=1 ev=spawn:30,death:4\n"
+	var out bytes.Buffer
+	if err := Run(Input{"console.log", strings.NewReader(txt)}, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"during: 6 character spawns, 1 editable entity registered (prefabs from DCOAI 1, SilencePVEMod 6); 10 s before: 1 join",
+		"during: 2 editable entities registered (prefabs from DCOAI 2); 10 s before: nothing",
+		"DCOAI 2, SilencePVEMod 1",
+		"! 2 of 2 hitches had spawns",
+		"events       42 character spawns, 4 deaths, 1 join",
+		"most character spawns in one minute: 30 (minute ending 20:02:00)",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, out.String())
+		}
+	}
+}
