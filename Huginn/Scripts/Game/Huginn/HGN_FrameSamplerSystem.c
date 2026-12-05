@@ -6,6 +6,7 @@
 //!   HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0     (once per loaded addon, after the start line)
 //!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432]
 //!   HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,...,312,... frames=60,60,...,41,...
+//!   HGN 1 ents why=timer total=38211 vanilla=30102 ... (HGN_EntityCensus, every 5 minutes and after a hitch)
 //!   HGN 1 stop s=180 frames=10790 worst=124
 //!
 //! The mod only observes. Per frame it does a few additions and comparisons, no allocation, no logging.
@@ -113,6 +114,8 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected int m_iSessionFrames;
 	protected float m_fSessionWorstMs;
 
+	protected ref HGN_EntityCensus m_Census;
+
 #ifdef HGN_TEST
 	protected ref HGN_TestStall m_TestStall;
 	protected ref array<AIAgent> m_aTestAgents = {};
@@ -142,6 +145,7 @@ class HGN_FrameSamplerSystem : GameSystem
 
 		Print(string.Format("HGN %1 start version=%2", HGN_FORMAT, HGN_VERSION), LogLevel.NORMAL);
 		PrintModset();
+		m_Census = new HGN_EntityCensus(HGN_FORMAT);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -210,6 +214,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		}
 
 		DetectHitch(now, ms);
+		m_iSelfMs += m_Census.Tick(now);
 
 		if (m_fSecondMs >= 1000)
 			CloseSecond();
@@ -261,6 +266,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_fEventWorstMs = ms;
 		m_fEventBaseMs = m_fBaseMs;
 		m_iMinuteEvents++;
+		m_Census.Request("hitch");
 
 		m_iEventPlayers = -1;
 		PlayerManager players = GetGame().GetPlayerManager();
@@ -356,8 +362,8 @@ class HGN_FrameSamplerSystem : GameSystem
 	//------------------------------------------------------------------------------------------------
 	//! Prints the minute summary and starts the next minute.
 	//! System.GetTickCount() has whole milliseconds only, so the cost per frame (microseconds) cannot be measured;
-	//! self covers the hitch lines and the previous minute line, the only places where Huginn does more than
-	//! arithmetic.
+	//! self covers the hitch lines, the entity census and the previous minute line, the only places where Huginn
+	//! does more than arithmetic.
 	protected void CloseMinute()
 	{
 		int start = System.GetTickCount();
