@@ -9,6 +9,12 @@
 //! Cost: the world is split into HGN_GRID x HGN_GRID tiles and one tile is queried per frame (a pass takes
 //! HGN_GRID^2 frames). The addon of a prefab is looked up once and cached; at most HGN_RESOLVE_PER_FRAME new prefabs
 //! per frame. If a tile takes HGN_SPLIT_MS or more, the remaining tiles of the pass are queried in quarters.
+//! maxms is the census' most expensive frame (query plus lookups).
+//!
+//! total is not -logStats' Dynam: most of it are entities placed in the world without prefab (noprefab, mostly
+//! GenericEntity: 3028 of 3894 on Arland, 20742 of 23537 on Kunar), which do not change during a session.
+//! Entities a mod spawns from vanilla prefabs count as vanilla: the census tells whose prefabs fill the world,
+//! not whose script spawned them.
 //!
 //! APIs (data007 unless noted):
 //! - BaseWorld.GetBoundBox: scripts/Game/Editor/Components/Editor/SCR_CameraEditorComponent.c:128
@@ -53,7 +59,7 @@ class HGN_EntityCensus
 	protected int m_iTile;
 	protected int m_iQuarter;
 	protected bool m_bSplit;
-	protected int m_iMaxTileMs;
+	protected int m_iMaxFrameMs;
 	protected vector m_vMin;
 	protected vector m_vMax;
 	protected float m_fTileX;
@@ -120,10 +126,14 @@ class HGN_EntityCensus
 
 		ResolvePending();
 
+		int ms = System.GetTickCount() - start;
+		if (ms > m_iMaxFrameMs)
+			m_iMaxFrameMs = ms;
+
 		if (m_iTile >= HGN_GRID * HGN_GRID && m_mPending.IsEmpty())
 			Finish();
 
-		return System.GetTickCount() - start;
+		return ms;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -146,7 +156,7 @@ class HGN_EntityCensus
 		m_iTile = 0;
 		m_iQuarter = 0;
 		m_bSplit = false;
-		m_iMaxTileMs = 0;
+		m_iMaxFrameMs = 0;
 		m_iTotal = 0;
 		m_iVanilla = 0;
 		m_iNoPrefab = 0;
@@ -185,8 +195,6 @@ class HGN_EntityCensus
 		vector maxs = Vector(m_fQueryX1, m_vMax[1], m_fQueryZ1);
 		GetGame().GetWorld().QueryEntitiesByAABB(mins, maxs, CountEntity, null, EQueryEntitiesFlags.DYNAMIC);
 		int ms = System.GetTickCount() - start;
-		if (ms > m_iMaxTileMs)
-			m_iMaxTileMs = ms;
 
 		if (m_bSplit)
 		{
@@ -268,7 +276,8 @@ class HGN_EntityCensus
 
 	//------------------------------------------------------------------------------------------------
 	//! The addon that defines the prefab, as in SCR_AddonTool.GetResourceAddons.
-	// TODO(verify-api): is the defining addon the first one in GetSourceAddons? HGN_TEST prints the lists.
+	//! GetSourceAddons lists the defining addon first, then the addons that modify the prefab (test server, Kunar
+	//! modset, 6 December 2026: Character_USSR_MG.et gives ArmaReforger,SilencePVEMod,DCOAI).
 	protected int Resolve(string prefab)
 	{
 		Resource resource = BaseContainerTools.LoadContainer(prefab);
@@ -348,7 +357,7 @@ class HGN_EntityCensus
 		string line = string.Format("HGN %1 ents why=%2 total=%3 vanilla=%4 noprefab=%5 unknown=%6", m_iFormat, m_sWhy,
 			m_iTotal, m_iVanilla, m_iNoPrefab, m_iUnknown);
 		line += string.Format(" mods=%1 more=%2 moresum=%3 s=%4 maxms=%5", mods, more, moreSum,
-			Math.Round((System.GetTickCount() - m_iPassStartTick) / 1000), m_iMaxTileMs);
+			Math.Round((System.GetTickCount() - m_iPassStartTick) / 1000), m_iMaxFrameMs);
 		PrintFormat("%1", line, level: LogLevel.NORMAL);
 
 #ifdef HGN_TEST
