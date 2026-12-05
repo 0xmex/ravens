@@ -53,6 +53,10 @@ type session struct {
 func read(in Input) (*session, error) {
 	r := logfile.NewReader(in.R)
 	s := &session{path: in.Name, addons: addons.Set{}}
+	// The engine lists the addons twice: "Available addons:" (everything in -addonsDir) and then "Loaded addons:"
+	// (the modset). Seen on the test server, 6 December 2026: 243 available, 11 loaded.
+	available, loaded := addons.Set{}, addons.Set{}
+	inLoaded := false
 	for {
 		e, err := r.Next()
 		if err == io.EOF {
@@ -68,7 +72,15 @@ func read(in Input) (*session, error) {
 				s.params = cliparams.Parse(e.Text).Redacted()
 				s.hasCLI = true
 			} else if a, ok := addons.Parse(e.Text); ok {
-				s.addons.Add(a)
+				if inLoaded {
+					loaded.Add(a)
+				} else {
+					available.Add(a)
+				}
+			} else if e.Text == "Loaded addons:" {
+				inLoaded = true
+			} else if e.Text == "Available addons:" {
+				inLoaded = false
 			}
 		case "SCRIPT":
 			if l, ok := huginn.Parse(e.Text); ok {
@@ -87,6 +99,10 @@ func read(in Input) (*session, error) {
 		}
 	}
 	s.header, s.format = r.Header(), r.Format()
+	s.addons = loaded
+	if len(loaded) == 0 {
+		s.addons = available // older engine or a log cut at the top
+	}
 	s.hgn = huginn.Summarize(s.huginn)
 	if len(s.addons) == 0 {
 		// No gproj lines (-logLevel warning, or a log cut at the top): take the modset Huginn printed.
@@ -221,7 +237,7 @@ func printHuginn(p func(string, ...any), s *session) {
 		p("  measured     %d minutes, %d frames, %.1f FPS on average", h.Minutes, h.Frames, fps)
 		p("  worst frame  %.1f ms%s", h.WorstMs, at)
 		p("  long frames  %d of 50 ms or more, %d of 100 ms or more", h.N50, h.N100)
-		p("  own cost     %d ms in total for its log lines", h.SelfMs)
+		p("  own cost     %d ms in total for its log lines and entity counts", h.SelfMs)
 	}
 	if h.Events > 0 || len(h.Hitches) > 0 {
 		events := h.Events
@@ -302,7 +318,21 @@ func printCensus(p func(string, ...any), s *session) {
 		}
 		return fmt.Sprintf(" %+10.0f", float64(b-a)/hours)
 	}
-	head := fmt.Sprintf("    %-32s %8s %8s", "addon", "first", "last")
+	names := map[string]string{} // addon ID -> GUID
+	for _, a := range s.hgn.Addons {
+		names[a.ID] = a.GUID
+	}
+	label := func(id string) string {
+		if g := names[id]; g != "" {
+			return id + " (" + g + ")"
+		}
+		return id
+	}
+	width := len("prefab of unknown addon")
+	for _, m := range last.Mods {
+		width = max(width, len(label(m.ID)))
+	}
+	head := fmt.Sprintf("    %-*s %8s %8s", width, "addon", "first", "last")
 	if growth {
 		head += fmt.Sprintf(" %10s", "per hour")
 	}
@@ -312,30 +342,22 @@ func printCensus(p func(string, ...any), s *session) {
 		if aKnown {
 			fa = strconv.Itoa(a)
 		}
-		p("    %-32s %8s %8d%s", name, fa, b, perHour(a, b, aKnown))
+		p("    %-*s %8s %8d%s", width, name, fa, b, perHour(a, b, aKnown))
 	}
 	row("with prefab, all addons", first.WithPrefab(), last.WithPrefab(), true)
 	row("vanilla", first.Vanilla, last.Vanilla, true)
-	names := map[string]string{} // addon ID -> GUID
-	for _, a := range s.hgn.Addons {
-		names[a.ID] = a.GUID
-	}
 	for _, m := range last.Mods {
 		a, known := first.Count(m.ID)
 		if !known && first.More == 0 {
 			known = true // not listed in the first pass and nothing left out: it had none
 		}
-		name := m.ID
-		if g := names[m.ID]; g != "" {
-			name += " (" + g + ")"
-		}
-		row(name, a, m.Count, known)
+		row(label(m.ID), a, m.Count, known)
 	}
 	if last.More > 0 {
 		p("    %d more mods with %d entities", last.More, last.MoreSum)
 	}
 	if last.Unknown > 0 {
-		p("    %-32s %8s %8d", "prefab of unknown addon", "", last.Unknown)
+		p("    %-*s %8s %8d", width, "prefab of unknown addon", "", last.Unknown)
 	}
 }
 

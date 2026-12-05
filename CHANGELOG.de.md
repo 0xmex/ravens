@@ -19,6 +19,12 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   Entities neben jedem Hänger und in `muninn compare` die größten Addons pro Sitzung. Fehlen die Addon-Zeilen der
   Engine (etwa mit `-logLevel warning`), nimmt Muninn die Addon-Liste von Huginn.
 
+### Behoben
+- Muninn zählte jedes Addon im `-addonsDir` des Servers als geladen: Die Engine listet zuerst alle unter
+  `Available addons:` und erst danach das Modset unter `Loaded addons:`. Muninn nimmt jetzt die zweite Liste.
+  Damit stimmen die Zahl der Addons und der Modset-Vergleich in `muninn compare` auch auf Servern mit weiteren
+  Downloads im Addon-Ordner (Testserver: 243 vorhanden, 11 geladen).
+
 ### Geändert
 - Muninns Hänger-Liste schreibt „AI soldiers“: Huginns `ai=` zählt aktive KI-Soldaten, genau wie `AIChar` in den
   `-logStats`-Zeilen (mit einem gespawnten Trupp auf dem Testserver geprüft). Die Admin-Anleitung erklärt den

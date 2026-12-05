@@ -18,6 +18,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   entities next to each hitch, and the largest addons per session in `muninn compare`. Without the engine's addon
   lines (for example with `-logLevel warning`) it takes the addon list from Huginn.
 
+### Fixed
+- Muninn counted every addon in the server's `-addonsDir` as loaded: the engine lists them all under
+  `Available addons:` and only then the modset under `Loaded addons:`. Muninn now takes the second list, so the
+  number of addons and the modset diff in `muninn compare` are right on servers with other downloads in the addons
+  folder (test server: 243 available, 11 loaded).
+
 ### Changed
 - Muninn's hitch list says "AI soldiers": Huginn's `ai=` counts active AI soldiers, the same as `AIChar` in the
   `-logStats` lines (checked with a spawned squad on the test server). The admin guide explains the difference to

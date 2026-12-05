@@ -213,11 +213,11 @@ func TestRunCensus(t *testing.T) {
 		"3 loaded (from Huginn, the gproj lines are missing)",
 		"2 census passes", "worst census frame 2 ms", "2000 placed without prefab",
 		"(20:01 and 20:31)",
-		"with prefab, all addons              1000     2100      +2200",
-		"vanilla                               700     1200      +1000",
-		"ModA (AAAA000000000001)               300      800      +1000",
-		"ModB (BBBB000000000002)                 0       97       +194",
-		"prefab of unknown addon                          3",
+		"with prefab, all addons     1000     2100      +2200",
+		"vanilla                      700     1200      +1000",
+		"ModA (AAAA000000000001)      300      800      +1000",
+		"ModB (BBBB000000000002)        0       97       +194",
+		"prefab of unknown addon                 3",
 		"worst in the 1s before 18 ms  entities 2100 (mods 897)",
 	} {
 		if !strings.Contains(out.String(), want) {
@@ -239,5 +239,26 @@ func TestCompareCensus(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, out.String())
 		}
+	}
+}
+
+func TestLoadedAddonsOnly(t *testing.T) {
+	txt := "Log /p/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n" +
+		"2026-12-06 20:00:00.000 ENGINE       : Available addons:\n" +
+		"2026-12-06 20:00:00.000  ENGINE       : gproj: '/a/Used_AAAA/addon.gproj' guid: 'AAAA' (packed)\n" +
+		"2026-12-06 20:00:00.000  ENGINE       : gproj: '/a/Leftover_BBBB/addon.gproj' guid: 'BBBB' (packed)\n" +
+		"2026-12-06 20:00:00.100 ENGINE       : GameProject load\n" +
+		"2026-12-06 20:00:00.100  ENGINE       : Loaded addons:\n" +
+		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/Used_AAAA/addon.gproj' guid: 'AAAA'\n"
+	s, err := read(Input{"console.log", strings.NewReader(txt)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.addons) != 1 || s.addons["AAAA"].Name != "Used" {
+		t.Errorf("addons %+v", s.addons)
+	}
+	s, _ = read(Input{"console.log", strings.NewReader(strings.Split(txt, "2026-12-06 20:00:00.100")[0])})
+	if len(s.addons) != 2 {
+		t.Errorf("without the loaded block, want the available ones: %+v", s.addons)
 	}
 }

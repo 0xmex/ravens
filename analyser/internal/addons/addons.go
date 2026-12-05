@@ -1,4 +1,6 @@
-// Package addons reads the loaded addons from the gproj lines of console.log (ENGINE channel):
+// Package addons reads the addons from the gproj lines of console.log (ENGINE channel). The engine prints them under
+// "Available addons:" (everything in -addonsDir) and again under "Loaded addons:" (the modset); the caller tells the
+// blocks apart:
 //
 //	gproj: '/path/addons/MFDFramework_64EE818E08AFCF94/addon.gproj' guid: '64EE818E08AFCF94' (packed)
 //	gproj: '/path/to/QM_Core/addon.gproj' guid: '6B036E23C9D5EFD9'
