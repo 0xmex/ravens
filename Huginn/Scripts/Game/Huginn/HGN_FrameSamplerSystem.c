@@ -246,6 +246,8 @@ class HGN_FrameSamplerSystem : GameSystem
 		if (players)
 			m_iEventPlayers = players.GetPlayerCount();
 
+		// TODO(verify-api): which agents count as active? 0 on the test server where -logStats showed AI 7 and
+		// AIChar 0, so probably AI characters only; to check with AI soldiers on the map.
 		m_iEventAI = -1;
 		AIWorld aiWorld = GetGame().GetAIWorld();
 		if (aiWorld)

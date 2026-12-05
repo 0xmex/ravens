@@ -4,6 +4,7 @@
 //
 //	muninn <session log folder | console.log>
 //	muninn compare <session> <session> [<session> ...]
+//	muninn version
 //
 // compare takes two or more sessions (log folders or console.log files) in the given order, the first one is the
 // baseline. A folder without a console.log (such as <profile>/logs) stands for all session folders in it, sorted by
@@ -37,13 +38,20 @@ const (
 	loadTolerance = 0.25
 )
 
+// version is the Ravens version; Huginn and Muninn share one number (CHANGELOG.md).
+const version = "0.2.0"
+
 const usage = `usage: muninn <session log folder | console.log>
-       muninn compare <session> <session> [<session> ...]`
+       muninn compare <session> <session> [<session> ...]
+       muninn version`
 
 func main() {
 	args := os.Args[1:]
 	var err error
 	switch {
+	case len(args) == 1 && (args[0] == "version" || args[0] == "-version" || args[0] == "--version"):
+		fmt.Println("muninn (Ravens)", version)
+		return
 	case len(args) >= 1 && args[0] == "compare":
 		var paths []string
 		paths, err = expand(args[1:])
