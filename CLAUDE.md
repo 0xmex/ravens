@@ -6,8 +6,9 @@
   **Huginn**, the mod that collects on the server and opt-in on clients (Workshop: "Huginn - Server Performance
   Monitor (Ravens)"), and **Muninn**, the offline analyser that remembers and evaluates (`muninn` / `muninn.exe`).
   Started 5 December 2026 as a side project next to Quartermaster (QM, `~/arma/quartermaster`). Folder `~/arma/ravens`.
-- Goal: make it easier for admins to analyse a modset and test new mods. Output: `report.txt` in the server's session
-  log folder, plus `findings.json` for an AI. The mod only observes, it never stops or changes scripts or mods.
+- Goal: make it easier for admins to analyse a modset and test new mods. Output: Muninn writes `report.txt` and
+  `findings.json` (for an AI) from the downloaded logs. Huginn only writes log lines into console.log, no files on the
+  server, so Muninn is required (decided 5 December 2026). The mod only observes, it never stops or changes scripts or mods.
 - Concept: `docs/CONCEPT.md` (read it first). It lists what is verified measurable and what is not.
 - Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo. Hosting decided 5 December 2026: GitHub
   under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens` (not created yet).
@@ -90,7 +91,7 @@
   hints checked against the log content. `muninn compare` compares two or more sessions (modset diff, load check).
   Not yet: script errors per mod, start-up costs, dependencies, trend view, report.txt/findings.json.
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
-  moved back. Huginn's output (log lines instead of files) is a proposal Ben still decides.
+  moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when
   `-logStats` is off; per-frame log spam detection (e.g. 1300 lines per minute from one mod).
 

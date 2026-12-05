@@ -7,8 +7,9 @@ and writes the report.
 ## Goal
 
 Help server admins analyse a modset and test new mods: what costs server performance, when, and which mod is likely
-behind it. The result is a `report.txt` in the server's session log folder that an admin can read, plus a compact
-`findings.json` that can be handed to an AI for deeper analysis.
+behind it. Muninn, run by the admin on the downloaded logs, writes a `report.txt` that an admin can read, plus a
+compact `findings.json` that can be handed to an AI for deeper analysis. Muninn is required: Huginn only writes log
+lines and leaves nothing else on the server (decided 5 December 2026).
 
 The mod only observes. It never stops, changes or unloads scripts or mods.
 
@@ -49,7 +50,7 @@ Still to verify before use: the Workshop API for dependency lookup; whether a `G
 entry and runs on the dedicated server; the format of the diag server's "Slow script" lines and whether
 `-diagMenu <file>` enables them without a screen; whether `Print` from a frame callback can cause hitches; how a script path in a
 warning maps to an addon when several addons ship the same path (modded classes); whether a mod can read the
-`-logStats` values directly instead of parsing the log; file write limits on rented servers (`$logs:` vs `$profile:`).
+`-logStats` values directly instead of parsing the log.
 
 ## Server requirements for a good analysis
 
@@ -103,10 +104,11 @@ free (entity, AI and vehicle counts, memory, network per client).
   known even when the addon lines are missing from the log.
 - **Own cost:** Huginn measures its own time per minute with `System.GetTickCount()` and reports it. The mod must
   cost less than it measures.
-- **Output:** see "Huginn output" below (proposal, Ben decides). No analysis on the server beyond simple thresholds.
-- Config in `$profile:Huginn/config.json` (thresholds, intervals), created with defaults on first start.
+- **Output:** log lines only, see "Huginn output" below. No analysis on the server beyond simple thresholds.
+- Config: built-in defaults. `$profile:Huginn/config.json` is read only if the admin creates it; Huginn never writes
+  it (to verify with Ben: whether a config file is wanted at all).
 
-#### Huginn output (proposal, open)
+#### Huginn output (decided 5 December 2026)
 
 Everything goes into console.log as compact lines, one timeline with `-logStats` and the engine messages:
 
