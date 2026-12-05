@@ -8,6 +8,18 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Huginn counts what happens around a hitch: joins, leaves, player spawns, character spawns (AI included),
+  deaths and registered editable entities (Game Master placements, AI groups, compositions). The hitch line says
+  what happened in the hitch frames themselves (`evh=`) and in the 10 s before (`ev10=`), the minute line counts
+  them per minute (`ev=`).
+- Huginn names the mods involved in a hitch (`evmods=`): the mods that define or modify the prefabs of the entities
+  spawned, killed or registered in the hitch frames. Looked up only when there is a hitch; outside hitches the
+  counting costs one addition per event. A mod that spawns unchanged vanilla prefabs from its scripts stays
+  invisible, the engine does not say cheaply who asked for a spawn.
+- Muninn shows these events below each hitch, lists the mods most often involved, warns when most hitches come
+  with spawns, and sums the events of the session.
+
 ## [0.4.0] - 2026-12-06 (entities per mod)
 
 ### Added

@@ -8,6 +8,18 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Neu
+- Huginn zählt, was rund um einen Hänger passiert: Joins, Disconnects, Spieler-Spawns, Charakter-Spawns
+  (KI eingeschlossen), Tode und neu registrierte editierbare Entities (Game-Master-Platzierungen, KI-Gruppen,
+  Kompositionen). Die Hängerzeile nennt, was in den Hänger-Frames selbst (`evh=`) und in den 10 s davor (`ev10=`)
+  passiert ist, die Minutenzeile zählt pro Minute (`ev=`).
+- Huginn nennt die an einem Hänger beteiligten Mods (`evmods=`): die Mods, die die Prefabs der in den
+  Hänger-Frames gespawnten, getöteten oder registrierten Entities definieren oder verändern. Nachgeschlagen wird
+  nur bei einem Hänger; sonst kostet das Zählen eine Addition pro Ereignis. Eine Mod, die per Skript unveränderte
+  Vanilla-Prefabs spawnt, bleibt unsichtbar: Wer einen Spawn ausgelöst hat, verrät die Engine nicht billig.
+- Muninn zeigt diese Ereignisse unter jedem Hänger, listet die am häufigsten beteiligten Mods, warnt, wenn die
+  meisten Hänger mit Spawns zusammenfallen, und summiert die Ereignisse der Sitzung.
+
 ## [0.4.0] - 2026-12-06 (Entities pro Mod)
 
 ### Neu

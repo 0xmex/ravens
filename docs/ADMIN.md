@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.4.0)
+# Ravens: admin guide (0.5.0)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It runs only on the serv
 and needs no configuration. Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.4.0
+SCRIPT       : HGN 1 start version=0.5.0
 ```
 
 Lines Huginn writes (format version `1`, read by Muninn):
@@ -46,8 +46,8 @@ Lines Huginn writes (format version `1`, read by Muninn):
 | `HGN 1 start version=...` | server start | Huginn's version |
 | `HGN 1 addon guid=... id=... vanilla=0` | server start, one per loaded addon | GUID, addon ID (the name the game uses), whether it is part of the game |
 | `HGN 1 ents why=timer total=... vanilla=... noprefab=... mods=ModA:120,... s=17 maxms=1` | every 5 minutes and after a hitch | dynamic entities per addon, see below |
-| `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms; `hsup=` when hitch lines were suppressed |
-| `HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=... frames=...` | after a hitch | see below |
+| `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 ev=spawn:12,death:3` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms, events of the minute (see below); `hsup=` when hitch lines were suppressed |
+| `HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=... frames=... evh=spawn:6 ev10=join:1 evmods=DCOAI:1` | after a hitch | see below |
 | `HGN 1 stop s=... frames=... worst=...` | clean shutdown | session totals |
 
 **Hitch:** a frame of 100 ms or more that is also at least three times the server's normal frame time. Huginn
@@ -57,6 +57,14 @@ same count as `AIChar` in the `-logStats` lines; their `AI` also counts AI group
 hitch, and the worst frame and frame count of each second around it (30 s before, 5 s after). The first 30 s after
 the start are skipped, because loading the world always stalls. At most one hitch line every 10 s and 60 per hour;
 further events are only counted in the minute line, so the totals stay complete.
+
+**Events:** Huginn counts `join` and `left` (players connecting and leaving), `pspawn` (player spawns), `spawn`
+(characters spawning, AI included), `death` (characters or vehicles destroyed) and `edit` (editable entities
+appearing: Game Master placements, AI groups, compositions). A hitch line has them for the hitch frames
+themselves (`evh`) and for the 10 s before (`ev10`); `-` means none. `evmods` names the mods involved: the mods
+that define or modify the prefabs of the entities spawned, killed or registered in the hitch frames (`vanilla`
+when none, `more` when there were more than 32). It is a hint: a mod that spawns the game's own prefabs from its
+scripts, unchanged, does not show up.
 
 **Entities per addon:** Huginn counts the dynamic entities in the world (characters, vehicles, items, props that
 can move or break) and credits each one to the addon that defines its prefab: `vanilla` for the game's own,
@@ -101,7 +109,7 @@ stands for all sessions in it, in time order, so `muninn compare logs` gives a l
 | --- | --- |
 | SESSION | start time, timestamp format, start parameters (passwords hidden), number of addons |
 | REQUIREMENTS | missing or weak parameters, checked against the log content (for example "stats lines missing although `-logStats` is set") |
-| HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, the ten worst hitch events with time, players, AI, the worst frame in the 30 s before (a high value there means the trouble started earlier) and the entities at that time; then the entities per addon, first against last count with the growth per hour (a mod whose entities keep growing is a candidate for a leak) |
+| HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, the ten worst hitch events with time, players, AI, the worst frame in the 30 s before (a high value there means the trouble started earlier), the entities at that time and what happened in the hitch frames and the 10 s before (spawns, deaths, joins, with the mods involved); the mods most often involved in hitches; the events of the session; then the entities per addon, first against last count with the growth per hour (a mod whose entities keep growing is a candidate for a leak) |
 | SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals |
 
 Compare: one row per session with frame time, hitches and load, the largest addons by entities (with Huginn), the
@@ -113,15 +121,17 @@ changes against the first session, the addons added or removed, and a warning wh
    together with its dependencies). Similar player and AI numbers make the comparison fair.
 2. `muninn compare normal-session test-session`: look at p95/p99 and the hitch share, not at the average FPS.
 3. Look at the hitch events: what were players and AI at the time, did the frame time rise slowly before (load) or
-   jump out of nowhere (a single heavy action)?
+   jump out of nowhere (a single heavy action)? What happened in the hitch frames: a spawn wave, a Game Master
+   composition, a join? Which mods do those prefabs come from?
 4. Look at the entities per addon: a mod whose entities keep growing over hours (corpses, dropped gear, spawned
    objects never cleaned up) makes every frame slower.
 
-## Known limits of 0.4.0
+## Known limits of 0.5.0
 
 - No report file yet: Muninn prints to the terminal (`report.txt` and `findings.json` for AI tools are planned).
-- Script errors per mod, start-up costs and recent events at a hitch (joins, Game Master placements) are planned,
-  not built.
+- Script errors per mod and start-up costs are planned, not built.
+- The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays
+  invisible.
 - Entities per addon go by prefab, not by the script that spawned them (see above).
 - Huginn's memory field (`mem=`) stays empty on Linux servers; the `-logStats` lines carry the memory.
 - Without a clean shutdown the stop line is missing (Muninn says so); the minute lines are still complete.

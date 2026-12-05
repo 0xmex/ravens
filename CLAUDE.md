@@ -111,6 +111,9 @@
   `GetSourceAddons` lists the defining addon first; most `DYNAMIC` entities have no prefab (`GenericEntity`), so the
   census total is not `-logStats` `Dynam`. Modded test server: Kunar modset from `~/arma/kunar/publish/
   server-config-snippet.json` with `SCENARIO='{67760B769C2D1E5F}Missions/SilencePVEKunar.conf' MODS=<its 8 GUIDs>`.
+- Huginn 0.5.0 (6 December 2026, not released yet): `HGN_EventCounter`, events around hitches (`evh`, `ev10`,
+  `evmods`, minute `ev`). Engine lessons: `out` is a keyword too; an AI group spawns its members in the frames after
+  the group (squad: hitch frame `edit:1`, members later `spawn:6`).
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when

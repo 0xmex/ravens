@@ -1,4 +1,4 @@
-# Ravens: design 0.4
+# Ravens: design 0.5
 
 5 December 2026 · Ben
 
@@ -6,7 +6,8 @@ Ravens has two parts named after Odin's ravens: **Huginn** (thought), the mod th
 opt-in, on clients; **Muninn** (memory), the offline analyser that reads the logs and Huginn's lines and writes the
 report. This document is the single source for implementation. Version 0.2 (concept) set the attribution order and
 Huginn's output; 0.3 (5 December 2026) records the frame sampler and the hitch detection as built and tested, and
-takes over QM's versioning; 0.4 (6 December 2026) records the entity census and the modset from script. Admin
+takes over QM's versioning; 0.4 (6 December 2026) records the entity census and the modset from script; 0.5 (6 December 2026) the events
+around a hitch. Admin
 documentation: [ADMIN.md](ADMIN.md); changes per release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## Versioning
@@ -129,8 +130,17 @@ free (entity, AI and vehicle counts, memory, network per client).
   script spawns from vanilla prefabs count as vanilla. A hint, not proof. Measured on 6 December 2026: Arland
   3900 entities, Kunar with 8 mods 23,500 entities, both 17 s per pass and 1 ms for the census' worst frame, no new
   hitches. Unlike CryneX (whole world in one frame every 5 minutes) it never holds a frame.
-- **Context at a hitch (next step):** recent events (player joined or left, respawn wave, GM placements, vehicle
-  spawns) as far as vanilla events offer them cheaply.
+- **Events around a hitch (built in 0.5.0, `HGN_EventCounter`):** vanilla invokers of `SCR_BaseGameMode`
+  (player connected, disconnected, spawned; controllable spawned and destroyed) and
+  `SCR_EditableEntityCore.Event_OnEntityRegistered`, counted per frame, per second (ring of 64 s) and per minute.
+  A frame's events belong to the interval the frame time measures, so `evh=` says what happened in the hitch frames
+  themselves. Measured on 6 December 2026: `spawn` counts characters, AI included (a squad of 6 gave 6; its members
+  spawn in the frames after the group), the group itself counts as `edit`; whether vehicles raise
+  `OnControllableSpawned` is not verified. **Mods involved:** spawn, death and edit events keep their entity in a
+  fixed buffer of 32 per frame; only in hitch frames are the prefab names read, and only when the event closes are
+  they looked up (`GetSourceAddons`, all non-vanilla addons, defining or modifying, cached per prefab). Kunar test:
+  the test squad's group gave `evmods=DCOAI:1`. Limit: a mod spawning unchanged vanilla prefabs from script stays
+  invisible.
 - **Modset from script (built in 0.4.0):** once at start, one line per addon from `GameProject.GetLoadedAddons()`
   with GUID, addon ID (the name the engine uses, e.g. in `GetSourceAddons`) and the vanilla flag, so Muninn maps IDs
   to GUIDs and knows the modset even when the gproj lines are missing from the log.
@@ -248,7 +258,7 @@ versions, server parameters, and the time range. Small enough to paste into a ch
    Gives value with zero risk and no mod needed. Test data: QM dev server logs.
 2. **Compare sessions** (`muninn compare`, first version done 5 December 2026), then the trend view.
 3. **Mod**: frame sampler (0.1.0), hitch detection with context (0.2.0), entities per mod and modset from script
-   (0.4.0), recent events at a hitch next, log lines.
+   (0.4.0), events around a hitch with the mods involved (0.5.0), log lines.
 4. **Correlation and hints** in the analyser, reading Huginn's lines; diag server "Slow script" lines once verified.
 5. **Client probe** (1b): options tab with the opt-in setting (13 languages), client sampler, summaries to the
    server, platform per player from the server. Moved back on 5 December 2026: it only measures FPS, causes on the
