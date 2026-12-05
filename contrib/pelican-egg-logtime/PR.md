@@ -35,8 +35,14 @@ change keep their old command until it is switched to the new one in the server'
 
 * [x] Have you followed the guidelines in our [Contributing document](https://github.com/pelican-eggs/games-steamcmd/blob/main/CONTRIBUTING.md)?
 * [x] Have you checked to ensure there aren't other open [Pull Requests](../pulls) for the same update/change?
-* [ ] Have you tested and reviewed your changes with confidence that everything works?
+* [x] Have you tested and reviewed your changes with confidence that everything works?
+  * Tested on a Pelican panel with the Linux dedicated server: imported the egg from this branch, switched a
+    server to it and restarted. console.log lines now start with the date (`2026-12-05 17:40:16.166 ...`), the
+    command line logged by the server contains `-logTime datetime`, the panel console is unchanged.
 * [x] Did you branch your changes and PR from that branch and not from your master branch?
 
 * [x] You verify that the start command applied does not use a shell script
 * [ ] The egg was exported from the panel
+  * Not checked on purpose: the two JSON files were edited by hand to keep the diff small. An export from a
+    current panel would switch the file to the `PLCN_v3` format and change many unrelated lines. I can provide
+    a panel export if you prefer that.
