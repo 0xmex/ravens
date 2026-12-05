@@ -1,0 +1,103 @@
+# On a tag v<version>: test, build Muninn for five platforms and the web page, publish the GitHub release with the
+# changelog section, and deploy the page to GitHub Pages.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: analyser/go.mod
+          cache-dependency-path: analyser/go.mod
+      - name: check version and changelogs
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "const Version = \"$v\"" analyser/internal/report/report.go || { echo "report.Version is not $v"; exit 1; }
+          grep -q "HGN_VERSION = \"$v\"" Huginn/Scripts/Game/Huginn/HGN_FrameSamplerSystem.c || { echo "HGN_VERSION is not $v"; exit 1; }
+          grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section $v"; exit 1; }
+          grep -q "^## \[$v\]" CHANGELOG.de.md || { echo "CHANGELOG.de.md has no section $v"; exit 1; }
+      - name: test
+        working-directory: analyser
+        run: |
+          go vet ./...
+          go test ./...
+          PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test ./internal/...
+          ../tools/web-parity.sh
+      - name: build
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          mkdir -p dist/release
+          cd analyser
+          for t in windows/amd64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os="${t%/*}"; arch="${t#*/}"; ext=""; [ "$os" = windows ] && ext=.exe
+            CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags="-s -w" \
+              -o "../dist/release/muninn-$v-$os-$arch$ext" ./cmd/muninn
+          done
+          cd ..
+          COMMIT="$GITHUB_SHA" tools/build-web.sh
+          cp dist/site/muninn.wasm "dist/release/muninn-$v.wasm"
+          cd dist/release && sha256sum muninn-* > SHA256SUMS && cat SHA256SUMS
+      - name: release notes
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          {
+            echo "**Muninn in the browser:** https://0xmex.github.io/ravens/ (your logs stay in the browser)."
+            echo
+            echo "**Muninn as a program:** pick the file for your system (Windows: \`muninn-$v-windows-amd64.exe\`) and run it"
+            echo "in a terminal on a downloaded session log folder: \`muninn <folder>\`. No installation needed. Check the"
+            echo "download against \`SHA256SUMS\`. The files are not code-signed, so Windows SmartScreen and macOS Gatekeeper may"
+            echo "warn on first start. \`muninn-$v.wasm\` is the file the web page runs, built with $(go version | cut -d' ' -f3)."
+            echo
+            echo "Admin guide: [docs/ADMIN.md](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/docs/ADMIN.md) ·"
+            echo "German changelog: [CHANGELOG.de.md](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.de.md)"
+            awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md
+          } > dist/notes.md
+          cat dist/notes.md
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            dist/release
+            dist/notes.md
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/site
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Ravens ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md dist/release/*
+
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

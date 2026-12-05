@@ -3,7 +3,7 @@
 // Command muninn-web is Muninn for the browser (WebAssembly). It reads the files the user picked as streams, so the
 // logs never leave the browser and large logs need little memory. It sets globalThis.muninn:
 //
-//	muninn.version, muninn.commit       strings
+//	muninn.version, muninn.commit, muninn.go  strings (go: the Go version it was built with)
 //	muninn.report({name, file})          Promise<string>, the report of one session
 //	muninn.compare([{name, file}, ...])  Promise<string>, the comparison of two or more sessions
 //
@@ -13,6 +13,7 @@ package main
 import (
 	"errors"
 	"io"
+	"runtime"
 	"strings"
 	"syscall/js"
 
@@ -26,6 +27,7 @@ func main() {
 	api := js.Global().Get("Object").New()
 	api.Set("version", report.Version)
 	api.Set("commit", commit)
+	api.Set("go", runtime.Version())
 	api.Set("report", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return promise(func() (string, error) {
 			if len(args) != 1 {
