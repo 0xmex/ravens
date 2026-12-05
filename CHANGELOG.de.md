@@ -8,6 +8,17 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Neu
+- Huginn zählt die dynamischen Entities der Welt pro Addon (`HGN 1 ents ...`), alle 5 Minuten und direkt nach
+  einem Hänger. Eine Entity zählt für das Addon, das ihr Prefab definiert; Entities, die eine Mod aus
+  Vanilla-Prefabs spawnt, zählen als Vanilla. Die Zahlen sind deshalb ein Hinweis, kein Beweis. Die Zählung
+  verteilt sich auf etwa 17 s (eine Kachel der Karte pro Frame); auf Kunar mit 23.500 Entities kostete ihr
+  teuerster Frame 1 ms.
+- Huginn schreibt beim Start die geladenen Addons ins Log (`HGN 1 addon guid=... id=...`).
+- Muninn zeigt im Abschnitt HUGINN die Entities pro Addon (erste gegen letzte Zählung, Zuwachs pro Stunde), die
+  Entities neben jedem Hänger und in `muninn compare` die größten Addons pro Sitzung. Fehlen die Addon-Zeilen der
+  Engine (etwa mit `-logLevel warning`), nimmt Muninn die Addon-Liste von Huginn.
+
 ### Geändert
 - Muninns Hänger-Liste schreibt „AI soldiers“: Huginns `ai=` zählt aktive KI-Soldaten, genau wie `AIChar` in den
   `-logStats`-Zeilen (mit einem gespawnten Trupp auf dem Testserver geprüft). Die Admin-Anleitung erklärt den

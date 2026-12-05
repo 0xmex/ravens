@@ -104,6 +104,11 @@
   level: ...)`; `OnCleanup` runs on Ctrl+C shutdown; `System.MemoryAllocationKB()` is 0 on the Linux server.
 - Huginn 0.2.0 (5 December 2026): hitch detection with context (`HGN 1 hitch ...`), test stalls only with
   `DEFINES=HGN_TEST tools/run-server.sh` (`-scrDefine HGN_TEST`). Muninn lists the hitch events in its HUGINN section.
+- Huginn 0.4.0 (6 December 2026, not released yet): modset lines and the entity census (`HGN_EntityCensus`,
+  `HGN 1 ents ...`). Engine lessons: `vanilla` is a keyword (only in modded classes), never a variable name;
+  `GetSourceAddons` lists the defining addon first; most `DYNAMIC` entities have no prefab (`GenericEntity`), so the
+  census total is not `-logStats` `Dynam`. Modded test server: Kunar modset from `~/arma/kunar/publish/
+  server-config-snippet.json` with `SCENARIO='{67760B769C2D1E5F}Missions/SilencePVEKunar.conf' MODS=<its 8 GUIDs>`.
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when

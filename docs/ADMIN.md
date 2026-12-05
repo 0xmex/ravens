@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.3.0)
+# Ravens: admin guide (0.4.0)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It runs only on the serv
 and needs no configuration. Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.3.0
+SCRIPT       : HGN 1 start version=0.4.0
 ```
 
 Lines Huginn writes (format version `1`, read by Muninn):
@@ -44,6 +44,8 @@ Lines Huginn writes (format version `1`, read by Muninn):
 | Line | When | Content |
 | --- | --- | --- |
 | `HGN 1 start version=...` | server start | Huginn's version |
+| `HGN 1 addon guid=... id=... vanilla=0` | server start, one per loaded addon | GUID, addon ID (the name the game uses), whether it is part of the game |
+| `HGN 1 ents why=timer total=... vanilla=... noprefab=... mods=ModA:120,... s=17 maxms=1` | every 5 minutes and after a hitch | dynamic entities per addon, see below |
 | `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms; `hsup=` when hitch lines were suppressed |
 | `HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=... frames=...` | after a hitch | see below |
 | `HGN 1 stop s=... frames=... worst=...` | clean shutdown | session totals |
@@ -56,7 +58,16 @@ hitch, and the worst frame and frame count of each second around it (30 s before
 the start are skipped, because loading the world always stalls. At most one hitch line every 10 s and 60 per hour;
 further events are only counted in the minute line, so the totals stay complete.
 
-Cost: a few additions and comparisons per frame, no files, about 1500 short lines per day plus the hitch lines.
+**Entities per addon:** Huginn counts the dynamic entities in the world (characters, vehicles, items, props that
+can move or break) and credits each one to the addon that defines its prefab: `vanilla` for the game's own,
+`mods=` for the 10 largest mods (`more` and `moresum` for the rest), `noprefab` for entities placed in the world
+without a prefab (they stay the same all session), `unknown` when the addon could not be found. Entities a mod
+spawns from the game's own prefabs (AI soldiers of a mission mod, for example) count as vanilla, so a growing
+`vanilla` number can still come from a mod. `total` is not the `Dynam` number of the `-logStats` lines, which counts
+something else. One count takes about 17 s, one map tile per frame (`s`), and `maxms` is its most expensive frame.
+
+Cost: a few additions and comparisons per frame and one map tile per frame for the entity count (1 ms at most on
+Kunar with 23,500 entities), no files, about 1600 short lines per day plus the hitch lines.
 Huginn only observes; it never changes, stops or slows other mods.
 
 **Never start a live server with `-scrDefine HGN_TEST`.** That switch compiles Huginn's test stalls, which hold
@@ -90,11 +101,11 @@ stands for all sessions in it, in time order, so `muninn compare logs` gives a l
 | --- | --- |
 | SESSION | start time, timestamp format, start parameters (passwords hidden), number of addons |
 | REQUIREMENTS | missing or weak parameters, checked against the log content (for example "stats lines missing although `-logStats` is set") |
-| HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, and the ten worst hitch events with time, players, AI and the worst frame in the 30 s before (a high value there means the trouble started earlier) |
+| HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, the ten worst hitch events with time, players, AI, the worst frame in the 30 s before (a high value there means the trouble started earlier) and the entities at that time; then the entities per addon, first against last count with the growth per hour (a mod whose entities keep growing is a candidate for a leak) |
 | SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals |
 
-Compare: one row per session with frame time, hitches and load, the changes against the first session, the addons
-added or removed, and a warning when the load differs by more than 25 % or a session has fewer than 30 samples.
+Compare: one row per session with frame time, hitches and load, the largest addons by entities (with Huginn), the
+changes against the first session, the addons added or removed, and a warning when the load differs by more than 25 % or a session has fewer than 30 samples.
 
 ### Finding a heavy mod
 
@@ -103,11 +114,14 @@ added or removed, and a warning when the load differs by more than 25 % or a ses
 2. `muninn compare normal-session test-session`: look at p95/p99 and the hitch share, not at the average FPS.
 3. Look at the hitch events: what were players and AI at the time, did the frame time rise slowly before (load) or
    jump out of nowhere (a single heavy action)?
+4. Look at the entities per addon: a mod whose entities keep growing over hours (corpses, dropped gear, spawned
+   objects never cleaned up) makes every frame slower.
 
-## Known limits of 0.3.0
+## Known limits of 0.4.0
 
 - No report file yet: Muninn prints to the terminal (`report.txt` and `findings.json` for AI tools are planned).
-- Script errors per mod, start-up costs, entities per mod at a hitch and recent events (joins, Game Master
-  placements) are planned, not built.
+- Script errors per mod, start-up costs and recent events at a hitch (joins, Game Master placements) are planned,
+  not built.
+- Entities per addon go by prefab, not by the script that spawned them (see above).
 - Huginn's memory field (`mem=`) stays empty on Linux servers; the `-logStats` lines carry the memory.
 - Without a clean shutdown the stop line is missing (Muninn says so); the minute lines are still complete.

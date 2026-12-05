@@ -8,6 +8,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Huginn counts the dynamic entities in the world per addon (`HGN 1 ents ...`) every 5 minutes and right after a
+  hitch. An entity counts for the addon that defines its prefab; entities a mod spawns from vanilla prefabs count
+  as vanilla, so the numbers are a hint, not proof. The count is spread over about 17 s (one map tile per frame);
+  on Kunar with 23,500 entities its most expensive frame took 1 ms.
+- Huginn writes the loaded addons at start (`HGN 1 addon guid=... id=...`).
+- Muninn shows the entities per addon in the HUGINN section (first against last count, growth per hour), the
+  entities next to each hitch, and the largest addons per session in `muninn compare`. Without the engine's addon
+  lines (for example with `-logLevel warning`) it takes the addon list from Huginn.
+
 ### Changed
 - Muninn's hitch list says "AI soldiers": Huginn's `ai=` counts active AI soldiers, the same as `AIChar` in the
   `-logStats` lines (checked with a spawned squad on the test server). The admin guide explains the difference to

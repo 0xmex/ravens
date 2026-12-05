@@ -1,4 +1,4 @@
-# Ravens: design 0.3
+# Ravens: design 0.4
 
 5 December 2026 · Ben
 
@@ -6,7 +6,8 @@ Ravens has two parts named after Odin's ravens: **Huginn** (thought), the mod th
 opt-in, on clients; **Muninn** (memory), the offline analyser that reads the logs and Huginn's lines and writes the
 report. This document is the single source for implementation. Version 0.2 (concept) set the attribution order and
 Huginn's output; 0.3 (5 December 2026) records the frame sampler and the hitch detection as built and tested, and
-takes over QM's versioning. Admin documentation: [ADMIN.md](ADMIN.md); changes per release: [CHANGELOG.md](../CHANGELOG.md).
+takes over QM's versioning; 0.4 (6 December 2026) records the entity census and the modset from script. Admin
+documentation: [ADMIN.md](ADMIN.md); changes per release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## Versioning
 
@@ -40,7 +41,8 @@ The mod only observes. It never stops, changes or unloads scripts or mods.
 | `System.GetTickCount()` | Millisecond clock in script; `GetTickCount(start)` returns the time since `start` | negligible | `scripts/Game/Generators/Common/SCR_TimeMeasurementHelper.c` (BeginMeasure, EndMeasure); also used by CryneX and Server Admin Tools |
 | `GameSystem` at `ESystemPoint.Frame` | Called once per frame; the frame time comes from `System.GetTickCount()` between two calls (`GetTimeSliceSeconds()` reported a flat 100.0 ms on a 85 ms frame) | a few operations per frame | `scripts/Game/Systems/FireDamageSystem.c:3-8,19-21` (pattern, FixedFrame), `scripts/Game/Systems/EffectManagerSystem.c:7` (Frame) |
 | `SCR_AddonTool.GetResourceAddons(prefab, true)` | The addons that ship or modify a prefab, so entities can be counted per mod | loads the prefab container on every call, needs a cache per prefab | `scripts/Game/Global/SCR_AddonTools.c:25` |
-| `GameProject.GetLoadedAddons()` | Loaded addon GUIDs from script (modset without parsing the log) | once at start | `scripts/Game/Global/SCR_AddonTools.c`, method `LoadAddons` |
+| `GameProject.GetLoadedAddons()` | Loaded addon GUIDs from script (modset without parsing the log) | once at start | `scripts/Game/Global/SCR_AddonTools.c`, method `LoadAddons`; built in 0.4.0 |
+| `BaseWorld.QueryEntitiesByAABB(..., EQueryEntitiesFlags.DYNAMIC)` plus `GetSourceAddons` of the prefab | Dynamic entities per addon | one map tile per frame | built in 0.4.0; `GetSourceAddons` lists the defining addon first (Kunar modset, 6 December 2026). Not the `Dynam` count of `-logStats`: most entities are placed without prefab (Arland 3134 of 3894, Kunar 20890 of 23537) |
 | `-checkInstance` + `DumpInstances(true)` | Script allocations as CSV in the log (count, class, file, line, method) | test server only | BI wiki "Script Profiling" |
 | Diag server `ArmaReforgerServerDiag` | Same server with the Diag Menu: "Slow script" log (off, 1, 2, 5, 10 ms) and script profiler; settings can be loaded with `-diagMenu <file>` | test server only | BI wiki "Development Executables", "Diag Menu", "Startup Parameters"; the binary ships with the Linux server |
 
@@ -118,13 +120,20 @@ free (entity, AI and vehicle counts, memory, network per client).
 - **Test stalls:** `HGN_TestStall` holds single frames on purpose so the detection can be checked; it compiles only
   with `-scrDefine HGN_TEST` (`tools/run-server.sh`: `DEFINES=HGN_TEST`) and warns in the log. The only place where
   Huginn changes what it measures, and never in a release build.
-- **Context at a hitch (next steps):** recent events (player joined or left, respawn wave, GM placements,
-  vehicle spawns) as far as vanilla events offer them cheaply, and a snapshot **entities per mod**: dynamic entities
-  grouped by `SCR_AddonTool.GetResourceAddons(prefab, true)`, spread over several frames with a fixed budget per
-  frame and a cache per prefab, marked as a hint. No full-world scan on a timer (CryneX queries the whole world every
-  5 minutes).
-- **Modset from script:** once at start, the loaded addons from `GameProject.GetLoadedAddons()`, so the modset is
-  known even when the addon lines are missing from the log.
+- **Entities per mod (built in 0.4.0, `HGN_EntityCensus`):** the world's bounding box in 32 x 32 tiles, one
+  `QueryEntitiesByAABB` with `DYNAMIC` per frame, so a pass takes 1024 frames (about 17 s at 60 FPS); an entity
+  counts only in the tile holding its origin. Each prefab's addon is looked up once (`GetSourceAddons`, first entry
+  = defining addon) and cached, at most 20 new prefabs per frame. A tile of 5 ms or more splits the rest of the pass
+  into quarters. A pass runs every 5 minutes and right after a hitch event. Counted by the defining addon on purpose:
+  a mod that only modifies the vanilla soldier would otherwise get every soldier; the price is that entities a mod's
+  script spawns from vanilla prefabs count as vanilla. A hint, not proof. Measured on 6 December 2026: Arland
+  3900 entities, Kunar with 8 mods 23,500 entities, both 17 s per pass and 1 ms for the census' worst frame, no new
+  hitches. Unlike CryneX (whole world in one frame every 5 minutes) it never holds a frame.
+- **Context at a hitch (next step):** recent events (player joined or left, respawn wave, GM placements, vehicle
+  spawns) as far as vanilla events offer them cheaply.
+- **Modset from script (built in 0.4.0):** once at start, one line per addon from `GameProject.GetLoadedAddons()`
+  with GUID, addon ID (the name the engine uses, e.g. in `GetSourceAddons`) and the vanilla flag, so Muninn maps IDs
+  to GUIDs and knows the modset even when the gproj lines are missing from the log.
 - **Own cost:** Huginn measures its own time per minute with `System.GetTickCount()` and reports it. The mod must
   cost less than it measures.
 - **Output:** log lines only, see "Huginn output" below. No analysis on the server beyond simple thresholds.
@@ -141,7 +150,9 @@ Everything goes into console.log as compact lines, one timeline with `-logStats`
   About 1440 lines and 0.3 MB per day.
 - One line per hitch with the per-second values of the 30 s before it from the ring buffer, and the context. Rate
   limited: at most one per 10 s, at most 60 per hour, then one line with the number suppressed.
-- A start line (version, config, modset) and a shutdown line (session summary).
+- A start line (version), one line per loaded addon, a census line per pass
+  (`HGN 1 ents why=timer|hitch total= vanilla= noprefab= unknown= mods=<id>:<n>,... more= moresum= s= maxms=`, the
+  10 largest mods, the rest summed up) and a shutdown line (session summary).
 - Normal log level, so Huginn's own lines never count as warnings. With `-logLevel warning` they disappear together
   with `-logStats`, and Muninn says so.
 - No files during the session; `report.txt` and `findings.json` come from Muninn.
@@ -237,7 +248,7 @@ versions, server parameters, and the time range. Small enough to paste into a ch
    Gives value with zero risk and no mod needed. Test data: QM dev server logs.
 2. **Compare sessions** (`muninn compare`, first version done 5 December 2026), then the trend view.
 3. **Mod**: frame sampler (0.1.0), hitch detection with context (0.2.0), entities per mod and modset from script
-   next, log lines.
+   (0.4.0), recent events at a hitch next, log lines.
 4. **Correlation and hints** in the analyser, reading Huginn's lines; diag server "Slow script" lines once verified.
 5. **Client probe** (1b): options tab with the opt-in setting (13 languages), client sampler, summaries to the
    server, platform per player from the server. Moved back on 5 December 2026: it only measures FPS, causes on the
