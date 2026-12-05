@@ -44,7 +44,10 @@ type session struct {
 	samples []logstats.Sample
 	addons  addons.Set
 	huginn  []huginn.Line
+	hgn     huginn.Summary
 	lines   int
+
+	addonsFromHuginn bool // addon list from Huginn's addon lines, not the gproj lines
 }
 
 func read(in Input) (*session, error) {
@@ -84,6 +87,14 @@ func read(in Input) (*session, error) {
 		}
 	}
 	s.header, s.format = r.Header(), r.Format()
+	s.hgn = huginn.Summarize(s.huginn)
+	if len(s.addons) == 0 {
+		// No gproj lines (-logLevel warning, or a log cut at the top): take the modset Huginn printed.
+		for _, a := range s.hgn.Addons {
+			s.addons.Add(addons.Addon{Name: a.ID, GUID: a.GUID})
+			s.addonsFromHuginn = true
+		}
+	}
 	return s, nil
 }
 
@@ -121,7 +132,11 @@ func Run(in Input, w io.Writer) error {
 		p("  command line %s", s.params)
 	}
 	if len(s.addons) > 0 {
-		p("  addons       %d loaded", len(s.addons))
+		from := ""
+		if s.addonsFromHuginn {
+			from = " (from Huginn, the gproj lines are missing)"
+		}
+		p("  addons       %d loaded%s", len(s.addons), from)
 	}
 
 	p("")
@@ -190,7 +205,7 @@ func printHuginn(p func(string, ...any), s *session) {
 		p("  no Huginn lines (mod not loaded, or -logLevel hides them)")
 		return
 	}
-	h := huginn.Summarize(s.huginn)
+	h := s.hgn
 	if h.ModVersion != "" {
 		p("  version      %s", h.ModVersion)
 	}
@@ -227,16 +242,100 @@ func printHuginn(p func(string, ...any), s *session) {
 			if !x.Time.IsZero() {
 				when = x.Time.Format("15:04:05.000")
 			}
-			p("    %s  %6.0f ms  %d frames  normal %5.1f ms  players %s  AI soldiers %s  worst in the %ds before %s",
+			p("    %s  %6.0f ms  %d frames  normal %5.1f ms  players %s  AI soldiers %s  worst in the %ds before %s%s",
 				when, x.Ms, x.Frames, x.BaseMs, count(x.Players), count(x.AI),
-				max(len(x.SecWorst)-huginn.EventSeconds, 0), beforeText(x))
+				max(len(x.SecWorst)-huginn.EventSeconds, 0), beforeText(x), censusNear(h.Censuses, x.Time))
 		}
 	}
+	printCensus(p, s)
 	if !h.Stopped {
 		p("  ! no stop line: the server did not shut down cleanly, or the log was copied while it ran")
 	}
 	if h.UnknownVersion > 0 {
 		p("  ! %d lines in a newer Huginn format, update Muninn", h.UnknownVersion)
+	}
+}
+
+// censusNearLimit is how far a census pass may be from a hitch to be shown with it (a pass takes about 20 s and
+// starts after the 5 s event window).
+const censusNearLimit = 2 * time.Minute
+
+// censusNear names the entities of the census pass closest to a hitch.
+func censusNear(cs []huginn.Census, t time.Time) string {
+	i := huginn.Nearest(cs, t, censusNearLimit)
+	if i < 0 {
+		return ""
+	}
+	c := cs[i]
+	return fmt.Sprintf("  entities %d (mods %d)", c.WithPrefab(), c.ModsSum())
+}
+
+// printCensus prints the entities per addon from Huginn's census passes: first against last pass and the growth.
+func printCensus(p func(string, ...any), s *session) {
+	cs := s.hgn.Censuses
+	if len(cs) == 0 {
+		return
+	}
+	first, last := cs[0], cs[len(cs)-1]
+	maxMs := 0
+	for _, c := range cs {
+		maxMs = max(maxMs, c.MaxMs)
+	}
+	p("  entities     %d census passes, dynamic entities by the addon that defines their prefab (a hint, not proof;", len(cs))
+	p("               entities a mod spawns from vanilla prefabs count as vanilla), worst census frame %d ms", maxMs)
+	p("               %d placed without prefab, not counted below", last.NoPrefab)
+
+	hours := 0.0
+	if !first.Time.IsZero() && !last.Time.IsZero() {
+		hours = last.Time.Sub(first.Time).Hours()
+	}
+	growth := hours >= 1.0/6 // per hour only over 10 minutes or more
+	when := func(c huginn.Census) string {
+		if c.Time.IsZero() {
+			return "--"
+		}
+		return c.Time.Format("15:04")
+	}
+	perHour := func(a, b int, known bool) string {
+		if !growth || !known {
+			return ""
+		}
+		return fmt.Sprintf(" %+10.0f", float64(b-a)/hours)
+	}
+	head := fmt.Sprintf("    %-32s %8s %8s", "addon", "first", "last")
+	if growth {
+		head += fmt.Sprintf(" %10s", "per hour")
+	}
+	p("%s   (%s and %s)", head, when(first), when(last))
+	row := func(name string, a, b int, aKnown bool) {
+		fa := "-"
+		if aKnown {
+			fa = strconv.Itoa(a)
+		}
+		p("    %-32s %8s %8d%s", name, fa, b, perHour(a, b, aKnown))
+	}
+	row("with prefab, all addons", first.WithPrefab(), last.WithPrefab(), true)
+	row("vanilla", first.Vanilla, last.Vanilla, true)
+	names := map[string]string{} // addon ID -> GUID
+	for _, a := range s.hgn.Addons {
+		names[a.ID] = a.GUID
+	}
+	for _, m := range last.Mods {
+		a, known := first.Count(m.ID)
+		if !known && first.More == 0 {
+			known = true // not listed in the first pass and nothing left out: it had none
+		}
+		name := m.ID
+		if g := names[m.ID]; g != "" {
+			name += " (" + g + ")"
+		}
+		row(name, a, m.Count, known)
+	}
+	if last.More > 0 {
+		p("    %d more mods with %d entities", last.More, last.MoreSum)
+	}
+	if last.Unknown > 0 {
+		p("    %-32s %8s %8d", "prefab of unknown addon", "", last.Unknown)
 	}
 }
 
@@ -376,6 +475,34 @@ func Compare(ins []Input, w io.Writer) error {
 			m.MaxPlayers, m.MaxAI, m.EntitiesMax, load, m.MemGrowthKBPerHour/1024)
 	}
 
+	census := false
+	for _, r := range rows {
+		census = census || len(r.s.hgn.Censuses) > 0
+	}
+	if census {
+		p("")
+		p("ENTITIES PER ADDON (last Huginn census, with prefab)")
+		for i, r := range rows {
+			cs := r.s.hgn.Censuses
+			if len(cs) == 0 {
+				p("  #%-3d no census lines", i+1)
+				continue
+			}
+			c := cs[len(cs)-1]
+			line := fmt.Sprintf("  #%-3d %d: vanilla %d", i+1, c.WithPrefab(), c.Vanilla)
+			for j, m := range c.Mods {
+				if j == 3 {
+					break
+				}
+				line += fmt.Sprintf(", %s %d", m.ID, m.Count)
+			}
+			if rest := c.ModsSum() - topSum(c.Mods, 3); rest > 0 {
+				line += fmt.Sprintf(", other mods %d", rest)
+			}
+			p("%s", line)
+		}
+	}
+
 	base := rows[0]
 	p("")
 	p("CHANGES AGAINST #1")
@@ -411,6 +538,18 @@ func Compare(ins []Input, w io.Writer) error {
 		}
 	}
 	return nil
+}
+
+// topSum adds the first n counts.
+func topSum(ms []huginn.ModCount, n int) int {
+	sum := 0
+	for i, m := range ms {
+		if i == n {
+			break
+		}
+		sum += m.Count
+	}
+	return sum
 }
 
 // change formats the relative change from a to b.

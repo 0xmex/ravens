@@ -190,3 +190,54 @@ func TestRunHuginnSection(t *testing.T) {
 		}
 	}
 }
+
+// censusLog is a session with Huginn's modset (no gproj lines), two census passes 30 minutes apart and a hitch.
+func censusLog() string {
+	return "Log /p/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n" +
+		"2026-12-06 20:00:00.000 SCRIPT       : HGN 1 start version=0.4.0\n" +
+		"2026-12-06 20:00:00.000 SCRIPT       : HGN 1 addon guid=58D0FB3206B6F859 id=ArmaReforger vanilla=1\n" +
+		"2026-12-06 20:00:00.000 SCRIPT       : HGN 1 addon guid=AAAA000000000001 id=ModA vanilla=0\n" +
+		"2026-12-06 20:00:00.000 SCRIPT       : HGN 1 addon guid=BBBB000000000002 id=ModB vanilla=0\n" +
+		"2026-12-06 20:01:00.000 SCRIPT       : HGN 1 ents why=timer total=3000 vanilla=700 noprefab=2000 unknown=0 mods=ModA:300 more=0 moresum=0 s=17 maxms=1\n" +
+		"2026-12-06 20:31:00.000 SCRIPT       : HGN 1 ents why=timer total=4100 vanilla=1200 noprefab=2000 unknown=3 mods=ModA:800,ModB:97 more=0 moresum=0 s=18 maxms=2\n" +
+		"2026-12-06 20:31:40.000 SCRIPT       : HGN 1 hitch delay=5000 ms=300 n=1 base=16.7 players=2 ai=10 worst=18,300,18,18,18,18 frames=60,40,60,60,60,60\n" +
+		"2026-12-06 20:32:00.000 SCRIPT       : HGN 1 stop s=1920 frames=115000 worst=300\n"
+}
+
+func TestRunCensus(t *testing.T) {
+	var out bytes.Buffer
+	if err := Run(Input{"console.log", strings.NewReader(censusLog())}, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"3 loaded (from Huginn, the gproj lines are missing)",
+		"2 census passes", "worst census frame 2 ms", "2000 placed without prefab",
+		"(20:01 and 20:31)",
+		"with prefab, all addons              1000     2100      +2200",
+		"vanilla                               700     1200      +1000",
+		"ModA (AAAA000000000001)               300      800      +1000",
+		"ModB (BBBB000000000002)                 0       97       +194",
+		"prefab of unknown addon                          3",
+		"worst in the 1s before 18 ms  entities 2100 (mods 897)",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, out.String())
+		}
+	}
+}
+
+func TestCompareCensus(t *testing.T) {
+	ins := []Input{
+		{"a/console.log", strings.NewReader(censusLog())},
+		{"b/console.log", strings.NewReader(logText([]string{"Keep_AAAA"}, []float64{20, 20}))},
+	}
+	var out bytes.Buffer
+	if err := Compare(ins, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"ENTITIES PER ADDON", "#1   2100: vanilla 1200, ModA 800, ModB 97", "#2   no census lines"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in:\n%s", want, out.String())
+		}
+	}
+}

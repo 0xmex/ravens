@@ -1,8 +1,10 @@
 // Package huginn reads the lines that the Huginn mod prints into console.log (SCRIPT channel):
 //
-//	HGN 1 start version=0.2.0
+//	HGN 1 start version=0.4.0
+//	HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0
 //	HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432]
 //	HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,312,... frames=60,60,41,...
+//	HGN 1 ents why=timer total=23537 vanilla=1928 noprefab=20890 unknown=57 mods=ArmaTerrainCore:658,DCOAI:3 more=0 moresum=0 s=17 maxms=1
 //	HGN 1 stop s=180 frames=10790 worst=124
 //
 // Each line is "HGN <format version> <kind>" followed by key=value fields. Unknown kinds and keys are kept, so newer
@@ -68,6 +70,9 @@ type Summary struct {
 	N50, N100        int // frames of 50 / 100 ms or more
 	SelfMs           int // Huginn's own time over all min lines
 	UnknownVersion   int // lines with a format version newer than Version
+
+	Addons   []Addon  // from the addon lines, in load order
+	Censuses []Census // from the ents lines, in time order
 
 	Hitches    []Hitch // from the hitch lines, worst first
 	Events     int     // hitch events counted by the min lines (hitches=), printed or not
@@ -173,6 +178,14 @@ func Summarize(lines []Line) Summary {
 			if h, ok := ParseHitch(l); ok {
 				s.Hitches = append(s.Hitches, h)
 			}
+		case "addon":
+			if a, ok := ParseAddon(l); ok {
+				s.Addons = append(s.Addons, a)
+			}
+		case "ents":
+			if c, ok := ParseCensus(l); ok {
+				s.Censuses = append(s.Censuses, c)
+			}
 		}
 	}
 	sort.SliceStable(s.Hitches, func(i, j int) bool { return s.Hitches[i].Ms > s.Hitches[j].Ms })
@@ -182,4 +195,110 @@ func Summarize(lines []Line) Summary {
 func intField(l Line, key string) int {
 	f, _ := l.Float(key)
 	return int(f)
+}
+
+// Addon is one loaded addon as the game reports it: GUID and addon ID (the name the engine uses for it).
+type Addon struct {
+	GUID, ID string
+	Vanilla  bool
+}
+
+// ParseAddon reads an addon line.
+func ParseAddon(l Line) (Addon, bool) {
+	if l.Kind != "addon" || l.Fields["guid"] == "" || l.Fields["id"] == "" {
+		return Addon{}, false
+	}
+	return Addon{GUID: strings.ToUpper(l.Fields["guid"]), ID: l.Fields["id"], Vanilla: l.Fields["vanilla"] == "1"}, true
+}
+
+// Census is one pass of the entity census: dynamic entities in the world by the addon that defines their prefab.
+// Entities a mod spawns from vanilla prefabs count as vanilla.
+type Census struct {
+	Time     time.Time // end of the pass; zero without timestamps
+	Why      string    // timer or hitch
+	Total    int       // all dynamic entities, NoPrefab included
+	Vanilla  int
+	NoPrefab int // placed in the world without prefab; stays the same during a session
+	Unknown  int // prefab without a known addon
+	Mods     []ModCount
+	More     int // mods left out of Mods
+	MoreSum  int // their entities
+	Seconds  int // duration of the pass
+	MaxMs    int // the census' most expensive frame
+}
+
+// ModCount is the number of entities of one addon.
+type ModCount struct {
+	ID    string
+	Count int
+}
+
+// WithPrefab is the number of entities that have a prefab, the part that changes during a session.
+func (c Census) WithPrefab() int { return c.Total - c.NoPrefab }
+
+// ModsSum is the number of entities from mods, those left out of Mods included.
+func (c Census) ModsSum() int {
+	n := c.MoreSum
+	for _, m := range c.Mods {
+		n += m.Count
+	}
+	return n
+}
+
+// Count returns the entities of one addon and whether it was listed.
+func (c Census) Count(id string) (int, bool) {
+	for _, m := range c.Mods {
+		if m.ID == id {
+			return m.Count, true
+		}
+	}
+	return 0, false
+}
+
+// ParseCensus reads an ents line.
+func ParseCensus(l Line) (Census, bool) {
+	if l.Kind != "ents" {
+		return Census{}, false
+	}
+	if _, ok := l.Fields["total"]; !ok {
+		return Census{}, false
+	}
+	c := Census{
+		Time: l.Time, Why: l.Fields["why"], Total: intField(l, "total"), Vanilla: intField(l, "vanilla"),
+		NoPrefab: intField(l, "noprefab"), Unknown: intField(l, "unknown"), More: intField(l, "more"),
+		MoreSum: intField(l, "moresum"), Seconds: intField(l, "s"), MaxMs: intField(l, "maxms"),
+	}
+	if v := l.Fields["mods"]; v != "" {
+		for _, p := range strings.Split(v, ",") {
+			id, n, ok := strings.Cut(p, ":")
+			cnt, err := strconv.Atoi(n)
+			if !ok || id == "" || err != nil {
+				continue
+			}
+			c.Mods = append(c.Mods, ModCount{ID: id, Count: cnt})
+		}
+	}
+	return c, true
+}
+
+// Nearest returns the index of the census pass closest in time to t, -1 if there is none within limit.
+func Nearest(cs []Census, t time.Time, limit time.Duration) int {
+	best := -1
+	var bestD time.Duration
+	if t.IsZero() {
+		return -1
+	}
+	for i, c := range cs {
+		if c.Time.IsZero() {
+			continue
+		}
+		d := c.Time.Sub(t)
+		if d < 0 {
+			d = -d
+		}
+		if d <= limit && (best < 0 || d < bestD) {
+			best, bestD = i, d
+		}
+	}
+	return best
 }

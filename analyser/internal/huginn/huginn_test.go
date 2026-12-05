@@ -101,3 +101,62 @@ func TestSummarizeHitches(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 }
+
+func TestParseCensus(t *testing.T) {
+	l, _ := Parse("HGN 1 ents why=hitch total=3000 vanilla=700 noprefab=2000 unknown=5 mods=ModA:200,ModB:90,bad,ModC:x more=2 moresum=5 s=17 maxms=2")
+	c, ok := ParseCensus(l)
+	if !ok || c.Why != "hitch" || c.Total != 3000 || c.Vanilla != 700 || c.NoPrefab != 2000 || c.Unknown != 5 ||
+		c.More != 2 || c.MoreSum != 5 || c.Seconds != 17 || c.MaxMs != 2 {
+		t.Fatalf("census %+v", c)
+	}
+	if len(c.Mods) != 2 || c.Mods[0] != (ModCount{"ModA", 200}) || c.Mods[1] != (ModCount{"ModB", 90}) {
+		t.Errorf("mods %+v", c.Mods)
+	}
+	if c.WithPrefab() != 1000 || c.ModsSum() != 295 {
+		t.Errorf("with prefab %d, mods %d", c.WithPrefab(), c.ModsSum())
+	}
+	if n, ok := c.Count("ModB"); !ok || n != 90 {
+		t.Errorf("count ModB %d %v", n, ok)
+	}
+	if _, ok := c.Count("ModX"); ok {
+		t.Error("count ModX")
+	}
+	l, _ = Parse("HGN 1 ents why=timer total=10 mods=")
+	if c, ok := ParseCensus(l); !ok || len(c.Mods) != 0 {
+		t.Errorf("empty mods %+v %v", c, ok)
+	}
+	l, _ = Parse("HGN 1 ents why=timer")
+	if _, ok := ParseCensus(l); ok {
+		t.Error("census without total")
+	}
+}
+
+func TestParseAddon(t *testing.T) {
+	l, _ := Parse("HGN 1 addon guid=6b0b5c75e278a8f2 id=Huginn vanilla=0")
+	a, ok := ParseAddon(l)
+	if !ok || a != (Addon{GUID: "6B0B5C75E278A8F2", ID: "Huginn"}) {
+		t.Errorf("addon %+v %v", a, ok)
+	}
+	l, _ = Parse("HGN 1 addon guid=58D0FB3206B6F859 id=ArmaReforger vanilla=1")
+	if a, _ := ParseAddon(l); !a.Vanilla {
+		t.Error("vanilla")
+	}
+	l, _ = Parse("HGN 1 addon id=x")
+	if _, ok := ParseAddon(l); ok {
+		t.Error("addon without guid")
+	}
+}
+
+func TestNearest(t *testing.T) {
+	at := func(s int) time.Time { return time.Date(2026, 12, 6, 0, 0, s, 0, time.UTC) }
+	cs := []Census{{Time: at(10)}, {}, {Time: at(50)}}
+	if i := Nearest(cs, at(35), time.Minute); i != 2 {
+		t.Errorf("nearest %d", i)
+	}
+	if i := Nearest(cs, at(12), time.Second); i != -1 {
+		t.Errorf("beyond limit %d", i)
+	}
+	if i := Nearest(cs, time.Time{}, time.Hour); i != -1 {
+		t.Errorf("no time %d", i)
+	}
+}
