@@ -77,3 +77,76 @@ func TestSummarize(t *testing.T) {
 		t.Errorf("empty: %+v", empty)
 	}
 }
+
+func TestSummarizeFrameTimeAndInterval(t *testing.T) {
+	t0 := time.Date(2026, 12, 5, 20, 0, 0, 0, time.UTC)
+	var ss []Sample
+	// 20 samples every 10 s; two hitch intervals; the capped idle FPS must not decide the ranking
+	for i := 0; i < 20; i++ {
+		s := Sample{Time: t0.Add(time.Duration(i) * 10 * time.Second), FPS: 60, FrameAvg: 16, FrameMax: 20}
+		switch i {
+		case 5:
+			s.FPS, s.FrameMax = 59, 450
+		case 12:
+			s.FPS, s.FrameMax = 58, 120
+		case 15:
+			s.FPS, s.FrameMax = 40, 60 // lowest FPS but no hitch
+		}
+		ss = append(ss, s)
+	}
+	sum := Summarize(ss, 3)
+	if sum.Interval != 10*time.Second {
+		t.Errorf("interval %v", sum.Interval)
+	}
+	if sum.Spikes != 2 {
+		t.Errorf("spikes %d", sum.Spikes)
+	}
+	if sum.FrameMaxP50 != 20 || sum.FrameMaxWorst != 450 {
+		t.Errorf("p50 %v worst %v", sum.FrameMaxP50, sum.FrameMaxWorst)
+	}
+	if sum.Worst[0].FrameMax != 450 || sum.Worst[1].FrameMax != 120 || sum.Worst[2].FrameMax != 60 {
+		t.Errorf("worst order: %+v", sum.Worst)
+	}
+}
+
+func TestPercentile(t *testing.T) {
+	v := []float64{10, 20, 30, 40, 50}
+	if p := Percentile(v, 50); p != 30 {
+		t.Errorf("p50 %v", p)
+	}
+	if p := Percentile(v, 100); p != 50 {
+		t.Errorf("p100 %v", p)
+	}
+	if p := Percentile(v, 25); p != 20 {
+		t.Errorf("p25 %v", p)
+	}
+	if p := Percentile(nil, 50); p != 0 {
+		t.Errorf("empty %v", p)
+	}
+}
+
+func TestSummarizeLoad(t *testing.T) {
+	var ss []Sample
+	// avg frame time grows by 0.3 ms per 1000 dynamic entities, like the first live log
+	for i := 0; i < 12; i++ {
+		ents := 19000 + i*2000
+		ss = append(ss, Sample{StreamDynamic: ents, FrameAvg: 5 + 0.3*float64(ents)/1000})
+	}
+	sum := Summarize(ss, 1)
+	if !sum.Load.Valid || sum.Load.MsPer1000 < 0.299 || sum.Load.MsPer1000 > 0.301 || sum.Load.R < 0.99 {
+		t.Errorf("load %+v", sum.Load)
+	}
+	if sum.EntitiesMin != 19000 || sum.EntitiesMax != 41000 {
+		t.Errorf("entities %d..%d", sum.EntitiesMin, sum.EntitiesMax)
+	}
+	if few := Summarize(ss[:5], 1); few.Load.Valid {
+		t.Errorf("load from 5 samples: %+v", few.Load)
+	}
+	flat := make([]Sample, 12)
+	for i := range flat {
+		flat[i] = Sample{StreamDynamic: 327 + i%10, FrameAvg: 16 + float64(i%3)}
+	}
+	if f := Summarize(flat, 1); f.Load.Valid {
+		t.Errorf("load without entity spread: %+v", f.Load)
+	}
+}
