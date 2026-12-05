@@ -1,0 +1,149 @@
+// Muninn web page: loads the WebAssembly build, collects console.log files from pickers or drag and drop, and shows
+// the report. Files are read as streams inside the browser; nothing is uploaded.
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+let ready = null; // Promise resolved when muninn is loaded
+let sessions = []; // [{name, file}]
+let cache = new Map(); // view key -> report text
+
+async function sha256(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function load() {
+  const res = await fetch("muninn.wasm");
+  if (!res.ok) throw new Error("muninn.wasm: " + res.status);
+  const bytes = await res.arrayBuffer();
+  const hash = await sha256(bytes);
+  const go = new Go();
+  const { instance } = await WebAssembly.instantiate(bytes, go.importObject);
+  go.run(instance);
+  const build = $("build");
+  build.textContent = "";
+  build.append(`Muninn ${muninn.version} · `);
+  const a = document.createElement("a");
+  a.href = `https://github.com/0xmex/ravens/tree/${muninn.commit}`;
+  a.textContent = `commit ${muninn.commit.slice(0, 7)}`;
+  build.append(a, ` · muninn.wasm SHA-256 ${hash}`);
+}
+
+// addFiles keeps what Muninn would read: console.log files inside folders, any file picked on its own.
+function addFiles(list) {
+  const found = [];
+  for (const { path, file } of list) {
+    const inFolder = path.includes("/");
+    if (inFolder && file.name !== "console.log") continue;
+    found.push({ name: path, file });
+  }
+  found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  return found;
+}
+
+function fromInput(input) {
+  return Array.from(input.files, (f) => ({ path: f.webkitRelativePath || f.name, file: f }));
+}
+
+// Drag and drop: walk dropped folders through the entries API.
+async function fromDrop(items) {
+  const out = [];
+  const walk = async (entry) => {
+    if (entry.isFile) {
+      const file = await new Promise((ok, fail) => entry.file(ok, fail));
+      out.push({ path: entry.fullPath.replace(/^\//, ""), file });
+    } else if (entry.isDirectory) {
+      const reader = entry.createReader();
+      for (;;) {
+        const batch = await new Promise((ok, fail) => reader.readEntries(ok, fail));
+        if (batch.length === 0) break;
+        for (const e of batch) await walk(e);
+      }
+    }
+  };
+  const entries = Array.from(items, (i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+  for (const e of entries) await walk(e);
+  return out;
+}
+
+function status(text, error = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("error", error);
+}
+
+async function start(list) {
+  sessions = addFiles(list);
+  cache = new Map();
+  $("result").hidden = false;
+  $("report").textContent = "";
+  const view = $("view");
+  view.textContent = "";
+  if (sessions.length === 0) {
+    status("No console.log found. Pick a session folder, a logs folder or console.log files.", true);
+    return;
+  }
+  if (sessions.length > 1) view.add(new Option(`Comparison of ${sessions.length} sessions`, "compare"));
+  sessions.forEach((s, i) => view.add(new Option(`#${i + 1} ${s.name}`, String(i))));
+  await show(view.value);
+}
+
+async function show(key) {
+  const chosen = key === "compare" ? sessions : [sessions[Number(key)]];
+  const size = chosen.reduce((n, s) => n + s.file.size, 0);
+  status(`Reading ${(size / 1048576).toFixed(1)} MB…`);
+  $("report").textContent = "";
+  try {
+    await ready;
+    let text = cache.get(key);
+    if (text === undefined) {
+      text = key === "compare" ? await muninn.compare(sessions) : await muninn.report(sessions[Number(key)]);
+      cache.set(key, text);
+    }
+    $("report").textContent = text;
+    status("");
+  } catch (err) {
+    status(String(err.message || err), true);
+  }
+}
+
+function init() {
+  ready = load().catch((err) => {
+    $("build").textContent = "Muninn could not be loaded: " + (err.message || err);
+    throw err;
+  });
+
+  $("pick-files").addEventListener("change", (e) => start(fromInput(e.target)));
+  $("pick-folder").addEventListener("change", (e) => start(fromInput(e.target)));
+  $("view").addEventListener("change", (e) => show(e.target.value));
+
+  const drop = $("drop");
+  for (const t of ["dragenter", "dragover"]) {
+    document.addEventListener(t, (e) => {
+      e.preventDefault();
+      drop.classList.add("over");
+    });
+  }
+  document.addEventListener("dragleave", (e) => {
+    if (e.target === document.documentElement || !e.relatedTarget) drop.classList.remove("over");
+  });
+  document.addEventListener("drop", async (e) => {
+    e.preventDefault();
+    drop.classList.remove("over");
+    await start(await fromDrop(e.dataTransfer.items));
+  });
+
+  $("copy").addEventListener("click", async () => {
+    await navigator.clipboard.writeText($("report").textContent);
+    status("Copied.");
+  });
+  $("save").addEventListener("click", () => {
+    const url = URL.createObjectURL(new Blob([$("report").textContent], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "report.txt";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+}
+
+document.addEventListener("DOMContentLoaded", init);

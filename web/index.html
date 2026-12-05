@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- No requests to other servers: scripts, styles and the WebAssembly file come from this site only, and the page
+     cannot send anything anywhere (GitHub Pages accepts no uploads). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data:; style-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Muninn – Arma Reforger server log analyser (Ravens)</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="wasm_exec.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Muninn <span class="sub">Arma Reforger server log analyser</span></h1>
+  <p class="lead">Part of <a href="https://github.com/0xmex/ravens">Ravens</a>. Pick a session's
+    <code>console.log</code> or a logs folder, and Muninn reports frame times, hitches, load and start parameter
+    problems. Several sessions are compared, the first one is the baseline.</p>
+  <p class="trust"><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads
+    nothing from other servers and cannot send data anywhere. Prefer a program?
+    <a href="https://github.com/0xmex/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</p>
+</header>
+
+<main>
+  <section id="drop" class="drop" tabindex="-1" aria-labelledby="drop-title">
+    <h2 id="drop-title">Choose logs</h2>
+    <p>Drop files or folders here, or</p>
+    <div class="buttons">
+      <label class="button">Choose console.log files
+        <input id="pick-files" type="file" multiple accept=".log,text/plain">
+      </label>
+      <label class="button">Choose a logs folder
+        <input id="pick-folder" type="file" webkitdirectory multiple>
+      </label>
+    </div>
+    <p class="hint">In a folder Muninn looks for every <code>console.log</code> (one per session folder
+      <code>logs_&lt;date&gt;_&lt;time&gt;</code>) and sorts them by path, which is their order in time.</p>
+  </section>
+
+  <section id="result" hidden aria-live="polite">
+    <div class="toolbar">
+      <label for="view">Show</label>
+      <select id="view"></select>
+      <button id="copy" type="button">Copy</button>
+      <button id="save" type="button">Save as report.txt</button>
+    </div>
+    <p id="status" role="status"></p>
+    <pre id="report" tabindex="0"></pre>
+  </section>
+</main>
+
+<footer>
+  <p id="build">Loading Muninn…</p>
+  <p>MIT license. Arma Reforger is the property of Bohemia Interactive a.s.; Ravens is not affiliated with or endorsed
+    by Bohemia Interactive.</p>
+</footer>
+</body>
+</html>
