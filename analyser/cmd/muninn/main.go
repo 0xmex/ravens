@@ -22,6 +22,7 @@ import (
 
 	"github.com/0xmex/ravens/analyser/internal/addons"
 	"github.com/0xmex/ravens/analyser/internal/cliparams"
+	"github.com/0xmex/ravens/analyser/internal/huginn"
 	"github.com/0xmex/ravens/analyser/internal/logfile"
 	"github.com/0xmex/ravens/analyser/internal/logstats"
 )
@@ -109,6 +110,7 @@ type session struct {
 	hasCLI  bool
 	samples []logstats.Sample
 	addons  addons.Set
+	huginn  []huginn.Line
 	lines   int
 }
 
@@ -136,6 +138,13 @@ func read(path string) (*session, error) {
 				s.hasCLI = true
 			} else if a, ok := addons.Parse(e.Text); ok {
 				s.addons.Add(a)
+			}
+		case "SCRIPT":
+			if l, ok := huginn.Parse(e.Text); ok {
+				if e.HasTime {
+					l.Time = e.Time
+				}
+				s.huginn = append(s.huginn, l)
 			}
 		case "DEFAULT":
 			if sm, ok := logstats.Parse(e.Text); ok {
@@ -196,6 +205,9 @@ func run(path string, w io.Writer) error {
 	}
 
 	p("")
+	printHuginn(p, s)
+
+	p("")
 	p("SERVER PERFORMANCE (-logStats)")
 	if sum.Count == 0 {
 		p("  no stats lines found")
@@ -239,6 +251,39 @@ func run(path string, w io.Writer) error {
 			when, sm.FrameMax, sm.FrameAvg, sm.FPS, sm.Players, sm.AI, sm.StreamDynamic)
 	}
 	return nil
+}
+
+// printHuginn prints the section for the Huginn mod's lines.
+func printHuginn(p func(string, ...any), s *session) {
+	p("HUGINN (mod)")
+	if len(s.huginn) == 0 {
+		p("  no Huginn lines (mod not loaded, or -logLevel hides them)")
+		return
+	}
+	h := huginn.Summarize(s.huginn)
+	if h.ModVersion != "" {
+		p("  version      %s", h.ModVersion)
+	}
+	if h.Minutes > 0 {
+		fps := 0.0
+		if h.Seconds > 0 {
+			fps = float64(h.Frames) / float64(h.Seconds)
+		}
+		at := ""
+		if !h.WorstAt.IsZero() {
+			at = " (minute ending " + h.WorstAt.Format("15:04:05") + ")"
+		}
+		p("  measured     %d minutes, %d frames, %.1f FPS on average", h.Minutes, h.Frames, fps)
+		p("  worst frame  %.1f ms%s", h.WorstMs, at)
+		p("  long frames  %d of 50 ms or more, %d of 100 ms or more", h.N50, h.N100)
+		p("  own cost     %d ms in total for the minute summaries", h.SelfMs)
+	}
+	if !h.Stopped {
+		p("  ! no stop line: the server did not shut down cleanly, or the log was copied while it ran")
+	}
+	if h.UnknownVersion > 0 {
+		p("  ! %d lines in a newer Huginn format, update Muninn", h.UnknownVersion)
+	}
 }
 
 // hints lists missing or weak start parameters and checks them against what the log actually contains.
