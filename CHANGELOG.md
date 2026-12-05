@@ -8,6 +8,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-06 (entities per mod)
+
 ### Added
 - Huginn counts the dynamic entities in the world per addon (`HGN 1 ents ...`) every 5 minutes and right after a
   hitch. An entity counts for the addon that defines its prefab; entities a mod spawns from vanilla prefabs count

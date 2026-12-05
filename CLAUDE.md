@@ -106,7 +106,7 @@
   level: ...)`; `OnCleanup` runs on Ctrl+C shutdown; `System.MemoryAllocationKB()` is 0 on the Linux server.
 - Huginn 0.2.0 (5 December 2026): hitch detection with context (`HGN 1 hitch ...`), test stalls only with
   `DEFINES=HGN_TEST tools/run-server.sh` (`-scrDefine HGN_TEST`). Muninn lists the hitch events in its HUGINN section.
-- Huginn 0.4.0 (6 December 2026, not released yet): modset lines and the entity census (`HGN_EntityCensus`,
+- Huginn 0.4.0 (6 December 2026): modset lines and the entity census (`HGN_EntityCensus`,
   `HGN 1 ents ...`). Engine lessons: `vanilla` is a keyword (only in modded classes), never a variable name;
   `GetSourceAddons` lists the defining addon first; most `DYNAMIC` entities have no prefab (`GenericEntity`), so the
   census total is not `-logStats` `Dynam`. Modded test server: Kunar modset from `~/arma/kunar/publish/

@@ -8,6 +8,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.4.0] - 2026-12-06 (Entities pro Mod)
+
 ### Neu
 - Huginn zählt die dynamischen Entities der Welt pro Addon (`HGN 1 ents ...`), alle 5 Minuten und direkt nach
   einem Hänger. Eine Entity zählt für das Addon, das ihr Prefab definiert; Entities, die eine Mod aus
