@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Local dedicated server for perfmon test sessions, adapted from Quartermaster's testdata/server/run.sh.
+# Local dedicated server for Ravens test sessions, adapted from Quartermaster's testdata/server/run.sh.
 # Runs in command line mode (a JSON config via -config cannot be combined with -addons).
 #
 # Environment:
 #   SCENARIO   scenario resource, default vanilla Conflict Arland
 #   MODS       comma-separated mod GUIDs, loaded from the game client's download folder
-#   LOGSTATS   -logStats interval in ms, default 10000 (perfmon recommendation)
+#   LOGSTATS   -logStats interval in ms, default 10000 (Ravens recommendation)
 #   PROFILE    server profile folder, default <repo>/testdata/server/profile (git-ignored)
 #   PORT       bind port, default 2021 (QM uses 2001 and 2011)
 #   ADMINPW    admin password, only passed when set

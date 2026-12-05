@@ -1,14 +1,16 @@
-# Perfmon: notes for Claude Code
+# Ravens: notes for Claude Code
 
 ## Project
 
-- Arma Reforger server performance monitor (working name, Ben may rename it). Started 5 December 2026 as a side
-  project next to Quartermaster (QM, `~/arma/quartermaster`).
+- **Ravens**, performance analytics for Arma Reforger servers (named 5 December 2026, after Odin's ravens). Two parts:
+  **Huginn**, the mod that collects on the server and opt-in on clients (Workshop: "Huginn - Server Performance
+  Monitor (Ravens)"), and **Muninn**, the offline analyser that remembers and evaluates (`muninn` / `muninn.exe`).
+  Started 5 December 2026 as a side project next to Quartermaster (QM, `~/arma/quartermaster`). Folder `~/arma/ravens`.
 - Goal: make it easier for admins to analyse a modset and test new mods. Output: `report.txt` in the server's session
   log folder, plus `findings.json` for an AI. The mod only observes, it never stops or changes scripts or mods.
 - Concept: `docs/CONCEPT.md` (read it first). It lists what is verified measurable and what is not.
 - Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo. Hosting decided 5 December 2026: GitHub
-  under Ben's account `0xmex` (not the quartermaster-mods org); repo name waits for the final project name.
+  under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens` (not created yet).
 - Ben decides scope and priorities; Claude leads the technical side. Talk to Ben in German; everything in the repo is
   English (code, comments, commits, docs).
 
@@ -22,7 +24,7 @@
 4. Remove the EnfusionMCP handlers (`Scripts/WorkbenchGame/EnfusionMCP/`, git-ignored) before every publish.
 5. No statically initialized tables or large static arrays (script init budget). Fixed-size buffers, no allocation per
    sample. The mod must cost less than it measures.
-6. Prefix everything (`PFM_` as working prefix).
+6. Prefix everything in the mod with `HGN_` (Huginn).
 7. Server-side by default. The opt-in client probe (concept 1b) only measures and sends rarely; the server evaluates
    and writes everything.
 8. Commit after each step, style `area: change`, messages end with
@@ -62,5 +64,5 @@
 - Plan mode before engine work. Small steps, Ben compiles and tests, then continue.
 - Start with milestone 1 (offline analyser on existing logs), see `docs/CONCEPT.md`.
 - Analyser: Go, standard library only, in `analyser/`. Check with `gofmt -l .`, `go vet ./...`, `go test ./...`;
-  build with `go build -o perfmon ./cmd/perfmon` (Windows: `GOOS=windows GOARCH=amd64`). Binaries are git-ignored.
+  build with `go build -o muninn ./cmd/muninn` (Windows: `GOOS=windows GOARCH=amd64`). Binaries are git-ignored.
   Test fixtures are hand-written lines in the tests, never copies of real logs.

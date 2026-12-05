@@ -15,6 +15,6 @@ testdata/
 __pycache__/
 
 # Analyser build output
-/analyser/perfmon
-/analyser/perfmon.exe
+/analyser/muninn
+/analyser/muninn.exe
 /dist/

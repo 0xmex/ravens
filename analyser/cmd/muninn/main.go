@@ -1,6 +1,6 @@
-// Command perfmon analyses the logs of an Arma Reforger server session.
+// Command muninn (part of Ravens) analyses the logs of an Arma Reforger server session.
 //
-// Usage: perfmon <session log folder | console.log>
+// Usage: muninn <session log folder | console.log>
 //
 // Milestone 1, step 1: reads console.log, the server command line and the -logStats lines and prints a summary.
 package main
@@ -13,9 +13,9 @@ import (
 	"strconv"
 	"time"
 
-	"perfmon/internal/cliparams"
-	"perfmon/internal/logfile"
-	"perfmon/internal/logstats"
+	"github.com/0xmex/ravens/analyser/internal/cliparams"
+	"github.com/0xmex/ravens/analyser/internal/logfile"
+	"github.com/0xmex/ravens/analyser/internal/logstats"
 )
 
 const (
@@ -25,7 +25,7 @@ const (
 
 func main() {
 	if len(os.Args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: perfmon <session log folder | console.log>")
+		fmt.Fprintln(os.Stderr, "usage: muninn <session log folder | console.log>")
 		os.Exit(2)
 	}
 	path := os.Args[1]
@@ -33,7 +33,7 @@ func main() {
 		path = filepath.Join(path, "console.log")
 	}
 	if err := run(path, os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "perfmon:", err)
+		fmt.Fprintln(os.Stderr, "muninn:", err)
 		os.Exit(1)
 	}
 }
@@ -90,7 +90,7 @@ func run(path string, w io.Writer) error {
 	}
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
 
-	p("perfmon analyser - %s", path)
+	p("Muninn (Ravens) - %s", path)
 	p("")
 	p("SESSION")
 	if s.header.Found {

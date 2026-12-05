@@ -1,6 +1,8 @@
-# Perfmon: concept 0.1
+# Ravens: concept 0.1
 
-Working name, Ben may rename it. 5 December 2026.
+5 December 2026. Ravens has two parts named after Odin's ravens: **Huginn** (thought), the mod that collects data on
+the server and, opt-in, on clients; **Muninn** (memory), the offline analyser that reads the logs and Huginn's files
+and writes the report.
 
 ## Goal
 
@@ -56,7 +58,7 @@ Test server: `tools/run-server.sh` (vanilla Conflict Arland by default, `MODS=gu
 
 ## Parts
 
-### 1. The mod (server side, lightweight)
+### 1. Huginn, the mod (server side, lightweight)
 
 - Samples `System.GetFPS()` and `System.MemoryAllocationKB()` once per second into a ring buffer (fixed size, no
   allocation per sample, no static tables).
@@ -65,9 +67,9 @@ Test server: `tools/run-server.sh` (vanilla Conflict Arland by default, `MODS=gu
   seconds (player joined or left, respawn wave, GM placements, vehicle spawns), as far as vanilla events offer them
   cheaply.
 - Memory trend: growth per hour over the session (leak suspicion).
-- Writes `$logs:perfmon_report.txt` and `$logs:perfmon_findings.json` every N minutes (default 10) and at shutdown.
+- Writes `$logs:huginn_report.txt` and `$logs:huginn_findings.json` every N minutes (default 10) and at shutdown.
   No analysis on the server beyond simple thresholds, so the mod cannot cause drops itself.
-- Config in `$profile:Perfmon/config.json` (thresholds, intervals), created with defaults on first start.
+- Config in `$profile:Huginn/config.json` (thresholds, intervals), created with defaults on first start.
 
 ### 1b. Client probe (opt-in, decided 5 December 2026)
 
@@ -77,7 +79,7 @@ collects, checks and writes everything.
 
 - **Player setting, off by default:** own tab in the game options, "Send performance data to the server" (on/off).
   Admins ask players to switch it on before an event they want to analyse. Stored client-side in a
-  `PFM_Settings : ModuleGameSettings` module (vanilla pattern: `scripts/Game/Global/SCR_GameplaySettings.c:9`, read via
+  `HGN_Settings : ModuleGameSettings` module (vanilla pattern: `scripts/Game/Global/SCR_GameplaySettings.c:9`, read via
   `GetGame().GetGameUserSettings().GetModule(...)`, `scripts/Game/Global/Functions.c:23`; CSI saves with
   `GetGame().SaveUserSettings()`). Switching it on during a session takes effect at once.
 - **Options tab:** a layout override of `UI/layouts/Menus/SettingsMenu/SettingsSuperMenu.layout` that only adds one
@@ -103,7 +105,7 @@ collects, checks and writes everything.
 - **Offline extra:** a player can run the analyser on their own client `console.log` (best with `-logTime datetime`
   in the game's launch options) and send it to the admin, who lays it next to the server log.
 
-### 2. The analyser (offline, Go, one file per platform)
+### 2. Muninn, the analyser (offline, Go, one file per platform)
 
 Written in Go (decided 5 December 2026): one static binary per platform (Windows, Linux, macOS), cross-compiled
 from Linux, no runtime to install, standard library only. Admins download it from GitHub releases (with SHA256
@@ -153,6 +155,5 @@ versions, server parameters, and the time range. Small enough to paste into a ch
 
 ## Open questions for Ben
 
-- Name and prefix (working name `perfmon`, prefix `PFM_`).
 - Public Workshop mod or for the group only?
 - Should the analyser also run as a website (WebAssembly) besides the binaries?
