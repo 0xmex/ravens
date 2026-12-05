@@ -8,6 +8,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.5.0] - 2026-12-06 (Ereignisse rund um Hänger)
+
 ### Neu
 - Huginn zählt, was rund um einen Hänger passiert: Joins, Disconnects, Spieler-Spawns, Charakter-Spawns
   (KI eingeschlossen), Tode und neu registrierte editierbare Entities (Game-Master-Platzierungen, KI-Gruppen,

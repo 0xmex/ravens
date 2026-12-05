@@ -115,7 +115,7 @@
   `GetSourceAddons` lists the defining addon first; most `DYNAMIC` entities have no prefab (`GenericEntity`), so the
   census total is not `-logStats` `Dynam`. Modded test server: Kunar modset from `~/arma/kunar/publish/
   server-config-snippet.json` with `SCENARIO='{67760B769C2D1E5F}Missions/SilencePVEKunar.conf' MODS=<its 8 GUIDs>`.
-- Huginn 0.5.0 (6 December 2026, not released yet): `HGN_EventCounter`, events around hitches (`evh`, `ev10`,
+- Huginn 0.5.0 (6 December 2026): `HGN_EventCounter`, events around hitches (`evh`, `ev10`,
   `evmods`, minute `ev`). Engine lessons: `out` is a keyword too; an AI group spawns its members in the frames after
   the group (squad: hitch frame `edit:1`, members later `spawn:6`). Join test with Ben (6 December 2026): join,
   pspawn, death and left all counted. Events before the 30 s warm-up are dropped (world load: 667 edit).

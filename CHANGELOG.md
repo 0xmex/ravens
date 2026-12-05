@@ -8,6 +8,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-06 (events around hitches)
+
 ### Added
 - Huginn counts what happens around a hitch: joins, leaves, player spawns, character spawns (AI included),
   deaths and registered editable entities (Game Master placements, AI groups, compositions). The hitch line says
