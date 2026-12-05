@@ -58,6 +58,34 @@
 - Timestamps: default `HH:MM:SS.mmm`, `-logTime datetime` gives `YYYY-MM-DD HH:MM:SS.mmm`, `-logTime none` none.
   Command line: `ENGINE : CLI Params: ...` (may contain passwords, redact).
 - Test server: `tools/run-server.sh` (port 2021, profile in git-ignored `testdata/server/profile`).
+- `-logStats 0` switches the stats lines off (live server log, 6 h, no stats line). Muninn warns since `2c332e1`.
+- Context lines: a log entry can be preceded by indented engine context lines with the same timestamp
+  (`WORLD : UpdateEntities`, ` WORLD : Frame`, `  RPL : rpl::Pip::ProcessNetToGame`, then the indented message).
+  They are not hitches or errors, only where in the frame the message was logged.
+- Third-party mods that log useful numbers (first live log, Pelican-hosted PvE server, 145 addons, 5 December 2026):
+  - ServerPerformance_ByCryneX: every 5 min `[SERVER PERF] Health: lastFPS~N | baselineFPS~N | alerts=N | dynamicEntities=N`
+    plus `[SERVER PERF] Heartbeat: ... players=N`; alerts as `[SERVER PERF HEALTH] WARNING | ... estimatedFPS~N | frameMs=N`.
+  - BetterViewDistance (BVD): warns `unlimited BVD character holds ... Local sliders do not reduce server replication`
+    when no network limit is configured; joins log `characterHoldEntities=N, networkLimit=Nm`.
+  - KovaxATAK: `[GAZ_ATAK][health] player-store write Nms (budget Nms) — disk-write hitch on the server frame`.
+
+## Lessons from the first live log (5 December 2026, analysed by hand)
+
+- The log was a 6 h session without `-logStats`; FPS came only from the CryneX mod. FPS fell from about 200 to 88 while
+  players stayed at 27-29 and dynamic entities doubled (19k to 39k), about +0.3 ms frame time per 1000 entities.
+  The entity count was the most telling number: Huginn should sample it with FPS (concept part 1, not yet in the doc).
+- `maxFPS 360` on an idle server is just the cap; a single 1 s alert value is not the session's FPS. Reports must
+  show the timeline, not the extremes alone.
+- Attribution stayed a hypothesis (BVD without a network limit, entity accumulation from AI/corpses/gear). With
+  `-logStats 10000` the AI/AIChar/Veh counts would have told what the entities were.
+- Ben puts sample logs into the repo root (`console.log`); `*.log` is git-ignored, never commit or copy them.
+
+## Status (5 December 2026)
+
+- Muninn reads console.log (both timestamp formats, header, CLI params with redaction, `-logStats` lines) and prints a
+  summary with start-parameter hints. Not yet: script errors per mod, start-up costs, modset, report.txt/findings.json.
+- Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when
+  `-logStats` is off; per-frame log spam detection (e.g. 1300 lines per minute from one mod).
 
 ## Workflow
 
