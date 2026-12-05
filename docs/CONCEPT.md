@@ -28,9 +28,31 @@ Not measurable from a mod: how long the scripts of other mods run. Enforce Scrip
 functions. Attribution to a mod therefore comes from the logs (errors and warnings carry a path), from start-up
 comparisons (with and without a mod), and for silent slow scripts from the Workbench profiler.
 
-Still to verify before use: `System.GetTickCount` or another millisecond clock in script; how a script path in a
+Still to verify before use: the Workshop API for dependency lookup; `System.GetTickCount` or another millisecond clock in script; how a script path in a
 warning maps to an addon when several addons ship the same path (modded classes); whether a mod can read the
 `-logStats` values directly instead of parsing the log; file write limits on rented servers (`$logs:` vs `$profile:`).
+
+## Server requirements for a good analysis
+
+Recommended start parameters (verified on 5 December 2026 with the Linux dedicated server):
+
+- `-logStats 10000`: one stats line every 10 s. Each line carries avg/min/max frame time of its interval, so 10 s
+  locates a drop six times better than 60 s. Cost: one log line per interval (about 3 MB per day at 10 s). 60000
+  still works but only gives a minute grid.
+- `-logTime datetime`: every line in console.log, script.log and error.log starts with `2026-12-05 17:47:22.605`.
+  Without it the default is `17:47:22.605` (no date, the analyser counts days from the file header; long sessions
+  past midnight become guesswork). `-logTime none` removes timestamps completely, then only counts are possible.
+  Unknown values are silently ignored (default format). There is no Unix time option.
+
+Each log file header gives local start time and UTC (`started at 2026-12-05 17:47:22 (2026-12-05 16:47:22 UTC)`),
+so the analyser converts every timestamp to Unix milliseconds (UTC) internally. `report.txt` shows server time
+`HH:MM:SS.mmm` (easy to find in console.log), `findings.json` uses Unix milliseconds.
+
+console.log logs the full command line: `ENGINE : CLI Params: -server ... -logStats 10000 -logTime datetime`. The
+analyser reads it, warns when `-logStats` or `-logTime datetime` is missing, and puts the parameters into
+`findings.json`. It must redact secrets such as `-adminPassword` and `-rconPassword` before writing anything.
+
+Test server: `tools/run-server.sh` (vanilla Conflict Arland by default, `MODS=guid,guid` for a modset).
 
 ## Parts
 
@@ -52,6 +74,12 @@ warning maps to an addon when several addons ship the same path (modded classes)
 Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's report and findings). Output: a
 `report.txt` (and the same as JSON) with:
 
+- **Modset**: loaded addons from the `gproj:` lines (name, GUID), completed with dependencies and versions. Source
+  order: the packages' own metadata where available (each Workshop download has `ServerData.json` with id, name,
+  version and `dependencies` [{assetId, assetName, version}], verified on 5 December 2026), then a Workshop lookup
+  for anything missing (optional, needs network, API still to verify). The result is the full modset with the
+  dependency tree, so findings can name the mod a dependency was pulled in by.
+
 - **Server FPS**: timeline from `-logStats` and the mod, worst minutes, drops with their context.
 - **Script errors and warnings per mod**: counts and rate per minute, the noisiest paths, mapped to the addon.
   Error floods are a common real cause of drops.
@@ -71,7 +99,8 @@ versions, server parameters, and the time range. Small enough to paste into a ch
 
 ## Milestones (proposal)
 
-1. **Analyser first**, on existing logs only: parse `-logStats`, warnings and errors per mod, start-up costs, report.
+1. **Analyser first**, on existing logs only: log reader (both timestamp formats), CLI params, `-logStats`, warnings
+   and errors per mod, start-up costs, modset with dependencies, report.
    Gives value with zero risk and no mod needed. Test data: QM dev server logs.
 2. **Mod**: sampler, drop detection with context, report files in `$logs:`.
 3. **Correlation and hints** in the analyser, reading the mod's files.

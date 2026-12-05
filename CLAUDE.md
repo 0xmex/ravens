@@ -44,11 +44,16 @@
 ## Log formats seen (5 December 2026)
 
 - `-logStats`: `DEFAULT      : FPS: 60.0, frame time (avg: 16.7 ms, min: 2.5 ms, max: 55.9 ms, mean: 16.7 ms, median: 16.5 ms), Mem: 178154 kB, Player: 0, AI: 4, AIChar: 0, Veh: 0 (0), Proj (S: 0, M: 0, G: 0 | 0), Streaming(Dynam: 81, Static: 6958, Disabled: 25 | New: 0, Del: 0, Bump: 16)`
-- Script warnings: `SCRIPT    (W): @"scripts/Game/Editor/.../SCR_EditableEntityComponent.c,787": 'GetPlayerPlatformKind' is obsolete`
+- Script warnings (path starts with `Scripts/`, capital S): `SCRIPT    (W): @"Scripts/Game/Editor/.../SCR_EditableEntityComponent.c,787": 'GetPlayerPlatformKind' is obsolete`
 - Init size: `SCRIPT       : Module: Game; loaded Nx files; Nx classes; used N K of static memory; ...`
 - Start-up phases: `PROFILING    : Compiling Game scripts took: N ms`, also `CreateEntities`, `Game::LoadEntities`,
   `Entities load`, `Initializing road networks...`, `Loading StringTable`, `ScriptProjectManager init`.
 - Addons: `ENGINE       : gproj: '<path>/<Name>_<GUID>/addon.gproj' guid: '<GUID>' (packed)`.
+
+- With a player connected the stats line ends with `, [C0], PktLoss: 0/100, Rtt: 0 ms` (one block per client).
+- Timestamps: default `HH:MM:SS.mmm`, `-logTime datetime` gives `YYYY-MM-DD HH:MM:SS.mmm`, `-logTime none` none.
+  Command line: `ENGINE : CLI Params: ...` (may contain passwords, redact).
+- Test server: `tools/run-server.sh` (port 2021, profile in git-ignored `testdata/server/profile`).
 
 ## Workflow
 

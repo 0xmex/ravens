@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Local dedicated server for perfmon test sessions, adapted from Quartermaster's testdata/server/run.sh.
+# Runs in command line mode (a JSON config via -config cannot be combined with -addons).
+#
+# Environment:
+#   SCENARIO   scenario resource, default vanilla Conflict Arland
+#   MODS       comma-separated mod GUIDs, loaded from the game client's download folder
+#   LOGSTATS   -logStats interval in ms, default 10000 (perfmon recommendation)
+#   PROFILE    server profile folder, default <repo>/testdata/server/profile (git-ignored)
+#   PORT       bind port, default 2021 (QM uses 2001 and 2011)
+#   ADMINPW    admin password, only passed when set
+# Extra arguments are passed on to the server unchanged.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(dirname "$HERE")"
+SERVER="$HOME/.local/share/Steam/steamapps/common/Arma Reforger Server"
+GAMEADDONS="$HOME/.local/share/Steam/steamapps/compatdata/1874880/pfx/drive_c/users/steamuser/Documents/My Games/ArmaReforger/addons"
+PROFILE="${PROFILE:-$REPO/testdata/server/profile}"
+mkdir -p "$PROFILE"
+
+ARGS=(
+  -server "${SCENARIO:-{C41618FD18E9D714\}Missions/23_Campaign_Arland.conf}"
+  -bindPort "${PORT:-2021}"
+  -profile "$PROFILE"
+  -maxFPS 60
+  -logStats "${LOGSTATS:-10000}"
+  -logTime datetime
+)
+if [ -n "${MODS:-}" ]; then
+  ARGS+=(-addonsDir "$GAMEADDONS" -addons "$MODS")
+fi
+if [ -n "${ADMINPW:-}" ]; then
+  ARGS+=(-adminPassword "$ADMINPW")
+fi
+
+cd "$SERVER"
+exec ./ArmaReforgerServer "${ARGS[@]}" "$@"
