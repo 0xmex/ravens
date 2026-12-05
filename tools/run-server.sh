@@ -5,6 +5,7 @@
 # Environment:
 #   SCENARIO   scenario resource, default vanilla Conflict Arland
 #   MODS       comma-separated mod GUIDs, loaded from the game client's download folder
+#   LOCALMODS  comma-separated GUIDs of unpacked projects in this repo (e.g. Huginn), loaded from the repo folder
 #   LOGSTATS   -logStats interval in ms, default 10000 (Ravens recommendation)
 #   PROFILE    server profile folder, default <repo>/testdata/server/profile (git-ignored)
 #   PORT       bind port, default 2021 (QM uses 2001 and 2011)
@@ -26,8 +27,16 @@ ARGS=(
   -logStats "${LOGSTATS:-10000}"
   -logTime datetime
 )
+# -addonsDir takes a comma-separated list (BI wiki, Startup Parameters)
+DIRS=() IDS=()
 if [ -n "${MODS:-}" ]; then
-  ARGS+=(-addonsDir "$GAMEADDONS" -addons "$MODS")
+  DIRS+=("$GAMEADDONS") IDS+=("$MODS")
+fi
+if [ -n "${LOCALMODS:-}" ]; then
+  DIRS+=("$REPO") IDS+=("$LOCALMODS")
+fi
+if [ ${#IDS[@]} -gt 0 ]; then
+  ARGS+=(-addonsDir "$(IFS=,; echo "${DIRS[*]}")" -addons "$(IFS=,; echo "${IDS[*]}")")
 fi
 if [ -n "${ADMINPW:-}" ]; then
   ARGS+=(-adminPassword "$ADMINPW")
