@@ -155,7 +155,12 @@ func hints(s *session) []string {
 	}
 	if v, ok := s.params.Get("logStats"); !ok {
 		out = append(out, fmt.Sprintf("-logStats is missing, no FPS timeline (recommended: -logStats %d)", recommendedLogStats))
-	} else if n, err := strconv.Atoi(v); err == nil && n > recommendedLogStats {
+	} else if n, err := strconv.Atoi(v); err != nil {
+		out = append(out, fmt.Sprintf("-logStats %q is not a number of milliseconds (recommended: -logStats %d)", v, recommendedLogStats))
+	} else if n <= 0 {
+		// Seen on a live server on 5 December 2026: -logStats 0 wrote no stats line in six hours.
+		out = append(out, fmt.Sprintf("-logStats %d switches the stats lines off, no FPS timeline (recommended: -logStats %d)", n, recommendedLogStats))
+	} else if n > recommendedLogStats {
 		out = append(out, fmt.Sprintf("-logStats %d gives a coarse timeline (recommended: -logStats %d)", n, recommendedLogStats))
 	}
 	if v, _ := s.params.Get("logTime"); v != "datetime" {
