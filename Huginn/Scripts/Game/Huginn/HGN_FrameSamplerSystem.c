@@ -2,7 +2,8 @@
 //! console.log.
 //!
 //! Lines (read by Muninn, format version HGN_FORMAT):
-//!   HGN 1 start version=0.3.0
+//!   HGN 1 start version=0.4.0
+//!   HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0     (once per loaded addon, after the start line)
 //!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432]
 //!   HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,...,312,... frames=60,60,...,41,...
 //!   HGN 1 stop s=180 frames=10790 worst=124
@@ -31,10 +32,12 @@
 //! - GetGame().GetPlayerManager().GetPlayerCount(): scripts/Game/Components/Voting/SCR_VotingBase.c:402
 //! - AIWorld.GetCurrentNumOfActiveAIs(): scripts/Game/generated/AI/AIWorld.c:19
 //! - float.ToString(lenDec: 1): scripts/Game/UserActions/SCR_CampaignBuildingBuildUserAction.c:230
+//! - GameProject.GetLoadedAddons, GetAddonID, IsVanillaAddon: scripts/Game/Global/SCR_AddonTools.c (LoadAddons,
+//!   IsVanillaAddon); signatures from the engine API (class GameProject)
 //! The system must be listed in Configs/Systems/ChimeraSystemsConfig.conf (override in this addon).
 class HGN_FrameSamplerSystem : GameSystem
 {
-	protected static const string HGN_VERSION = "0.3.0";
+	protected static const string HGN_VERSION = "0.4.0";
 	protected static const int HGN_FORMAT = 1;
 
 	//! Frames of this length or more count as long frames and as hitch-length frames, in ms.
@@ -138,6 +141,23 @@ class HGN_FrameSamplerSystem : GameSystem
 #endif
 
 		Print(string.Format("HGN %1 start version=%2", HGN_FORMAT, HGN_VERSION), LogLevel.NORMAL);
+		PrintModset();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! One line per loaded addon, so Muninn can map the addon IDs (names) the engine uses to GUIDs, also when the
+	//! gproj lines are missing. Once at start; the array lives only in this call.
+	protected void PrintModset()
+	{
+		int start = System.GetTickCount();
+		array<string> guids = {};
+		GameProject.GetLoadedAddons(guids);
+		foreach (string guid : guids)
+		{
+			PrintFormat("HGN %1 addon guid=%2 id=%3 vanilla=%4", HGN_FORMAT, guid, GameProject.GetAddonID(guid),
+				GameProject.IsVanillaAddon(guid), level: LogLevel.NORMAL);
+		}
+		m_iSelfMs += System.GetTickCount() - start;
 	}
 
 	//------------------------------------------------------------------------------------------------
