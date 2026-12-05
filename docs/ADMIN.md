@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.2.0)
+# Ravens: admin guide (0.3.0)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -8,7 +8,8 @@ hitch and what was going on around it.
 Ravens is in development (0.x): Huginn is not on the Workshop yet. Muninn is a single file per system on the
 [releases page](https://github.com/0xmex/ravens/releases) (Windows: `muninn-<version>-windows-amd64.exe`), no
 installation needed; check it against `SHA256SUMS`. The files are not code-signed, so Windows SmartScreen and macOS
-Gatekeeper may warn on first start. To build it yourself, see the [README](../README.md).
+Gatekeeper may warn on first start. To build it yourself, see the [README](../README.md). The easiest way needs no
+download at all: **https://0xmex.github.io/ravens/** runs Muninn in the browser (see below).
 
 ## 1. Server start parameters
 
@@ -35,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It runs only on the serv
 and needs no configuration. Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.2.0
+SCRIPT       : HGN 1 start version=0.3.0
 ```
 
 Lines Huginn writes (format version `1`, read by Muninn):
@@ -62,8 +63,16 @@ frames on purpose for testing; the log then warns `HGN test stalls are on`.
 
 ## 3. Running Muninn
 
-Download the session's log folder from the server (`<profile>/logs/logs_<date>_<time>/`, it holds `console.log`)
-and run:
+Download the session's log folder from the server (`<profile>/logs/logs_<date>_<time>/`, it holds `console.log`).
+
+**In the browser:** open https://0xmex.github.io/ravens/ and choose the `console.log`, several of them, or a logs
+folder (or drop them on the page). One session gives its report, several give the comparison plus each session's
+report; copy the text or save it as `report.txt`. The logs are read inside your browser and never uploaded: the
+page's content security policy only allows requests to the page's own site, which you can check in the browser's
+developer tools (network tab). The footer shows the version, the commit and the SHA-256 of the WebAssembly file;
+it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
+
+**As a program** (same report, character for character):
 
 ```
 muninn <session folder or console.log>
@@ -94,7 +103,7 @@ added or removed, and a warning when the load differs by more than 25 % or a ses
 3. Look at the hitch events: what were players and AI at the time, did the frame time rise slowly before (load) or
    jump out of nowhere (a single heavy action)?
 
-## Known limits of 0.2.0
+## Known limits of 0.3.0
 
 - No report file yet: Muninn prints to the terminal (`report.txt` and `findings.json` for AI tools are planned).
 - Script errors per mod, start-up costs, entities per mod at a hitch and recent events (joins, Game Master

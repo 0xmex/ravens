@@ -8,9 +8,20 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-05 (Muninn in the browser)
+
 ### Added
+- Muninn as a web page: https://0xmex.github.io/ravens/. Pick a `console.log`, several of them or a logs folder (or
+  drop them on the page); the report is the same as the program's, character for character. The logs are read
+  inside the browser and never uploaded: the page's content security policy allows requests to its own site only.
+  The page shows the version, the commit and the SHA-256 of the WebAssembly file it runs.
 - Muninn downloads for Windows, Linux and macOS (amd64, arm64) with SHA256 checksums on the GitHub releases page,
-  from 0.2.0 on.
+  from 0.2.0 on; from 0.3.0 on GitHub builds them, the web page and the release from the tag.
+- Every push is checked on GitHub: format, vet, tests natively and as WebAssembly, and a check that the web build
+  prints exactly what the program prints.
+
+### Changed
+- Huginn has no changes of its own; its version follows the shared Ravens number.
 
 ## [0.2.0] - 2026-12-05 (hitch detection)
 

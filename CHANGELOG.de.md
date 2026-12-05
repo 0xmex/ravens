@@ -8,9 +8,21 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.3.0] - 2026-12-05 (Muninn im Browser)
+
 ### Neu
+- Muninn als Webseite: https://0xmex.github.io/ravens/. Eine `console.log`, mehrere davon oder einen Log-Ordner
+  auswählen (oder auf die Seite ziehen); der Bericht gleicht dem des Programms Zeichen für Zeichen. Die Logs werden
+  im Browser gelesen und nie hochgeladen: Die Sicherheitsrichtlinie der Seite (Content Security Policy) erlaubt
+  Anfragen nur an die eigene Seite. Die Seite zeigt Version, Commit und die SHA-256-Prüfsumme der
+  WebAssembly-Datei, die sie ausführt.
 - Muninn zum Herunterladen für Windows, Linux und macOS (amd64, arm64) mit SHA256-Prüfsummen auf der
-  Release-Seite bei GitHub, ab 0.2.0.
+  Release-Seite bei GitHub, ab 0.2.0; ab 0.3.0 baut GitHub die Programme, die Webseite und das Release aus dem Tag.
+- Jeder Push wird bei GitHub geprüft: Formatierung, vet, Tests nativ und als WebAssembly, und ein Abgleich, dass
+  die Web-Fassung genau das ausgibt, was das Programm ausgibt.
+
+### Geändert
+- Huginn hat keine eigenen Änderungen; seine Version folgt der gemeinsamen Ravens-Nummer.
 
 ## [0.2.0] - 2026-12-05 (Hänger-Erkennung)
 

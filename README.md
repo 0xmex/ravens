@@ -11,15 +11,17 @@ likely behind it. Named after Odin's ravens:
 Muninn works without Huginn, on the engine's own log lines. Huginn adds what the engine log cannot say: the exact
 second of a hitch and what happened around it.
 
-> **Status:** in development (0.x). Muninn downloads for Windows, Linux and macOS are on the
-> [releases page](https://github.com/0xmex/ravens/releases); Huginn is not on the Workshop yet. The
+> **Status:** in development (0.x). Use Muninn in the browser at **https://0xmex.github.io/ravens/** (your logs
+> stay in the browser) or download it for Windows, Linux and macOS from the
+> [releases page](https://github.com/0xmex/ravens/releases). Huginn is not on the Workshop yet. The
 > design lives in [docs/DESIGN.md](docs/DESIGN.md), the admin guide in [docs/ADMIN.md](docs/ADMIN.md).
 
 ## Quick start
 
 1. Start the server with `-logStats 10000 -logTime datetime` and without `-logLevel` (details in the admin guide).
 2. Optional: add Huginn to the server's mod list.
-3. After the session, download the session's log folder (`<profile>/logs/logs_<date>_<time>/`) and run:
+3. After the session, download the session's log folder (`<profile>/logs/logs_<date>_<time>/`) and open it on
+   https://0xmex.github.io/ravens/, or run:
 
 ```
 muninn path/to/logs_2026-12-05_17-47-22
@@ -37,14 +39,19 @@ go build -o muninn ./cmd/muninn
 GOOS=windows GOARCH=amd64 go build -o muninn.exe ./cmd/muninn
 ```
 
+The web page: `tools/build-web.sh` builds it into `dist/site` (serve it with `python3 -m http.server` there);
+`tools/web-parity.sh` checks that the WebAssembly build prints exactly what the program prints. A tag `v<version>`
+makes GitHub build the release and deploy the page (`.github/workflows/release.yml`).
+
 ## Repository
 
 | Folder | Content |
 | --- | --- |
 | `Huginn/` | The Workbench project of the mod (Enforce Script, prefix `HGN_`) |
-| `analyser/` | Muninn (Go) |
+| `analyser/` | Muninn (Go): `cmd/muninn` the program, `cmd/muninn-web` the WebAssembly build, `internal/report` the shared report |
+| `web/` | The web page around the WebAssembly build |
 | `docs/` | Design and admin guide |
-| `tools/` | Test server script |
+| `tools/` | Test server, web build and parity check |
 | `contrib/` | Contributions to other projects (Pelican egg `-logTime` option) |
 
 Changes per version: [CHANGELOG.md](CHANGELOG.md) (German: [CHANGELOG.de.md](CHANGELOG.de.md)).

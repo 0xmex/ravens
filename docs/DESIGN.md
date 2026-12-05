@@ -184,8 +184,12 @@ collects, checks and writes everything.
 Written in Go (decided 5 December 2026): one static binary per platform (Windows, Linux, macOS), cross-compiled
 from Linux, no runtime to install, standard library only. Admins download it from GitHub releases (with SHA256
 checksums) and run it on a log folder; most will run it on Windows with logs downloaded from a rented server.
-No AppImage needed, the Linux binary already runs without installation. Later option: the same code compiled to
-WebAssembly as a web page where the logs never leave the browser. Windows code signing is an open question
+No AppImage needed, the Linux binary already runs without installation. The same code also runs as a web page
+(built in 0.3.0, https://0xmex.github.io/ravens/): `cmd/muninn-web` compiles `internal/report` to WebAssembly and
+reads the picked files as Blob streams, so the logs never leave the browser and large logs need little memory; a
+content security policy limits every request to the page's own origin; CI checks that the web build prints exactly
+what the program prints (`tools/web-parity.sh`). Charts in the page come in a later version. Windows code signing
+is an open question
 (without it SmartScreen warns on first start). Code: `analyser/`, tests with `go test ./...`.
 
 
@@ -242,9 +246,10 @@ versions, server parameters, and the time range. Small enough to paste into a ch
 
 ## Decisions
 
+- Muninn runs as a web page on GitHub Pages besides the programs; the programs stay for those who do not trust the
+  page (decided 5 December 2026).
 - Ravens is published openly for everyone, Huginn included (public Workshop mod, public repository, MIT license),
   decided 5 December 2026.
 
 ## Open questions for Ben
 
-- Should the analyser also run as a website (WebAssembly) besides the binaries?

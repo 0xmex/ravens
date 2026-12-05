@@ -115,4 +115,8 @@
 - Start with milestone 1 (offline analyser on existing logs), see `docs/DESIGN.md`.
 - Analyser: Go, standard library only, in `analyser/`. Check with `gofmt -l .`, `go vet ./...`, `go test ./...`;
   build with `go build -o muninn ./cmd/muninn` (Windows: `GOOS=windows GOARCH=amd64`). Binaries are git-ignored.
+  Shared report code lives in `internal/report` (reads `io.Reader` only, no `os`); `cmd/muninn-web` is the
+  WebAssembly build for the page in `web/`. Also run `GOOS=js GOARCH=wasm go vet ./...` and `tools/web-parity.sh`.
+  Releases: bump `report.Version` and `HGN_VERSION`, both changelogs, then tag `v<version>` and push it; GitHub
+  Actions builds the binaries, the page (GitHub Pages) and the release. Do not build releases by hand any more.
   Test fixtures are hand-written lines in the tests, never copies of real logs.
