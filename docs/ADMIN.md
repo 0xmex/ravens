@@ -60,7 +60,8 @@ further events are only counted in the minute line, so the totals stay complete.
 
 **Events:** Huginn counts `join` and `left` (players connecting and leaving), `pspawn` (player spawns), `spawn`
 (characters spawning, AI included), `death` (characters or vehicles destroyed) and `edit` (editable entities
-appearing: Game Master placements, AI groups, compositions). A hitch line has them for the hitch frames
+appearing: Game Master placements, AI groups, compositions), from 30 s after the start on (loading the world
+registers hundreds of editable entities). A hitch line has them for the hitch frames
 themselves (`evh`) and for the 10 s before (`ev10`); `-` means none. `evmods` names the mods involved: the mods
 that define or modify the prefabs of the entities spawned, killed or registered in the hitch frames (`vanilla`
 when none, `more` when there were more than 32). It is a hint: a mod that spawns the game's own prefabs from its
