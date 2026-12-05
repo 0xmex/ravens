@@ -22,11 +22,13 @@
 5. No statically initialized tables or large static arrays (script init budget). Fixed-size buffers, no allocation per
    sample. The mod must cost less than it measures.
 6. Prefix everything (`PFM_` as working prefix).
-7. Server-side only; nothing runs on clients unless needed.
+7. Server-side by default. The opt-in client probe (concept 1b) only measures and sends rarely; the server evaluates
+   and writes everything.
 8. Commit after each step, style `area: change`, messages end with
    `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push, tag or rewrite history without Ben's OK.
 9. Never commit logs or test data (player names, Identity IDs).
 10. When Ben is to start the game and test something, post the current Reforger startup parameters with the request.
+11. All user-facing text in the 13 Reforger languages via a CSV and generated string tables, like QM (concept 1b).
 
 ## Environment (Ben's machine, CachyOS)
 
