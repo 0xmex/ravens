@@ -193,7 +193,8 @@ func TestRunHuginnSection(t *testing.T) {
 	txt := "Log /p/console.log started at 2026-12-05 20:00:00 (2026-12-05 19:00:00 UTC)\n" +
 		"2026-12-05 20:00:00.000 SCRIPT       : HGN 1 start version=0.1.0\n" +
 		"2026-12-05 20:01:00.000 SCRIPT       : HGN 1 min s=60 frames=3600 worst=20.5 n50=0 n100=0 mem=1 self=0\n" +
-		"2026-12-05 20:02:00.000 SCRIPT       : HGN 1 min s=60 frames=3540 worst=212.4 n50=4 n100=1 mem=1 self=1\n"
+		"2026-12-05 20:01:30.200 SCRIPT       : HGN 1 hitch delay=5100 ms=212 n=1 base=16.7 players=3 ai=-1 worst=18,90,17,212,17,18,17,18 frames=60,59,60,52,60,60,60,60\n" +
+		"2026-12-05 20:02:00.000 SCRIPT       : HGN 1 min s=60 frames=3540 worst=212.4 n50=4 n100=1 hitches=1 self=1\n"
 	if err := os.WriteFile(log, []byte(txt), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +203,8 @@ func TestRunHuginnSection(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"version      0.1.0", "2 minutes, 7140 frames, 59.5 FPS", "212.4 ms (minute ending 20:02:00)",
-		"4 of 50 ms or more, 1 of 100 ms", "no stop line"} {
+		"4 of 50 ms or more, 1 of 100 ms", "no stop line",
+		"hitches      1 events", "20:01:25.100     212 ms  1 frames  normal  16.7 ms  players 3  AI ?  worst in the 3s before 90 ms"} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, out.String())
 		}

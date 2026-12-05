@@ -50,3 +50,54 @@ func TestSummarize(t *testing.T) {
 		t.Errorf("worst/unknown %+v", s)
 	}
 }
+
+func TestParseHitch(t *testing.T) {
+	l, ok := Parse("HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,40,18,312,18,17,18,17 frames=60,60,60,41,60,60,60,60")
+	if !ok {
+		t.Fatal("parse")
+	}
+	l.Time = time.Date(2026, 12, 5, 20, 0, 10, 0, time.UTC)
+	h, ok := ParseHitch(l)
+	if !ok {
+		t.Fatal("ParseHitch")
+	}
+	if !h.Time.Equal(time.Date(2026, 12, 5, 20, 0, 4, 997e6, time.UTC)) {
+		t.Errorf("time %v", h.Time)
+	}
+	if h.Ms != 312 || h.Frames != 2 || h.BaseMs != 16.8 || h.Players != 4 || h.AI != 120 {
+		t.Errorf("fields %+v", h)
+	}
+	if len(h.SecWorst) != 8 || len(h.SecFrames) != 8 || h.SecFrames[3] != 41 {
+		t.Errorf("lists %+v", h)
+	}
+	// the last EventSeconds values are the event window, so 312 does not count as before
+	if h.BeforeMs != 40 {
+		t.Errorf("before %v", h.BeforeMs)
+	}
+
+	l, _ = Parse("HGN 1 hitch ms=150 n=1")
+	h, ok = ParseHitch(l)
+	if !ok || !h.Time.IsZero() || h.Players != -1 || h.AI != -1 || h.BeforeMs != 0 {
+		t.Errorf("minimal %+v", h)
+	}
+	if _, ok := ParseHitch(Line{Kind: "min"}); ok {
+		t.Error("accepted a min line")
+	}
+}
+
+func TestSummarizeHitches(t *testing.T) {
+	var lines []Line
+	for _, txt := range []string{
+		"HGN 1 hitch delay=5000 ms=150 n=1 worst=1,2,3,4,5,6",
+		"HGN 1 hitch delay=5000 ms=400 n=3 worst=1,2,3,4,5,6",
+		"HGN 1 min s=60 frames=3500 worst=400 n50=4 n100=4 hitches=3 self=0 hsup=1",
+		"HGN 1 hitch ms=x",
+	} {
+		l, _ := Parse(txt)
+		lines = append(lines, l)
+	}
+	s := Summarize(lines)
+	if len(s.Hitches) != 2 || s.Hitches[0].Ms != 400 || s.Events != 3 || s.Suppressed != 1 {
+		t.Errorf("%+v", s)
+	}
+}

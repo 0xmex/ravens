@@ -1,14 +1,16 @@
 // Package huginn reads the lines that the Huginn mod prints into console.log (SCRIPT channel):
 //
-//	HGN 1 start version=0.1.0
-//	HGN 1 min s=60 frames=3598 worst=124.3 n50=2 n100=1 mem=185432 self=0
-//	HGN 1 stop s=180 frames=10790 worst=124.3
+//	HGN 1 start version=0.2.0
+//	HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432]
+//	HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,312,... frames=60,60,41,...
+//	HGN 1 stop s=180 frames=10790 worst=124
 //
 // Each line is "HGN <format version> <kind>" followed by key=value fields. Unknown kinds and keys are kept, so newer
 // mod versions do not break older analysers; lines with a format version this package does not know are counted.
 package huginn
 
 import (
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -66,6 +68,79 @@ type Summary struct {
 	N50, N100        int // frames of 50 / 100 ms or more
 	SelfMs           int // Huginn's own time over all min lines
 	UnknownVersion   int // lines with a format version newer than Version
+
+	Hitches    []Hitch // from the hitch lines, worst first
+	Events     int     // hitch events counted by the min lines (hitches=), printed or not
+	Suppressed int     // events without a line because of the hourly limit (hsup=)
+}
+
+// Hitch is one hitch event: the first hitch frame and up to a few seconds after it.
+type Hitch struct {
+	Time    time.Time // first hitch frame: line time minus delay; zero without timestamps
+	Ms      float64   // worst frame of the event
+	Frames  int       // hitch frames in the event
+	BaseMs  float64   // normal frame time before the event
+	Players int       // -1 when unknown
+	AI      int       // active AI agents, -1 when unknown
+	// Per-second values around the event, oldest first: worst frame in ms and frame count.
+	SecWorst  []float64
+	SecFrames []int
+	// Worst frame in the seconds before the event (the seconds of the event window excluded), 0 if none.
+	BeforeMs float64
+}
+
+// EventSeconds is the length of the event window after the first hitch frame in the per-second lists.
+const EventSeconds = 5
+
+// ParseHitch reads a hitch line.
+func ParseHitch(l Line) (Hitch, bool) {
+	if l.Kind != "hitch" {
+		return Hitch{}, false
+	}
+	ms, ok := l.Float("ms")
+	if !ok {
+		return Hitch{}, false
+	}
+	h := Hitch{Ms: ms, Frames: intField(l, "n"), Players: -1, AI: -1}
+	h.BaseMs, _ = l.Float("base")
+	if v, ok := l.Float("players"); ok {
+		h.Players = int(v)
+	}
+	if v, ok := l.Float("ai"); ok {
+		h.AI = int(v)
+	}
+	if !l.Time.IsZero() {
+		delay, _ := l.Float("delay")
+		h.Time = l.Time.Add(-time.Duration(delay) * time.Millisecond)
+	}
+	for _, v := range splitList(l.Fields["worst"]) {
+		h.SecWorst = append(h.SecWorst, v)
+	}
+	for _, v := range splitList(l.Fields["frames"]) {
+		h.SecFrames = append(h.SecFrames, int(v))
+	}
+	before := len(h.SecWorst) - EventSeconds
+	for i := 0; i < before; i++ {
+		if h.SecWorst[i] > h.BeforeMs {
+			h.BeforeMs = h.SecWorst[i]
+		}
+	}
+	return h, true
+}
+
+func splitList(s string) []float64 {
+	if s == "" {
+		return nil
+	}
+	var out []float64
+	for _, p := range strings.Split(s, ",") {
+		f, err := strconv.ParseFloat(p, 64)
+		if err != nil {
+			return nil
+		}
+		out = append(out, f)
+	}
+	return out
 }
 
 // Summarize folds the lines of one session.
@@ -89,11 +164,18 @@ func Summarize(lines []Line) Summary {
 			s.N50 += intField(l, "n50")
 			s.N100 += intField(l, "n100")
 			s.SelfMs += intField(l, "self")
+			s.Events += intField(l, "hitches")
+			s.Suppressed += intField(l, "hsup")
 			if w, ok := l.Float("worst"); ok && w > s.WorstMs {
 				s.WorstMs, s.WorstAt = w, l.Time
 			}
+		case "hitch":
+			if h, ok := ParseHitch(l); ok {
+				s.Hitches = append(s.Hitches, h)
+			}
 		}
 	}
+	sort.SliceStable(s.Hitches, func(i, j int) bool { return s.Hitches[i].Ms > s.Hitches[j].Ms })
 	return s
 }
 

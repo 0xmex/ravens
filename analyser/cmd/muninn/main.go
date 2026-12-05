@@ -276,7 +276,31 @@ func printHuginn(p func(string, ...any), s *session) {
 		p("  measured     %d minutes, %d frames, %.1f FPS on average", h.Minutes, h.Frames, fps)
 		p("  worst frame  %.1f ms%s", h.WorstMs, at)
 		p("  long frames  %d of 50 ms or more, %d of 100 ms or more", h.N50, h.N100)
-		p("  own cost     %d ms in total for the minute summaries", h.SelfMs)
+		p("  own cost     %d ms in total for its log lines", h.SelfMs)
+	}
+	if h.Events > 0 || len(h.Hitches) > 0 {
+		events := h.Events
+		if events < len(h.Hitches) {
+			events = len(h.Hitches) // min line of the last minute missing
+		}
+		p("  hitches      %d events (a frame of 100 ms or 3x the normal frame time)", events)
+		if h.Suppressed > 0 {
+			p("  ! %d events without a detail line (limit of %d lines per hour reached)", h.Suppressed, 60)
+		}
+		const show = 10
+		for i, x := range h.Hitches {
+			if i == show {
+				p("    ... %d more", len(h.Hitches)-show)
+				break
+			}
+			when := "--"
+			if !x.Time.IsZero() {
+				when = x.Time.Format("15:04:05.000")
+			}
+			p("    %s  %6.0f ms  %d frames  normal %5.1f ms  players %s  AI %s  worst in the %ds before %s",
+				when, x.Ms, x.Frames, x.BaseMs, count(x.Players), count(x.AI),
+				max(len(x.SecWorst)-huginn.EventSeconds, 0), beforeText(x))
+		}
 	}
 	if !h.Stopped {
 		p("  ! no stop line: the server did not shut down cleanly, or the log was copied while it ran")
@@ -284,6 +308,22 @@ func printHuginn(p func(string, ...any), s *session) {
 	if h.UnknownVersion > 0 {
 		p("  ! %d lines in a newer Huginn format, update Muninn", h.UnknownVersion)
 	}
+}
+
+// count prints a context number, "?" when Huginn could not read it.
+func count(n int) string {
+	if n < 0 {
+		return "?"
+	}
+	return strconv.Itoa(n)
+}
+
+// beforeText says whether the seconds before a hitch showed long frames already.
+func beforeText(x huginn.Hitch) string {
+	if len(x.SecWorst) <= huginn.EventSeconds {
+		return "unknown"
+	}
+	return fmt.Sprintf("%.0f ms", x.BeforeMs)
 }
 
 // hints lists missing or weak start parameters and checks them against what the log actually contains.
