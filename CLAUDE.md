@@ -17,7 +17,8 @@
   `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at the
   latest; tag `v<version>`, no tag without the German section.
 - Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo. Hosting decided 5 December 2026: GitHub
-  under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens`, public.
+  under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens`, public. Ravens is open for
+  everyone, Huginn included as a public Workshop mod (Ben, 5 December 2026).
 - Ben decides scope and priorities; Claude leads the technical side. Talk to Ben in German; everything in the repo is
   English (code, comments, commits, docs).
 

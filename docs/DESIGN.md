@@ -240,7 +240,11 @@ versions, server parameters, and the time range. Small enough to paste into a ch
 6. **Init cost per mod** command.
 7. Workshop release (console compatible: scripts only, small).
 
+## Decisions
+
+- Ravens is published openly for everyone, Huginn included (public Workshop mod, public repository, MIT license),
+  decided 5 December 2026.
+
 ## Open questions for Ben
 
-- Public Workshop mod or for the group only?
 - Should the analyser also run as a website (WebAssembly) besides the binaries?
