@@ -8,6 +8,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Muninn downloads for Windows, Linux and macOS (amd64, arm64) with SHA256 checksums on the GitHub releases page,
+  from 0.2.0 on.
+
 ## [0.2.0] - 2026-12-05 (hitch detection)
 
 ### Added

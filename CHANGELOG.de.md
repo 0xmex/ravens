@@ -8,6 +8,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Neu
+- Muninn zum Herunterladen für Windows, Linux und macOS (amd64, arm64) mit SHA256-Prüfsummen auf der
+  Release-Seite bei GitHub, ab 0.2.0.
+
 ## [0.2.0] - 2026-12-05 (Hänger-Erkennung)
 
 ### Neu

@@ -11,7 +11,8 @@ likely behind it. Named after Odin's ravens:
 Muninn works without Huginn, on the engine's own log lines. Huginn adds what the engine log cannot say: the exact
 second of a hitch and what happened around it.
 
-> **Status:** in development (0.x). Huginn is not on the Workshop yet and Muninn has no release binaries yet. The
+> **Status:** in development (0.x). Muninn downloads for Windows, Linux and macOS are on the
+> [releases page](https://github.com/0xmex/ravens/releases); Huginn is not on the Workshop yet. The
 > design lives in [docs/DESIGN.md](docs/DESIGN.md), the admin guide in [docs/ADMIN.md](docs/ADMIN.md).
 
 ## Quick start

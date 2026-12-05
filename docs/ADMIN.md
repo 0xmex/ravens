@@ -5,8 +5,10 @@ every frame and writes compact lines into `console.log`. **Muninn** is a program
 downloaded logs. Muninn also works without Huginn, on the engine's own log lines; Huginn adds the exact second of each
 hitch and what was going on around it.
 
-Ravens is in development (0.x): Huginn is not on the Workshop yet and Muninn has no release downloads yet (build it
-from source, see the [README](../README.md)).
+Ravens is in development (0.x): Huginn is not on the Workshop yet. Muninn is a single file per system on the
+[releases page](https://github.com/0xmex/ravens/releases) (Windows: `muninn-<version>-windows-amd64.exe`), no
+installation needed; check it against `SHA256SUMS`. The files are not code-signed, so Windows SmartScreen and macOS
+Gatekeeper may warn on first start. To build it yourself, see the [README](../README.md).
 
 ## 1. Server start parameters
 
