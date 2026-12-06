@@ -9,12 +9,15 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-06 (page layout)
+
 ### Changed
 - The web page has a new layout: a top bar, the pickers as cards, a compact bar once logs are loaded and a toolbar
   that stays at the top; the `findings.json` lengths moved into a small menu. The page and `chart.html` use
   JetBrains Mono (SIL Open Font License 1.1) on every computer: the font is part of the page (in `chart.html`
   embedded), not loaded from a font service. Charts fit narrow windows, and the event table scrolls on its
   own instead of widening the page.
+- Huginn only changes its version number.
 
 ## [0.10.0] - 2026-12-06 (charts)
 

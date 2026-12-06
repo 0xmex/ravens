@@ -9,6 +9,16 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.10.1] - 2026-12-06 (Seitenlayout)
+
+### Geändert
+- Die Webseite hat ein neues Layout: eine Kopfleiste, die Auswahl als Karten, eine kompakte Leiste, sobald Logs
+  geladen sind, und eine Werkzeugleiste, die oben stehen bleibt; die Längen für `findings.json` stehen in einem
+  kleinen Menü. Seite und `chart.html` nutzen auf jedem Rechner JetBrains Mono (SIL Open Font License 1.1): Die
+  Schrift gehört zur Seite (in `chart.html` eingebettet) und wird nicht von einem Schriftdienst geladen. Die
+  Diagramme passen in schmale Fenster, und die Ereignistabelle scrollt für sich, statt die Seite zu verbreitern.
+- Huginn ändert nur seine Versionsnummer.
+
 ## [0.10.0] - 2026-12-06 (Diagramme)
 
 ### Neu
