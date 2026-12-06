@@ -24,7 +24,7 @@ import (
 )
 
 // Version is the Ravens version; Huginn and Muninn share one number (CHANGELOG.md).
-const Version = "0.11.0"
+const Version = "0.11.1"
 
 // Input is one session log: a name for the report (path or file name) and its console.log content.
 type Input struct {
@@ -234,6 +234,9 @@ func (a *Analysis) Text(w io.Writer) error {
 	p("Muninn (Ravens) - %s", path)
 	p("")
 	p("SESSION")
+	if s.hgn.ServerName != "" {
+		p("  server       %s (Huginn; not in findings.json)", s.hgn.ServerName)
+	}
 	if s.header.Found {
 		p("  started      %s (UTC%s)", s.header.Start.Format("2006-01-02 15:04:05"), offset(s.header.Offset()))
 	}

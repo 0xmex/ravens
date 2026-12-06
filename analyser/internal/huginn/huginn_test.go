@@ -210,3 +210,20 @@ func TestConfig(t *testing.T) {
 		t.Error("Off without config line")
 	}
 }
+
+func TestServerName(t *testing.T) {
+	for in, want := range map[string]string{
+		`HGN 1 server name="My Server"`:                 "My Server",
+		`HGN 1 server name="[DE] Fsch 'Jg' | PvE #1  "`: "[DE] Fsch 'Jg' | PvE #1",
+		`HGN 1 server name=""`:                          "",
+		`HGN 1 server`:                                  "",
+	} {
+		if got := ServerName(in); got != want {
+			t.Errorf("%s: %q", in, got)
+		}
+	}
+	l, _ := Parse(`HGN 1 server name="My Server"`)
+	if s := Summarize([]Line{l}); s.ServerName != "My Server" {
+		t.Errorf("summary %q", s.ServerName)
+	}
+}

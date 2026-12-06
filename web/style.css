@@ -211,3 +211,4 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
   .intro h1 { font-size: 1.6rem; }
 }
 .limits-body code { white-space: nowrap; }
+.server-name { font-weight: 600; margin: 0 .5rem; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

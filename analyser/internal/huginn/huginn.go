@@ -67,6 +67,7 @@ func Parse(text string) (Line, bool) {
 type Summary struct {
 	Started, Stopped bool
 	ModVersion       string // from the start line
+	ServerName       string // from the server line (Huginn 0.11.1): shown in report.txt and the page, never in findings.json
 	Minutes          int    // number of min lines
 	Seconds          int    // seconds covered by the min lines
 	Frames           int
@@ -236,6 +237,8 @@ func Summarize(lines []Line) Summary {
 			s.ModVersion = l.Fields["version"]
 		case "stop":
 			s.Stopped = true
+		case "server":
+			s.ServerName = ServerName(l.Text)
 		case "config":
 			s.Config = l.Fields
 		case "min":
@@ -408,4 +411,15 @@ func (s Summary) Off() []string {
 		}
 	}
 	return off
+}
+
+// ServerName returns the name of a server line (HGN 1 server name="..."): the text between the first quote after
+// name= and the last quote, since the name may hold spaces (Huginn replaces quotes inside it).
+func ServerName(text string) string {
+	i := strings.Index(text, `name="`)
+	j := strings.LastIndexByte(text, '"')
+	if i < 0 || j < i+6 {
+		return ""
+	}
+	return strings.TrimSpace(text[i+6 : j])
 }

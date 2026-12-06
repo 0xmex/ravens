@@ -26,6 +26,7 @@ type Timeline struct {
 	Version int       `json:"version"`
 	Muninn  string    `json:"muninn"`
 	Log     string    `json:"log"`
+	Server  string    `json:"server,omitempty"` // the server's name from Huginn, for the page's heading
 	Start   int64     `json:"start"`
 	End     int64     `json:"end"`
 	Series  []TSeries `json:"series"`
@@ -84,7 +85,7 @@ func wall(t time.Time) int64 {
 // Timeline builds the timeline of the session; nil if the log has no timestamps.
 func (a *Analysis) Timeline() *Timeline {
 	s := a.s
-	tl := &Timeline{Version: TimelineVersion, Muninn: Version, Log: shortName(s.path)}
+	tl := &Timeline{Version: TimelineVersion, Muninn: Version, Log: shortName(s.path), Server: s.hgn.ServerName}
 	add := func(id, chart, label, source string, step bool, pts [][2]float64) {
 		if len(pts) > 0 {
 			tl.Series = append(tl.Series, TSeries{ID: id, Chart: chart, Label: label, Source: source, Step: step, Points: thin(pts)})

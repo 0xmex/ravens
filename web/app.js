@@ -108,6 +108,7 @@ async function showInitcost(key) {
   $("tabs").hidden = true;
   $("findings-tools").hidden = true;
   $("report-tools").hidden = true;
+  $("server").hidden = true;
   const box = $("initcost");
   box.hidden = false;
   try {
@@ -143,6 +144,7 @@ async function show(key) {
       cache.set(key, result);
     }
     $("report").textContent = result.report;
+    showServer(result);
     $("findings-tools").hidden = !result.findings;
     $("limits").hidden = key === "compare"; // the lengths are for a single session's lists
     $("tabs").hidden = !result.timeline;
@@ -257,4 +259,15 @@ document.addEventListener("DOMContentLoaded", init);
     $("report").classList.toggle("wrap", wrap.checked);
     try { localStorage.setItem("muninn.wrap", wrap.checked ? "1" : "0"); } catch (e) { /* storage blocked */ }
   });
+}
+
+// showServer shows the server's name from Huginn (in the timeline, never in findings.json) next to the session.
+function showServer(result) {
+  let name = "";
+  try {
+    name = (result.timeline && JSON.parse(result.timeline).server) || "";
+  } catch (e) { /* no timeline */ }
+  $("server").textContent = name;
+  $("server").title = name ? "server name, from Huginn" : "";
+  $("server").hidden = !name;
 }

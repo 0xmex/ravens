@@ -57,7 +57,7 @@ h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
 </style>
 </head>
 <body>
-<h1>Muninn charts</h1>
+<h1>Muninn charts{{if .Server}} – {{.Server}}{{end}}</h1>
 <p class="meta">{{.Log}} · Muninn {{.Version}} · times are the server's clock</p>
 <div id="chart"></div>
 <script type="application/json" id="timeline">{{.Data}}</script>
@@ -76,14 +76,15 @@ func Write(w io.Writer, a *report.Analysis) error {
 	if err != nil {
 		return err
 	}
-	log := "console.log"
+	log, server := "console.log", ""
 	if tl != nil {
-		log = tl.Log
+		log, server = tl.Log, tl.Server
 	}
 	// JSON inside <script>: "</" must not end the element.
 	data := strings.ReplaceAll(string(b), "</", `<\/`)
 	return page.Execute(w, map[string]any{
 		"Log":     log,
+		"Server":  server,
 		"Version": report.Version,
 		"Fonts":   template.CSS(fontFaces()),
 		"Style":   template.CSS(style),

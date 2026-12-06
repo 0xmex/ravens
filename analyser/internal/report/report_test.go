@@ -862,3 +862,24 @@ func TestLoadErrors(t *testing.T) {
 		t.Errorf("load_errors finding missing: %+v", f.Findings)
 	}
 }
+
+func TestServerNameNotInFindings(t *testing.T) {
+	txt := messagesLog() + "2026-12-06 20:20:00.000 SCRIPT       : HGN 1 start version=0.11.1\n" +
+		"2026-12-06 20:21:00.000 SCRIPT       : HGN 1 server name=\"Secret Squad PvE\"\n"
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(txt)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var text, js bytes.Buffer
+	a.Text(&text)
+	a.JSON(&js)
+	if !strings.Contains(text.String(), "  server       Secret Squad PvE (Huginn; not in findings.json)") {
+		t.Errorf("report misses the server:\n%s", text.String()[:400])
+	}
+	if strings.Contains(js.String(), "Secret Squad") {
+		t.Error("findings.json contains the server name")
+	}
+	if tl := a.Timeline(); tl == nil || tl.Server != "Secret Squad PvE" {
+		t.Errorf("timeline %+v", tl)
+	}
+}

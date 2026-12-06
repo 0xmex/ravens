@@ -9,8 +9,14 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.1] - 2026-12-06 (Servername, Zeilenumbruch)
+
 ### Hinzugefügt
+- Huginn schreibt den Namen des Servers einmal ins Log (`HGN 1 server name="..."`). Muninn zeigt ihn oben in
+  `report.txt`, neben der Sitzung auf der Webseite und in der Überschrift der Diagramme; in `findings.json`, das zum
+  Teilen gedacht ist, kommt er nie.
 - Die Webseite kann lange Berichtszeilen umbrechen (Wrap lines, merkt sich der Browser).
+- Die Workshop-Texte und -Bilder erwähnen die Gemeinschaftsdaten, mit einem neuen Screenshot von Muninns Bericht.
 
 ## [0.11.0] - 2026-12-06 (Gemeinschaftsdaten)
 

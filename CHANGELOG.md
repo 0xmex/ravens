@@ -9,8 +9,14 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-06 (server name, wrap lines)
+
 ### Added
+- Huginn writes the server's name into the log once (`HGN 1 server name="..."`). Muninn shows it at the top of
+  `report.txt`, next to the session on the web page and in the charts' heading; it never goes into `findings.json`,
+  which is meant for sharing.
 - The web page can wrap long report lines (Wrap lines, remembered in the browser).
+- The Workshop texts and images mention the community data, with a new screenshot of Muninn's report.
 
 ## [0.11.0] - 2026-12-06 (community data)
 

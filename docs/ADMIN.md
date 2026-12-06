@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.11.0)
+# Ravens: admin guide (0.11.1)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It measures on the serve
 Clients load it too; their game measures only for players who switch it on themselves (see "Client probe" below). Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.11.0
+SCRIPT       : HGN 1 start version=0.11.1
 SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1 clients=1
 ```
 
@@ -82,6 +82,7 @@ Lines Huginn writes (format version `1`, read by Muninn):
 | `HGN 1 start version=...` | server start | Huginn's version |
 | `HGN 1 config file=... hitches=1 ...` | server start | the settings in effect and what happened to `huginn.json` (`created`, `read`, `completed`, `broken`, `unwritable`) |
 | `HGN 1 addon guid=... id=... vanilla=0` | server start, one per loaded addon | GUID, addon ID (the name the game uses), whether it is part of the game |
+| `HGN 1 server name="..."` | once, with the first minute line that finds it | the server's name as players see it in the server browser; Muninn shows it in `report.txt` and on the page, never in `findings.json` (which is meant for sharing). Only when the server is registered with the backend (config mode, as live servers run); a test server in command line mode has none |
 | `HGN 1 ents why=timer total=... vanilla=... noprefab=... mods=ModA:120,... s=17 maxms=1` | every 5 minutes and after a hitch | dynamic entities per addon, see below |
 | `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 ev=spawn:12,death:3` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms, events of the minute (see below); `hsup=` when hitch lines were suppressed |
 | `HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=... frames=... evh=spawn:6 ev10=join:1 evmods=DCOAI:1` | after a hitch | see below |
@@ -455,7 +456,7 @@ between neighbours with their 95 % ranges and verdicts, the modset changes, and 
 6. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
    minute costs frame time for every line.
 
-## Known limits of 0.11.0
+## Known limits of 0.11.1
 
 - Start-up costs per mod: `muninn initcost` needs a local dedicated server; on a rented server only by comparing
   sessions (see "Finding a heavy mod"). Its world load per mod is rough (hundreds of ms of noise); files, classes
