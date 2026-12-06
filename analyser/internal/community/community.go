@@ -62,7 +62,7 @@ type Submission struct {
 // Entry is everything known for one key.
 type Entry struct {
 	Game        string         `json:"game_version"`
-	Version     string         `json:"version,omitempty"` // the mod's; empty for vanilla
+	Version     string         `json:"mod_version,omitempty"` // the mod's; empty for vanilla
 	Needs       []initcost.Dep `json:"needs,omitempty"`
 	Status      string         `json:"status"`
 	Values      Values         `json:"values"` // the first submission's
@@ -318,7 +318,7 @@ type IndexEntry struct {
 	GUID        string         `json:"guid"`
 	Name        string         `json:"name"`
 	Game        string         `json:"game_version"`
-	Version     string         `json:"version,omitempty"`
+	Version     string         `json:"mod_version,omitempty"`
 	Needs       []initcost.Dep `json:"needs,omitempty"`
 	Status      string         `json:"status"`
 	Submissions int            `json:"submissions"`

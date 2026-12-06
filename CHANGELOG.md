@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- Community data: a mod's version is `mod_version` in `data/index.json` and `data/mods/<GUID>.json` (was `version`,
+  easy to mix up with `game_version`). The existing data was converted; Muninn 0.11.1 and older file new
+  measurements with the old name, so the filing workflow needs 0.11.2.
+
 ### Added
 - `findings.json` starts with an `about` block: what the file is, how to read it (leads are not verdicts, `unknown` is
   not the game, lists are cut), the key terms, and a suggested task, so that any AI makes sense of it without other

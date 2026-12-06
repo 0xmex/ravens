@@ -9,6 +9,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Gemeinschaftsdaten: Die Version einer Mod heißt in `data/index.json` und `data/mods/<GUID>.json` jetzt
+  `mod_version` (vorher `version`, leicht mit `game_version` zu verwechseln). Die vorhandenen Daten sind umgestellt;
+  Muninn 0.11.1 und älter legt neue Messungen mit dem alten Namen ab, darum braucht der Workflow 0.11.2.
+
 ### Hinzugefügt
 - `findings.json` beginnt mit einem Block `about`: was die Datei ist, wie man sie liest (Hinweise sind keine Urteile,
   `unknown` ist nicht das Spiel, Listen sind gekürzt), die wichtigsten Begriffe und eine vorgeschlagene Aufgabe, damit
