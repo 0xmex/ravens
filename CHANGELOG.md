@@ -9,6 +9,14 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- `muninn initcost -alone -skip-confirmed`: skips only the confirmed mods and measures those with a single
+  measurement, to confirm them (idea: Ben). The ravens-data page shows the three ways to measure and when to use
+  them.
+
+### Changed
+- `-skip-known` measures a mod again when its entry has no own share yet (submitted with Muninn 0.11.2 or older).
+
 ## [0.11.3] - 2026-12-06 (own share per mod)
 
 ### Added

@@ -582,16 +582,21 @@ func ReadIndex(r io.Reader) ([]IndexEntry, error) {
 	return idx, nil
 }
 
-// Known returns a lookup for initcost.Options.Known: the status of the entry with the same key, "" when there is
-// none or its measurements differ (another measurement helps there).
-func Known(idx []IndexEntry) func(game, guid, version string, needs []initcost.Dep) string {
+// Known returns a lookup for initcost.Options.Known: the status of the entry with the same key, "" when it is to be
+// measured: there is none, its measurements differ (another one helps there), it lacks the own share of a mod that
+// needs others (submitted with Muninn 0.11.2 or older), or with onlyConfirmed it is not confirmed yet.
+func Known(idx []IndexEntry, onlyConfirmed bool) func(game, guid, version string, needs []initcost.Dep) string {
 	return func(game, guid, version string, needs []initcost.Dep) string {
 		key := Entry{Game: game, Version: version, Needs: append([]initcost.Dep{}, needs...)}
 		sort.Slice(key.Needs, func(i, j int) bool { return key.Needs[i].GUID < key.Needs[j].GUID })
 		for _, e := range idx {
-			if e.GUID == guid && sameKey(Entry{Game: e.Game, Version: e.Version, Needs: e.Needs}, key) && e.Status != Differs {
-				return e.Status
+			if e.GUID != guid || !sameKey(Entry{Game: e.Game, Version: e.Version, Needs: e.Needs}, key) {
+				continue
 			}
+			if e.Status == Differs || e.Own == nil && len(e.Needs) > 0 || onlyConfirmed && e.Status != Confirmed {
+				return ""
+			}
+			return e.Status
 		}
 		return ""
 	}

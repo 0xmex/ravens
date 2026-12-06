@@ -174,7 +174,7 @@ func TestKnown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	known := Known(idx)
+	known := Known(idx, false)
 	core := []initcost.Dep{{GUID: "CCCC00000000000C", Name: "Core", Version: "1.0"}}
 	if st := known("1.9.0.42", "AAAA00000000000A", "2.1", core); st != Submitted {
 		t.Errorf("known mod: %q", st)
@@ -215,5 +215,33 @@ func TestAddOwn(t *testing.T) {
 	other.Mods[0].Own.Limits.Types = 58
 	if res, _ := Add(dir, other, 3, "carol", "2026-12-09"); res[1].Status != Differs || !strings.Contains(res[1].Diff, "own share") {
 		t.Errorf("differing own share: %+v", res[1])
+	}
+}
+
+func TestKnownConfirmed(t *testing.T) {
+	core := []initcost.Dep{{GUID: "CCCC00000000000C", Name: "Core", Version: "1.0"}}
+	own := &Values{}
+	idx := []IndexEntry{
+		{GUID: "AAAA00000000000A", Game: "1.9.0.42", Version: "1", Needs: core, Status: Submitted, Own: own},
+		{GUID: "BBBB00000000000B", Game: "1.9.0.42", Version: "1", Needs: core, Status: Confirmed, Own: own},
+		{GUID: "DDDD00000000000D", Game: "1.9.0.42", Version: "1", Needs: core, Status: Confirmed},
+		{GUID: "EEEE00000000000E", Game: "1.9.0.42", Version: "1", Status: Submitted},
+	}
+	for _, c := range []struct {
+		guid          string
+		needs         []initcost.Dep
+		known, confir string
+	}{
+		{"AAAA00000000000A", core, Submitted, ""},
+		{"BBBB00000000000B", core, Confirmed, Confirmed},
+		{"DDDD00000000000D", core, "", ""}, // no own share yet: measured again
+		{"EEEE00000000000E", nil, Submitted, ""},
+	} {
+		if st := Known(idx, false)("1.9.0.42", c.guid, "1", c.needs); st != c.known {
+			t.Errorf("%s -skip-known: %q", c.guid, st)
+		}
+		if st := Known(idx, true)("1.9.0.42", c.guid, "1", c.needs); st != c.confir {
+			t.Errorf("%s -skip-confirmed: %q", c.guid, st)
+		}
 	}
 }

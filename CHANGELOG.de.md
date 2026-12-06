@@ -9,6 +9,14 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `muninn initcost -alone -skip-confirmed`: überspringt nur bestätigte Mods und misst die mit bisher einer Messung,
+  um sie zu bestätigen (Idee: Ben). Die ravens-data-Seite zeigt die drei Arten zu messen und wann welche passt.
+
+### Geändert
+- `-skip-known` misst eine Mod erneut, wenn ihr Eintrag noch keinen eigenen Anteil hat (eingesendet mit Muninn
+  0.11.2 oder älter).
+
 ## [0.11.3] - 2026-12-06 (eigener Anteil pro Mod)
 
 ### Hinzugefügt

@@ -331,8 +331,10 @@ answer yes, it opens the repo's issue form in your browser, filled in with a rea
 check it and submit it under your GitHub account. Muninn itself sends nothing. `-submit` opens the form without
 asking, `-no-submit` does not ask; `-read <folder> -submit` submits an earlier measurement. `-skip-known` skips
 the mods the community data already holds for the same game version, mod version and versions of the mods they
-need (Muninn downloads the public index for that, nothing is sent); mods whose measurements differ are measured
-again. A measurement holds
+need (Muninn downloads the public index for that, nothing is sent). `-skip-confirmed` skips only the confirmed
+ones and measures the mods with a single measurement so far, to confirm them (a confirmation counts when someone
+else made the first measurement). Both measure again the mods whose measurements differ and those submitted
+without an own share (Muninn 0.11.2 and older). Without either option every mod is measured. A measurement holds
 only mod GUIDs, names and versions, the game version, the server's OS, Muninn's version and the numbers. Only
 measurements with `-alone -limits` are taken.
 
