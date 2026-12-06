@@ -63,7 +63,7 @@ class HGN_ClientHub
 	//------------------------------------------------------------------------------------------------
 	protected void OnPlayerConnected(int playerId)
 	{
-		// TODO(verify-api): whether the platform is known this early; the client lines repeat it.
+		// The platform is known this early (join test 6 December 2026: plat=STEAM); the client lines repeat it.
 		PrintFormat("HGN %1 player id=%2 plat=%3", m_iFormat, playerId, Platform(playerId), level: LogLevel.NORMAL);
 	}
 

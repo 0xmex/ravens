@@ -18,8 +18,9 @@
 //! - GetGame().GetPlayerController(): scripts/Game/generated/ChimeraGame.c:16, cast to SCR_PlayerController as in
 //!   scripts/Game/Character/CharacterCameraHandlerComponent.c:65
 //! - System.MemoryAllocationKB(): scripts/Game/Network/NetworkedStats/Stats/SCR_MemoryNetworkedStat.c:31; 0 on the
-//!   Linux dedicated server (5 December 2026). TODO(verify-api): its value on Windows and console clients.
-//! TODO(verify-api): that a client system runs from the join on (registered in ChimeraSystemsConfig.conf).
+//!   Linux dedicated server (5 December 2026) and on a Windows client under Proton (join test 6 December 2026: no
+//!   mem field). TODO(verify-api): its value on native Windows and console clients.
+//! The client system runs from the join on (registered in ChimeraSystemsConfig.conf; join test 6 December 2026).
 class HGN_ClientProbeSystem : GameSystem
 {
 	protected static const int HGN_WARMUP_MS = 30000;
