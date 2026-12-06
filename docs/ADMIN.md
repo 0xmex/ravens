@@ -239,7 +239,7 @@ server installed on the computer you run it on (Steam, "Arma Reforger Server" un
 connection, and it starts that server many times. Give it your server config:
 
 ```
-muninn initcost -config server.json [-cache <folder>] [-keep-mods] [-o <folder>] [-scenario <resource>] [-runs N] [-port N] [-server <server folder>]
+muninn initcost -config config.json [-cache <folder>] [-keep-mods] [-o <folder>] [-scenario <resource>] [-runs N] [-port N] [-server <server folder>]
 ```
 
 It starts the server with your full modset twice (the spread of the times is the noise), once without mods, and
@@ -265,11 +265,11 @@ when the mods are already on your computer, copy that folder and give the copy:
 # Linux (on Btrfs or XFS the copy takes almost no extra space)
 mkdir -p ~/initcost-cache
 cp -a --reflink=auto "<Workshop folder>" ~/initcost-cache/addons
-muninn initcost -config server.json -cache ~/initcost-cache
+muninn initcost -config config.json -cache ~/initcost-cache
 
 # Windows
 robocopy "%USERPROFILE%\Documents\My Games\ArmaReforger\addons" C:\initcost-cache\addons /E
-muninn initcost -config server.json -cache C:\initcost-cache
+muninn initcost -config config.json -cache C:\initcost-cache
 ```
 
 The copy must be named `addons` inside the folder you give, because that is where the server looks for downloaded
@@ -322,7 +322,7 @@ sets that are not get a start of their own (`needs-<id>` in the run folder), eac
 starts for the own shares in a measurement made with Muninn 0.11.2 or older.
 
 ```
-muninn initcost -config server.json -alone -limits
+muninn initcost -config config.json -alone -limits
 ```
 
 At the end Muninn asks whether to share the measurement with the community data
