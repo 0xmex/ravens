@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.2] - 2026-12-06 (KI-Kontext, bekannte Mods überspringen)
+
 ### Geändert
 - Gemeinschaftsdaten: Die Version einer Mod heißt in `data/index.json` und `data/mods/<GUID>.json` jetzt
   `mod_version` (vorher `version`, leicht mit `game_version` zu verwechseln). Die vorhandenen Daten sind umgestellt;
@@ -23,6 +25,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 - `muninn initcost -alone -skip-known` überspringt Mods, die die Gemeinschaftsdaten schon für dieselbe Spielversion,
   Mod-Version und Versionen der benötigten Mods haben (Idee: Ben). Muninn lädt dafür den öffentlichen Index herunter;
   es sendet nichts.
+
+### Behoben
+- `muninn initcost`: Ein erster Start, der viele Mods herunterlädt, läuft nicht mehr in das 10-Minuten-Zeitlimit
+  (jeder neue Download verschiebt die Frist), und ein Start ohne Ergebnis wird als solcher gemeldet; `-alone` hört
+  dann auf, statt mit unvollständigen Paketen zu messen.
 
 ## [0.11.1] - 2026-12-06 (Servername, Zeilenumbruch)
 

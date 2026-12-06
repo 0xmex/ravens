@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-06 (AI context, skip known mods)
+
 ### Changed
 - Community data: a mod's version is `mod_version` in `data/index.json` and `data/mods/<GUID>.json` (was `version`,
   easy to mix up with `game_version`). The existing data was converted; Muninn 0.11.1 and older file new
@@ -22,6 +24,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - `muninn initcost -alone -skip-known` skips mods the community data already holds for the same game version, mod
   version and versions of the mods they need (idea: Ben). Muninn downloads the public index for that; it sends
   nothing.
+
+### Fixed
+- `muninn initcost`: a first start that downloads many mods no longer runs into the 10 minute timeout (each new
+  download moves the deadline), and a start that times out is reported as such; `-alone` stops after it instead of
+  measuring with incomplete packages.
 
 ## [0.11.1] - 2026-12-06 (server name, wrap lines)
 
