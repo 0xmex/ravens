@@ -140,8 +140,9 @@
   `ADDONS=<.../ArmaReforger/addons> tools/web-parity.sh <console.log>`.
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
-- Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when
-  `-logStats` is off; per-frame log spam detection (e.g. 1300 lines per minute from one mod).
+- Third-party perf lines (`internal/modperf`, after 0.8.0): CryneX health lines as fallback FPS timeline, CryneX
+  alerts, Kova x ATAK over-budget reports, BVD without network limit (sections SERVER PERFORMANCE (CryneX) and
+  OTHER MODS' REPORTS, `other_mods` in findings.json). Not yet in `muninn compare`.
 
 ## Workflow
 

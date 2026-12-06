@@ -9,6 +9,14 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Muninn reads the performance lines of other mods. With ServerPerformanceByCryneX loaded it shows that mod's FPS
+  estimates as a timeline with the dynamic entities, the frame time per 1000 entities and the mod's FPS alerts; on a
+  server without `-logStats` this is the only FPS timeline. Mods that report their own work as over budget (Kova x
+  ATAK) and BetterViewDistance without a network limit get their own section. `findings.json` has them under
+  `other_mods`, with the findings `fps_from_other_mod`, `other_mod_alerts`, `mod_over_budget` and
+  `bvd_no_network_limit`.
+
 ## [0.8.0] - 2026-12-06 (start-up costs)
 
 ### Added
