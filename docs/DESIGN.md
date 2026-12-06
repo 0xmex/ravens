@@ -405,6 +405,13 @@ Plan (Ben, 6 December 2026):
    behaves differently next to other mods, e.g. because it replaces vanilla scripts). Submissions carry only mod
    GUIDs, names, versions and numbers, no server names, players or config. A separate upload site with a backend
    was considered and not needed.
+   Own share (Ben, 6 December 2026, for 0.11.3): besides the mod with its needs against no mods, each mod gets
+   `own` = start(mod + needs) − start(needs). Exact, because both starts are; it is what the mod adds when its needs
+   are there anyway, which they always are. Both values are kept: `own` adds up over a modset (a shared core counts
+   once), *with needs* is what installing the mod costs (RHS and its content packs: the content packs have their own
+   rows, RHS's own share is only its own code). The start with only the needs is usually another mod's alone start;
+   missing sets get one start each (`needs-<sha1 of the sorted GUIDs>`). `-read -complete` adds the missing runs to
+   an older measurement. Sums of own shares are an estimate (shared generic types are paid once).
    Built 6 December 2026 (Ben: start before 1.9.0): `muninn initcost -alone` (each mod with what it needs against no
    mods, `mode: "alone"` and `needs` with versions in initcost.json; the full modset is started once to download and
    may fail), `muninn data check|add|index` (`internal/community`: checks, files, status), and the question at the end

@@ -9,6 +9,14 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `muninn initcost -alone` misst neben der Mod mit allem, was sie braucht, auch ihren **eigenen Anteil**: was sie zu
+  den benötigten Mods hinzufügt (Idee: Ben). Den Start mit nur diesen gibt es meist schon als Start einer anderen
+  Mod; fehlende kommen dazu, jeder einmal. `initcost.json` enthält ihn als `own`, die Gemeinschaftsdaten speichern
+  ihn, die ravens-data-Seite zeigt beide Werte (own, with needs), und Muninns Seite schätzt daraus den Platz des
+  Modsets.
+- `muninn initcost -read <Ordner> -complete` startet nur die Läufe, die einer früheren Messung fehlen.
+
 ## [0.11.2] - 2026-12-06 (KI-Kontext, bekannte Mods überspringen)
 
 ### Geändert

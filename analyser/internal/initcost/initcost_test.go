@@ -255,3 +255,55 @@ func TestAlone(t *testing.T) {
 		}
 	}
 }
+
+func TestOwnShare(t *testing.T) {
+	// A and B need CORE; C needs A and CORE; D needs CORE and E, which nothing planned measures together
+	pkgs := []modpkg.Package{
+		{GUID: "CORE"}, {GUID: "E"},
+		{GUID: "A", Deps: []modpkg.Dep{{GUID: "CORE"}}},
+		{GUID: "B", Deps: []modpkg.Dep{{GUID: "CORE"}}},
+		{GUID: "C", Deps: []modpkg.Dep{{GUID: "A"}}},
+		{GUID: "D", Deps: []modpkg.Dep{{GUID: "CORE"}, {GUID: "E"}}},
+	}
+	mods := []string{"CORE", "E", "A", "B", "C", "D"}
+	var plan []*run
+	for _, g := range mods {
+		plan = append(plan, &run{label: "alone-" + g, target: g, alone: true, removed: without(mods, needs(g, mods, pkgs))})
+	}
+	extra := baseRuns(plan, mods, "")
+	if len(extra) != 1 || setKey(without(mods, extra[0].removed)) != "CORE,E" || !extra[0].base {
+		t.Fatalf("base runs: %+v", extra)
+	}
+	plan[1].skipped = "known" // E known: CORE,E is still needed for D, and only once
+	if again := baseRuns(plan, mods, ""); len(again) != 1 || again[0].label != extra[0].label {
+		t.Errorf("base runs with E known: %+v", again)
+	}
+
+	mk := func(gs []string, files, types int) *run {
+		return &run{mods: gs, game: startupModule(files, files*2, files*10, 0), lim: &limits{Types: 4557 - types, Statics: 774}}
+	}
+	van := mk(nil, 100, 0)
+	core := mk([]string{"CORE"}, 150, 400)
+	core.alone, core.target = true, "CORE"
+	a := mk([]string{"CORE", "A"}, 170, 450)
+	a.alone, a.target = true, "A"
+	c := mk([]string{"CORE", "A", "C"}, 175, 470)
+	c.alone, c.target = true, "C"
+	b := mk([]string{"CORE", "B"}, 160, 430)
+	b.alone, b.target = true, "B"
+	runs := []*run{van, core, a, c, b}
+	for _, x := range []struct {
+		r           *run
+		files, typs int
+	}{{core, 50, 400}, {a, 20, 50}, {c, 5, 20}, {b, 10, 30}} {
+		own := ownShare(x.r, van, runs)
+		if own == nil || own.Files != x.files || own.Limits == nil || own.Limits.Types != x.typs {
+			t.Errorf("%s own %+v", x.r.target, own)
+		}
+	}
+	d := mk([]string{"CORE", "E", "D"}, 200, 500)
+	d.alone, d.target = true, "D"
+	if own := ownShare(d, van, append(runs, d)); own != nil {
+		t.Errorf("D without its base start: %+v", own)
+	}
+}

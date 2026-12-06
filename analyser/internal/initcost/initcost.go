@@ -16,6 +16,8 @@
 package initcost
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,6 +58,7 @@ type Options struct {
 	Port      int      // UDP port of the test starts
 	Timeout   time.Duration
 	Read      bool // evaluate the runs in Out again, start nothing
+	Complete  bool // with Read: start the runs that Out does not hold yet (an older measurement, a newer Muninn)
 	KeepMods  bool // keep the mods the server downloaded into Cache during this measurement
 	Limits    bool // also measure the headroom of the script limits (limits.go), for the full modset and per mod
 	// Alone measures each mod with only the mods it needs against the start without mods, instead of leaving it out
@@ -77,6 +80,7 @@ type run struct {
 	world   string   // another scenario than the measurement's (the vanilla start when the scenario is a mod's)
 	first   bool     // the first start with the config as given, not a measurement (a mod list was resolved)
 	alone   bool     // target loaded with only the mods it needs (Options.Alone), compared with the vanilla start
+	base    bool     // Options.Alone: only the mods some mod needs, without it, for that mod's own share
 	log     string
 	start   startup.Summary
 	game    startup.Module
@@ -140,8 +144,14 @@ func Measure(o Options, w io.Writer) error {
 	for i := 0; i < len(plan); i++ {
 		r := plan[i]
 		r.mods = without(mods, r.removed)
+		ro := o // how this run is made: read from Out, or started
+		if o.Read && o.Complete && r.skipped == "" && r.label != "full-1" {
+			if _, err := os.Stat(filepath.Join(out, r.label)); err != nil {
+				ro.Read = false
+			}
+		}
 		if r.skipped == "" {
-			if o.Read {
+			if ro.Read {
 				if _, err := os.Stat(filepath.Join(out, r.label)); err != nil && r.label != "full-1" {
 					r.skipped = "not started in this measurement"
 				} else {
@@ -154,7 +164,7 @@ func Measure(o Options, w io.Writer) error {
 				}
 				fmt.Fprintf(w, "start %s %s (%d mods) ... ", count, r.label, len(r.mods))
 				t := time.Now()
-				r.err = start(o, cfg, filepath.Join(out, r.label), r, interrupt)
+				r.err = start(ro, cfg, filepath.Join(out, r.label), r, interrupt)
 				if errors.Is(r.err, errInterrupted) {
 					fmt.Fprintln(w, "interrupted, the server is stopped")
 					return r.err
@@ -165,7 +175,7 @@ func Measure(o Options, w io.Writer) error {
 					fmt.Fprintf(w, "%s\n", time.Since(t).Round(time.Second))
 				}
 			}
-		} else if !o.Read {
+		} else if !ro.Read {
 			fmt.Fprintf(w, "skip  %d/%d %s: %s\n", i+1, total, r.label, r.skipped)
 		}
 		if r.label == "full-1" && r.err != nil && (!o.Alone || errors.Is(r.err, errTimeout)) {
@@ -228,6 +238,7 @@ func Measure(o Options, w io.Writer) error {
 					}
 					plan = append(plan, ar)
 				}
+				plan = append(plan, baseRuns(plan, mods, v.world)...)
 			} else {
 				for i := from; i <= o.Runs; i++ {
 					plan = append(plan, &run{label: fmt.Sprintf(fullLabel, i)})
@@ -251,7 +262,7 @@ func Measure(o Options, w io.Writer) error {
 			total = len(plan)
 		}
 		if o.Limits && r.err == nil && r.skipped == "" && !r.first {
-			if err := limitsFor(o, out, r, &fullLim, &vanillaLim, &probe, interrupt, w); err != nil {
+			if err := limitsFor(ro, out, r, &fullLim, &vanillaLim, &probe, interrupt, w); err != nil {
 				return err
 			}
 		}
@@ -281,8 +292,8 @@ func Measure(o Options, w io.Writer) error {
 // limitsFor measures (or with Read: reads) the script limits of one run: the first full start, the start without
 // mods and every start without a mod.
 func limitsFor(o Options, out string, r *run, fullLim, vanillaLim **limits, probe **prober, interrupt chan os.Signal, w io.Writer) error {
-	isFull := r.target == "" && r.label != "vanilla" && r.world == ""
-	if isFull && *fullLim != nil || r.target == "" && r.label != "vanilla" && !isFull {
+	isFull := r.target == "" && r.label != "vanilla" && r.world == "" && !r.base
+	if isFull && *fullLim != nil || r.target == "" && r.label != "vanilla" && !isFull && !r.base {
 		return nil // the full modset is measured once
 	}
 	dir := filepath.Join(out, r.label)
@@ -300,7 +311,7 @@ func limitsFor(o Options, out string, r *run, fullLim, vanillaLim **limits, prob
 		if *fullLim != nil {
 			hint = **fullLim
 		}
-		if r.alone && *vanillaLim != nil {
+		if (r.alone || r.base) && *vanillaLim != nil {
 			hint = **vanillaLim // a mod alone leaves about as much room as no mods
 		}
 		fmt.Fprintf(w, "      script limits ... ")
@@ -1242,6 +1253,17 @@ func resultAlone(w io.Writer, scenario, out string, runs []*run, names map[strin
 			if s := aloneShare(r, v); s != nil {
 				text += fmt.Sprintf(", limits: functions/types %d, static initializers %d", s.Types, s.Statics)
 			}
+			if len(r.mods) > 1 {
+				switch own := ownShare(r, v, runs); {
+				case own == nil:
+					text += "; own share not measured (the start with only the mods it needs is missing)"
+				case own.Limits != nil:
+					text += fmt.Sprintf("; own share: %d script files, %d K static memory, functions/types %d, static initializers %d",
+						own.Files, own.StaticKB, own.Limits.Types, own.Limits.Statics)
+				default:
+					text += fmt.Sprintf("; own share: %d script files, %d K static memory", own.Files, own.StaticKB)
+				}
+			}
 			lines = append(lines, line{text, r.game.StaticKB - v.game.StaticKB})
 		}
 	}
@@ -1250,7 +1272,8 @@ func resultAlone(w io.Writer, scenario, out string, runs []*run, names map[strin
 		p("%s", l.text)
 	}
 	p("")
-	p("  Each row is the mod with the mods it needs against a start without mods. Files, classes, static memory and")
+	p("  Each row is the mod with the mods it needs against a start without mods; its own share is what it adds to")
+	p("  the mods it needs (the start with them against the start with only them). Files, classes, static memory and")
 	p("  the limits are exact and do not depend on the machine or the rest of the modset; compile time and world load")
 	p("  depend on the CPU and are given for information. Next to other mods a mod can cost less (shared code, mods")
 	p("  that replace the same vanilla scripts): measure the modset without -alone for that.")
@@ -1262,4 +1285,82 @@ func aloneShare(r, v *run) *Limits {
 		return nil
 	}
 	return &Limits{v.lim.Types - r.lim.Types, v.lim.Statics - r.lim.Statics}
+}
+
+// setKey identifies a set of mods, in any order.
+func setKey(gs []string) string {
+	s := append([]string{}, gs...)
+	sort.Strings(s)
+	return strings.Join(s, ",")
+}
+
+// baseRuns plans, for -alone, the starts a mod's own share needs: the mods it needs without it. Most of them are
+// already planned (a mod that needs one other mod: that mod's own start), so only the missing sets are added, each
+// once (docs/DESIGN.md, "own share").
+func baseRuns(plan []*run, mods []string, world string) []*run {
+	have := map[string]bool{}
+	for _, r := range plan {
+		if r.alone && r.skipped == "" {
+			have[setKey(without(mods, r.removed))] = true
+		}
+	}
+	var out []*run
+	for _, r := range plan {
+		if !r.alone || r.skipped != "" {
+			continue
+		}
+		var base []string
+		for _, g := range without(mods, r.removed) {
+			if g != r.target {
+				base = append(base, g)
+			}
+		}
+		k := setKey(base)
+		if len(base) == 0 || have[k] {
+			continue
+		}
+		have[k] = true
+		sum := sha1.Sum([]byte(k))
+		out = append(out, &run{label: "needs-" + hex.EncodeToString(sum[:6]), base: true, removed: without(mods, base),
+			world: world})
+	}
+	return out
+}
+
+// baseOf is the measured start with exactly the mods r needs, without r's mod: nil when there is none.
+func baseOf(r *run, runs []*run) *run {
+	var base []string
+	for _, g := range r.mods {
+		if g != r.target {
+			base = append(base, g)
+		}
+	}
+	if len(base) == 0 {
+		return nil
+	}
+	k := setKey(base)
+	for _, b := range runs {
+		if (b.alone || b.base) && b != r && b.err == nil && b.skipped == "" && setKey(b.mods) == k {
+			return b
+		}
+	}
+	return nil
+}
+
+// ownShare is what r's mod adds to the mods it needs: r against the start with only those (or against no mods when
+// it needs none). nil when that start is missing or failed.
+func ownShare(r, v *run, runs []*run) *Share {
+	b := v
+	if len(r.mods) > 1 {
+		b = baseOf(r, runs)
+	}
+	if b == nil || r.err != nil || r.skipped != "" {
+		return nil
+	}
+	s := &Share{Files: r.game.Files - b.game.Files, Classes: r.game.Classes - b.game.Classes,
+		StaticKB: r.game.StaticKB - b.game.StaticKB}
+	if r.lim != nil && r.lim.Error == "" && b.lim != nil && b.lim.Error == "" && r.lim.Types >= 0 && r.lim.Statics >= 0 {
+		s.Limits = &Limits{b.lim.Types - r.lim.Types, b.lim.Statics - r.lim.Statics}
+	}
+	return s
 }

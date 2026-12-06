@@ -74,12 +74,15 @@ const RavensInitcost = (() => {
     const vl = (data.vanilla && data.vanilla.limits) || {};
     const fl = (data.full && data.full.limits) || {};
     const meters = el("div", "ic-meters");
-    meters.append(
-      meter("Functions and generic types", "Exceeded: the server crashes in #InitGlobals after the scripts compiled.",
-        fl.functions_types, vl.functions_types),
-      meter("Static initializers", "Exceeded: \"Too many instructions per function\", the scripts do not compile.",
-        fl.static_initializers, vl.static_initializers),
-    );
+    const tExplain = "Exceeded: the server crashes in #InitGlobals after the scripts compiled.";
+    const sExplain = "Exceeded: \"Too many instructions per function\", the scripts do not compile.";
+    if (data.mode === "alone") {
+      meters.append(estimate("Functions and generic types", tExplain, data, "functions_types", vl.functions_types),
+        estimate("Static initializers", sExplain, data, "static_initializers", vl.static_initializers));
+    } else {
+      meters.append(meter("Functions and generic types", tExplain, fl.functions_types, vl.functions_types),
+        meter("Static initializers", sExplain, fl.static_initializers, vl.static_initializers));
+    }
     target.append(meters);
 
     if (data.mode === "alone" && data.vanilla) {
@@ -101,8 +104,9 @@ const RavensInitcost = (() => {
     target.append(table(data));
     const note = el("p", "ic-muted");
     note.textContent = (data.mode === "alone"
-      ? "Each row is what the mod costs with the mods it needs, against no mods; these values do not depend on the " +
-        "rest of a modset and are the ones the community data collects. The limits are counted in "
+      ? "Own is what the mod adds to the mods it needs (the start with them against the start with only them); with " +
+        "needs is the mod with the mods it needs against no mods. These values do not depend on the rest of a modset " +
+        "and are the ones the community data collects; add up the own shares to estimate a modset. The limits are counted in "
       : "Each row is what leaving the mod out saves, together with the mods that need it. The limits are counted in ") +
       "probe declarations, a full bar being all the room vanilla leaves; a negative share (green) means the mod frees " +
       "room (it replaces vanilla scripts). Times depend on " +
@@ -122,6 +126,39 @@ const RavensInitcost = (() => {
     { key: "world_load_ms", label: "Load", num: true, noise: "world_load_ms", tip: "world load time, in ms" },
   ];
 
+  // estimate: with -alone the full modset's room is not measured; the own shares of the mods add up to an estimate.
+  function estimate(title, explain, data, key, vanilla) {
+    const box = el("div", "ic-meter");
+    box.append(el("h3", "", title), el("p", "ic-muted", explain));
+    if (vanilla === undefined) {
+      box.append(el("p", "ic-muted", "not measured (run muninn initcost with -limits)"));
+      return box;
+    }
+    const measured = data.mods.filter((m) => !m.not_measured && m.limits);
+    const own = measured.map((m) => ownOf(m, key)).filter((v) => v !== undefined);
+    const sum = own.reduce((a, b) => a + b, 0);
+    const line = el("p", "ic-figure");
+    line.append(`Vanilla leaves ${fmt(vanilla)}. The own shares of the measured mods add up to `,
+      el("strong", "", signed(sum)), `, which leaves about ${fmt(vanilla - sum)} for this modset.`);
+    box.append(line);
+    const notes = ["An estimate: mods that use the same generic types pay for them once, so the sum is a little high; measure without -alone for the exact room."];
+    if (own.length < measured.length) notes.unshift(`${count(measured.length - own.length, "mod has", "mods have")} no own share and ${measured.length - own.length === 1 ? "is" : "are"} not counted.`);
+    const skipped = data.mods.length - measured.length;
+    if (skipped) notes.unshift(`${count(skipped, "mod was", "mods were")} not measured and ${skipped === 1 ? "is" : "are"} not counted.`);
+    box.append(el("p", "ic-muted ic-small", notes.join(" ")));
+    if (vanilla - sum < 0) box.append(el("p", "ic-bad", "By this estimate the modset is over the limit."));
+    return box;
+  }
+
+  const count = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+  // ownOf is a mod's own share of one limit in a measurement with -alone, undefined when not measured
+  function ownOf(m, key) {
+    if (m.own && m.own.limits) return m.own.limits[key];
+    if (!(m.needs && m.needs.length) && m.limits) return m.limits[key];
+    return undefined;
+  }
+
   function table(data) {
     const byGUID = new Map(data.mods.map((m) => [m.guid, m]));
     const vl = (data.vanilla && data.vanilla.limits) || {};
@@ -129,13 +166,23 @@ const RavensInitcost = (() => {
       ...m,
       types: m.limits ? m.limits.functions_types : undefined,
       statics: m.limits ? m.limits.static_initializers : undefined,
+      // mode alone: what the mod adds to the mods it needs (a mod that needs nothing: its share)
+      typesOwn: ownOf(m, "functions_types"),
+      staticsOwn: ownOf(m, "static_initializers"),
     }));
+    const alone = data.mode === "alone";
+    const cols = alone ? [columns[0],
+      { key: "typesOwn", label: "Functions/types own", num: true, bar: true, of: "types", tip: "what the mod adds to the mods it needs, in probe declarations" },
+      { key: "types", label: "with needs", num: true, bar: true, tip: "the mod with the mods it needs, against no mods" },
+      { key: "staticsOwn", label: "Static init. own", num: true, bar: true, of: "statics", tip: "what the mod adds to the mods it needs, in probe declarations" },
+      { key: "statics", label: "with needs", num: true, bar: true, tip: "the mod with the mods it needs, against no mods" },
+      ...columns.slice(3)] : columns;
     const max = {
       types: Math.max(1, ...rows.map((r) => Math.abs(r.types || 0))),
       statics: Math.max(1, ...rows.map((r) => Math.abs(r.statics || 0))),
     };
     const of = { types: vl.functions_types, statics: vl.static_initializers };
-    let sortKey = rows.some((r) => r.types !== undefined) ? "types" : "static_kb";
+    let sortKey = rows.some((r) => r.types !== undefined) ? (alone ? "typesOwn" : "types") : "static_kb";
     let desc = true;
 
     const wrap = el("div", "ic-table-wrap");
@@ -148,7 +195,7 @@ const RavensInitcost = (() => {
     const draw = () => {
       thead.textContent = "";
       const tr = el("tr");
-      for (const c of columns) {
+      for (const c of cols) {
         const th = el("th", c.num ? "num" : "");
         const b = el("button", "ic-sort", c.label + (c.key === sortKey ? (desc ? " ▾" : " ▴") : ""));
         b.type = "button";
@@ -188,12 +235,12 @@ const RavensInitcost = (() => {
         row.append(name);
         if (r.not_measured) {
           const td = el("td", "ic-muted", "not measured: " + r.not_measured);
-          td.colSpan = columns.length - 1;
+          td.colSpan = cols.length - 1;
           row.append(td);
           tbody.append(row);
           continue;
         }
-        for (const c of columns.slice(1)) {
+        for (const c of cols.slice(1)) {
           const v = r[c.key];
           const td = el("td", "num");
           if (v === undefined) {
@@ -201,14 +248,15 @@ const RavensInitcost = (() => {
           } else if (c.bar) {
             const cell = el("div", "ic-cell");
             // the bar's full length is the room vanilla leaves (else the column's largest share)
-            const scale = of[c.key] || max[c.key];
+            const k = c.of || c.key;
+            const scale = of[k] || max[k];
             const track = el("span", "ic-track");
             if (v !== 0) {
               const bar = el("span", v < 0 ? "ic-minibar neg" : "ic-minibar");
               bar.style.width = `${Math.min(100, (100 * Math.abs(v)) / scale)}%`;
               track.append(bar);
             }
-            const pct = of[c.key] && v !== 0 ? ` (${fmt((100 * v) / of[c.key], 1)} %)` : "";
+            const pct = of[k] && v !== 0 ? ` (${fmt((100 * v) / of[k], 1)} %)` : "";
             cell.append(track, el("span", "ic-val", signed(v) + pct));
             td.append(cell);
           } else {

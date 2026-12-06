@@ -46,6 +46,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.BoolVar(&skipKnown, "skip-known", false, "with -alone: do not measure mods the community data already holds for this game version, mod version and versions of the mods they need (downloads its public index)")
 	fs.BoolVar(&noSubmit, "no-submit", false, "with -alone: do not ask whether to submit the measurement")
 	fs.StringVar(&readDir, "read", "", "evaluate the starts of an earlier measurement in this folder, start nothing")
+	fs.BoolVar(&o.Complete, "complete", false, "with -read: start the runs the folder does not hold yet (new kinds of runs of a newer Muninn, or the runs an interrupted measurement did not reach)")
 	fs.Usage = func() {
 		io.WriteString(w, initcostUsage)
 		fs.PrintDefaults()
@@ -72,7 +73,10 @@ func runInitcost(args []string, w io.Writer) error {
 	if o.Out == "" {
 		o.Out = "initcost_" + time.Now().Format("2006-01-02_15-04-05")
 	}
-	if !o.Read {
+	if o.Complete && !o.Read {
+		return errors.New("-complete needs -read <folder>")
+	}
+	if !o.Read || o.Complete {
 		exe := "ArmaReforgerServer"
 		if runtime.GOOS == "windows" {
 			exe += ".exe"
@@ -81,7 +85,7 @@ func runInitcost(args []string, w io.Writer) error {
 			return fmt.Errorf("no dedicated server in %s (install \"Arma Reforger Server\" from Steam's tools, or give -server)", o.ServerDir)
 		}
 	}
-	if skipKnown && o.Alone && !o.Read {
+	if skipKnown && o.Alone && (!o.Read || o.Complete) {
 		if idx, err := fetchIndex(); err != nil {
 			fmt.Fprintf(w, "community data not available (%v): measuring every mod\n", err)
 		} else {

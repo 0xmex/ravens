@@ -55,6 +55,7 @@ type Submission struct {
 	Platform  string  `json:"platform"`        // the server's OS
 	Muninn    string  `json:"muninn"`          // Muninn's version
 	Values    Values  `json:"values"`
+	Own       *Values `json:"own,omitempty"` // what the mod adds to the mods it needs (Muninn 0.11.3 and later)
 	CompileMs float64 `json:"compile_ms"`    // information only: depends on the machine
 	LoadMs    float64 `json:"world_load_ms"` // information only
 }
@@ -65,7 +66,8 @@ type Entry struct {
 	Version     string         `json:"mod_version,omitempty"` // the mod's; empty for vanilla
 	Needs       []initcost.Dep `json:"needs,omitempty"`
 	Status      string         `json:"status"`
-	Values      Values         `json:"values"` // the first submission's
+	Values      Values         `json:"values"`        // the first submission's: the mod with the mods it needs
+	Own         *Values        `json:"own,omitempty"` // the first own share submitted: what the mod adds to them
 	Submissions []Submission   `json:"submissions"`
 }
 
@@ -158,6 +160,18 @@ func Check(r *initcost.Report) []string {
 				f("%s: share of the script limits (%d, %d) outside what is possible", name, m.Limits.Types, m.Limits.Statics)
 			}
 		}
+		if o := m.Own; o != nil {
+			if o.Files < 0 || o.Files > maxFiles || o.Classes < 0 || o.Classes > maxClasses || o.StaticKB < -maxStatic || o.StaticKB > maxStatic {
+				f("%s: implausible own script figures (files %d, classes %d, static %d K)", name, o.Files, o.Classes, o.StaticKB)
+			}
+			if v := r.Vanilla; v != nil && v.Limits != nil && o.Limits != nil &&
+				(o.Limits.Types < minShare || o.Limits.Types > v.Limits.Types || o.Limits.Statics < minShare || o.Limits.Statics > v.Limits.Statics) {
+				f("%s: own share of the script limits (%d, %d) outside what is possible", name, o.Limits.Types, o.Limits.Statics)
+			}
+			if len(m.Needs) == 0 && o.Limits != nil && m.Limits != nil && *o.Limits != *m.Limits {
+				f("%s: needs no other mod, but its own share differs from its share", name)
+			}
+		}
 	}
 	if measured == 0 {
 		f("no mod was measured")
@@ -215,8 +229,12 @@ func Add(dir string, r *initcost.Report, issue int, by, today string) ([]Result,
 		needs := append([]initcost.Dep{}, m.Needs...)
 		sort.Slice(needs, func(i, j int) bool { return needs[i].GUID < needs[j].GUID })
 		mv := Values{m.Files, m.Classes, m.StaticKB, m.Limits.Types, m.Limits.Statics}
+		s := sub(mv, m.CompileMs, m.LoadMs)
+		if o := m.Own; o != nil && o.Limits != nil {
+			s.Own = &Values{o.Files, o.Classes, o.StaticKB, o.Limits.Types, o.Limits.Statics}
+		}
 		res, err := file(filepath.Join(dir, "mods", m.GUID+".json"), m.GUID, m.Name,
-			Entry{Game: r.Game, Version: m.Version, Needs: needs}, sub(mv, m.CompileMs, m.LoadMs))
+			Entry{Game: r.Game, Version: m.Version, Needs: needs}, s)
 		if err != nil {
 			return nil, err
 		}
@@ -257,10 +275,15 @@ func file(path, guid, name string, key Entry, s Submission) (Result, error) {
 	if !res.Repeat {
 		e.Submissions = append(e.Submissions, s)
 	}
+	if e.Own == nil && s.Own != nil {
+		e.Own = s.Own // older submissions carry no own share: the first one that does sets it
+	}
 	e.Status = status(e)
 	res.Status = e.Status
 	if e.Status == Differs && s.Values != e.Values {
 		res.Diff = diff(e.Values, s.Values)
+	} else if e.Status == Differs && s.Own != nil && e.Own != nil && *s.Own != *e.Own {
+		res.Diff = "own share: " + diff(*e.Own, *s.Own)
 	}
 	b, err := json.MarshalIndent(f, "", " ")
 	if err != nil {
@@ -287,7 +310,7 @@ func sameKey(a, b Entry) bool {
 func status(e *Entry) string {
 	by := map[string]bool{}
 	for _, s := range e.Submissions {
-		if s.Values != e.Values {
+		if s.Values != e.Values || s.Own != nil && e.Own != nil && *s.Own != *e.Own {
 			return Differs
 		}
 		by[strings.ToLower(s.By)] = true
@@ -323,6 +346,7 @@ type IndexEntry struct {
 	Status      string         `json:"status"`
 	Submissions int            `json:"submissions"`
 	Values      Values         `json:"values"`
+	Own         *Values        `json:"own,omitempty"`
 }
 
 // Index rewrites data/index.json from the files: vanilla first, then the mods by name.
@@ -354,7 +378,7 @@ func Index(dir string) error {
 	for _, f := range files {
 		for _, e := range f.Entries {
 			idx = append(idx, IndexEntry{GUID: f.GUID, Name: f.Name, Game: e.Game, Version: e.Version, Needs: e.Needs,
-				Status: e.Status, Submissions: len(e.Submissions), Values: e.Values})
+				Status: e.Status, Submissions: len(e.Submissions), Values: e.Values, Own: e.Own})
 		}
 	}
 	b, err := json.MarshalIndent(idx, "", " ")

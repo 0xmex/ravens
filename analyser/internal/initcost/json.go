@@ -82,6 +82,17 @@ type Mod struct {
 	CompileMs float64  `json:"compile_ms"`
 	LoadMs    float64  `json:"world_load_ms"`
 	Limits    *Limits  `json:"limits,omitempty"`
+	// Own, mode alone: what the mod adds to the mods it needs (the values above are the mod with them against no
+	// mods). Equal to them for a mod that needs nothing; nil when the start with only its needs is missing.
+	Own *Share `json:"own,omitempty"`
+}
+
+// Share is a mod's own share: the start with it and its needs against the start with only its needs.
+type Share struct {
+	Files    int     `json:"script_files"`
+	Classes  int     `json:"classes"`
+	StaticKB int     `json:"static_kb"`
+	Limits   *Limits `json:"limits,omitempty"`
 }
 
 func writeJSON(path, scenario string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string, alone bool) error {
@@ -223,6 +234,7 @@ func buildAlone(rep Report, runs []*run, names map[string]string, pkgs []modpkg.
 			m.CompileMs = r1(r.game.CompileMs - v.game.CompileMs)
 			m.LoadMs = r1(r.loadMs - v.loadMs)
 			m.Limits = aloneShare(r, v)
+			m.Own = ownShare(r, v, runs)
 		}
 		rep.Mods = append(rep.Mods, m)
 	}

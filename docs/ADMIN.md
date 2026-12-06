@@ -308,6 +308,19 @@ than alone (shared code, mods that replace the same vanilla scripts); for your o
 `-alone` is the right one. With `-alone` the full modset is started once (it downloads the mods), and the
 measurement goes on even if the full modset does not start: each mod alone may.
 
+Each mod gets two values. **With needs** is the mod with everything it needs against no mods: what it costs on a
+server of its own. **Own** is what it adds to the mods it needs: the start with them against the start with only
+them (idea: Ben). For a mod that needs nothing both are the same. ACE Medical's own share leaves ACE Core out,
+which has its own row; a mod that ships its content as separate packs (RHS and its content packs) shows little of
+its own, and its *with needs* value is what installing it costs. To estimate a modset, add up the own shares: *with
+needs* would count a shared core once for every mod that needs it. The sum is a little high, because mods that use
+the same generic types pay for them once; the measurement without `-alone` gives the exact room. The start with only
+a mod's needs is usually another mod's start already (ACE Medical needs ACE Core, which is measured anyway); the
+sets that are not get a start of their own (`needs-<id>` in the run folder), each once.
+
+`-read <folder> -complete` evaluates an earlier measurement and starts only the runs it lacks, for example the
+starts for the own shares in a measurement made with Muninn 0.11.2 or older.
+
 ```
 muninn initcost -config server.json -alone -limits
 ```

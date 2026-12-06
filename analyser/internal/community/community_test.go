@@ -20,7 +20,8 @@ func measurement() *initcost.Report {
 		Mods: []initcost.Mod{
 			{GUID: "AAAA00000000000A", Name: "Top Mod", Version: "2.1", Files: 30, Classes: 60, StaticKB: 100, CompileMs: 200,
 				Needs:  []initcost.Dep{{GUID: "CCCC00000000000C", Name: "Core", Version: "1.0"}},
-				Limits: &initcost.Limits{Types: 157, Statics: 4}},
+				Limits: &initcost.Limits{Types: 157, Statics: 4},
+				Own:    &initcost.Share{Files: 10, Classes: 20, StaticKB: 40, Limits: &initcost.Limits{Types: 57, Statics: 1}}},
 			{GUID: "BBBB00000000000B", Name: "Broken", Version: "1", Skipped: "failed: did not start"},
 		}}
 }
@@ -43,6 +44,9 @@ func TestCheck(t *testing.T) {
 		"control characters":       func(r *initcost.Report) { r.Mods[0].Name = "a\nb" },
 		"needed mod":               func(r *initcost.Report) { r.Mods[0].Needs[0].Version = "" },
 		"no mod was measured":      func(r *initcost.Report) { r.Mods = r.Mods[1:] },
+		"own script figures":       func(r *initcost.Report) { r.Mods[0].Own.Files = -1 },
+		"own share of the script":  func(r *initcost.Report) { r.Mods[0].Own.Limits.Types = 5000 },
+		"needs no other mod":       func(r *initcost.Report) { r.Mods[0].Needs = nil },
 	}
 	for want, change := range cases {
 		r := measurement()
@@ -184,5 +188,32 @@ func TestKnown(t *testing.T) {
 		if st != "" {
 			t.Errorf("%s: %q", name, st)
 		}
+	}
+}
+
+func TestAddOwn(t *testing.T) {
+	dir := t.TempDir()
+	old := measurement()
+	old.Mods[0].Own = nil // Muninn 0.11.2 and older
+	if _, err := Add(dir, old, 1, "alice", "2026-12-07"); err != nil {
+		t.Fatal(err)
+	}
+	res, err := Add(dir, measurement(), 2, "bob", "2026-12-08")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res[1].Status != Confirmed {
+		t.Errorf("an older submission without own share and a newer one with it: %+v", res[1])
+	}
+	f, _ := os.Open(filepath.Join(dir, "index.json"))
+	defer f.Close()
+	idx, _ := ReadIndex(f)
+	if len(idx) != 2 || idx[1].Own == nil || idx[1].Own.Types != 57 || idx[1].Values.Types != 157 {
+		t.Fatalf("index: %+v", idx)
+	}
+	other := measurement()
+	other.Mods[0].Own.Limits.Types = 58
+	if res, _ := Add(dir, other, 3, "carol", "2026-12-09"); res[1].Status != Differs || !strings.Contains(res[1].Diff, "own share") {
+		t.Errorf("differing own share: %+v", res[1])
 	}
 }

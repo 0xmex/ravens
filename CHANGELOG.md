@@ -9,6 +9,13 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- `muninn initcost -alone` measures each mod's **own share** besides the mod with what it needs: what it adds to the
+  mods it needs (idea: Ben). The start with only those is usually another mod's start already; missing ones are
+  added, each once. `initcost.json` carries it as `own`, the community data stores it, the ravens-data page shows
+  both (own, with needs), and Muninn's page estimates the modset's room from the own shares.
+- `muninn initcost -read <folder> -complete` starts only the runs an earlier measurement lacks.
+
 ## [0.11.2] - 2026-12-06 (AI context, skip known mods)
 
 ### Changed
