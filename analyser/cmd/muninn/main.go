@@ -30,6 +30,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/0xmex/ravens/analyser/internal/modpkg"
 	"github.com/0xmex/ravens/analyser/internal/report"
 )
 
@@ -178,7 +179,7 @@ func run(path string, o options) error {
 	defer f.Close()
 	in := report.Input{Name: path, R: f}
 	if len(o.addons) > 0 {
-		in.Mods = dirMods{o.addons}
+		in.Mods = modpkg.Dirs(o.addons)
 	}
 	a, err := report.AnalyseWith(in, o.limits)
 	if err != nil {
