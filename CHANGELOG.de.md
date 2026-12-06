@@ -27,10 +27,12 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   der Server prüft sie und schreibt eine `client`-Zeile. Jeder Join bekommt eine `player`-Zeile mit der Plattform.
   Admins können Client-Meldungen mit `"clients": false` in `huginn.json` ablehnen.
 - Muninns Abschnitt **CLIENTS**: Joins nach Plattform und die meldenden Spieler unter Pseudonymen (player A, B, …),
+  gegliedert nach Plattform (PC mit oder ohne Steam, Xbox, PlayStation) mit PC und Konsolen im direkten Vergleich,
   ihre FPS und Ruckel-Minuten, getrennt danach, ob der Server zur selben Zeit flüssig lief; Befunde `client_lag`,
-  `server_lag_seen_by_clients`, `client_low_fps` und `client_reports_refused`, ein Block `clients` in
-  `findings.json`, ein Diagramm **Client FPS** mit Client-Ruckeln als Ereignisart (`muninn events -kind client`)
-  und Client-Zeilen im Trend von `compare`.
+  `server_lag_seen_by_clients`, `client_low_fps`, `consoles_struggle`, `pc_struggle`, `all_clients_struggle` und
+  `client_reports_refused`, ein Block `clients` in `findings.json` (mit `by_platform` und `by_group`), ein Diagramm
+  **Client FPS** mit Client-Ruckeln als Ereignisart (`muninn events -kind client`) und Client-Zeilen im Trend von
+  `compare` (alle Clients, PC, Konsolen).
 
 ## [0.10.1] - 2026-12-06 (Seitenlayout)
 

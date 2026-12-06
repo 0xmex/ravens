@@ -36,6 +36,7 @@ type clientRow struct {
 	Stutter   int // minutes with a frame of 100 ms or more
 	Alone     int // of those, minutes in which the server had no such frame
 	Slow      int // minutes below clientLowFPS
+	Bad       int // minutes that stuttered while the server ran smoothly, or ran below clientLowFPS
 	MemMB     int // last reported, 0 if none
 	Drops     int
 }
@@ -44,9 +45,75 @@ type clientRow struct {
 type clientSummary struct {
 	Joins    map[string]int // player lines by platform
 	Rows     []clientRow    // in pseudonym order
+	Plats    []clientPlat   // reporting players by platform, in platOrder
 	Minutes  int
 	Drops    int
 	Accepted bool // huginn.json clients is not 0
+}
+
+// Platforms as Huginn names them (PlayerManager.GetPlatformKind): Steam and NONE are PC (the game shows the Windows
+// icon for both, scripts/Game/Global/Functions.c:36-52), Xbox and PSN are consoles. Console hardware is the usual
+// suspect when players complain, so the section splits by platform and compares PC with consoles.
+var platOrder = []struct{ plat, name, group string }{
+	{"STEAM", "PC (Steam)", "PC"},
+	{"NONE", "PC (other)", "PC"},
+	{"XBOX", "Xbox", "console"},
+	{"PSN", "PlayStation", "console"},
+	{"UNKNOWN", "unknown", ""},
+}
+
+// platInfo returns the display name and group (PC, console or "") of a platform.
+func platInfo(plat string) (name, group string, rank int) {
+	for i, x := range platOrder {
+		if x.plat == plat {
+			return x.name, x.group, i
+		}
+	}
+	return plat, "", len(platOrder)
+}
+
+// clientPlat is what the reporting players of one platform (or of a group, PC or console) saw.
+type clientPlat struct {
+	Plat, Name, Group string
+	Players           int
+	Minutes           int
+	FPSMedian         float64 // over all their minutes
+	Stutter, Alone    int
+	Slow, Bad         int
+}
+
+// sharePct is the part of the minutes that were bad, in percent.
+func (c clientPlat) sharePct() float64 { return pct(c.Bad, c.Minutes) }
+
+// platStats folds the rows that match keep.
+func platStats(rows []clientRow, keep func(clientRow) bool) clientPlat {
+	var c clientPlat
+	var fps []float64
+	for _, r := range rows {
+		if !keep(r) {
+			continue
+		}
+		c.Players++
+		c.Minutes += len(r.Minutes)
+		c.Stutter += r.Stutter
+		c.Alone += r.Alone
+		c.Slow += r.Slow
+		c.Bad += r.Bad
+		for _, m := range r.Minutes {
+			fps = append(fps, m.FPS())
+		}
+	}
+	if len(fps) > 0 {
+		c.FPSMedian = median(fps)
+	}
+	return c
+}
+
+// group returns the figures of all reporting PC or console players.
+func (cs clientSummary) group(g string) clientPlat {
+	c := platStats(cs.Rows, func(r clientRow) bool { _, gr, _ := platInfo(r.Plat); return gr == g })
+	c.Name, c.Group = g, g
+	return c
 }
 
 // serverMinute is one of Huginn's min lines with its time window.
@@ -145,14 +212,20 @@ func summarizeClients(s *session) clientSummary {
 		if c.WorstMs > r.WorstMs {
 			r.WorstMs = c.WorstMs
 		}
+		bad := false
 		if fps < clientLowFPS {
 			r.Slow++
+			bad = true
 		}
 		if c.N100 > 0 {
 			r.Stutter++
 			if !serverStutter(c) {
 				r.Alone++
+				bad = true
 			}
+		}
+		if bad {
+			r.Bad++
 		}
 		if c.MemMB > 0 {
 			r.MemMB = c.MemMB
@@ -165,6 +238,28 @@ func summarizeClients(s *session) clientSummary {
 			v[j] = c.FPS()
 		}
 		r.FPSMedian = median(v)
+	}
+	seen := map[string]bool{}
+	for _, r := range cs.Rows {
+		seen[r.Plat] = true
+	}
+	var plats []string
+	for p := range seen {
+		plats = append(plats, p)
+	}
+	sort.Slice(plats, func(i, j int) bool {
+		_, _, a := platInfo(plats[i])
+		_, _, b := platInfo(plats[j])
+		if a != b {
+			return a < b
+		}
+		return plats[i] < plats[j]
+	})
+	for _, p := range plats {
+		c := platStats(cs.Rows, func(r clientRow) bool { return r.Plat == p })
+		c.Plat = p
+		c.Name, c.Group, _ = platInfo(p)
+		cs.Plats = append(cs.Plats, c)
 	}
 	return cs
 }
@@ -224,22 +319,45 @@ func (a *Analysis) printClients(p func(string, ...any)) {
 	p("  reporting    %d %s, %d %s; a stutter minute has a frame of %d ms or more",
 		len(cs.Rows), plural(len(cs.Rows), "player", "players"), cs.Minutes, plural(cs.Minutes, "minute", "minutes"),
 		clientStutterMs)
-	for _, r := range cs.Rows {
-		mem := ""
-		if r.MemMB > 0 {
-			mem = fmt.Sprintf("  memory %d MB", r.MemMB)
-		}
-		p("    %-9s %-6s %3d min  FPS median %5.1f, slowest minute %5.1f, slowest second %d  worst frame %.0f ms%s",
-			r.Alias, r.Plat, len(r.Minutes), r.FPSMedian, r.FPSMin, r.Low, r.WorstMs, mem)
-		if r.Stutter > 0 {
-			p("              stutter in %d %s, %d of them while the server ran smoothly", r.Stutter,
-				plural(r.Stutter, "minute", "minutes"), r.Alone)
+	pc, con := cs.group("PC"), cs.group("console")
+	if pc.Minutes > 0 && con.Minutes > 0 {
+		p("  PC/console   PC: %s; consoles: %s", groupText(pc), groupText(con))
+	}
+	for _, pl := range cs.Plats {
+		p("  %-12s %d %s, %d min, FPS median %.1f, stutter %d min (%d with the server smooth), below %d FPS %d min",
+			pl.Name, pl.Players, plural(pl.Players, "player", "players"), pl.Minutes, pl.FPSMedian, pl.Stutter, pl.Alone,
+			clientLowFPS, pl.Slow)
+		for _, r := range cs.Rows {
+			if r.Plat != pl.Plat {
+				continue
+			}
+			mem := ""
+			if r.MemMB > 0 {
+				mem = fmt.Sprintf("  memory %d MB", r.MemMB)
+			}
+			p("    %-9s %3d min  FPS median %5.1f, slowest minute %5.1f, slowest second %d  worst frame %.0f ms%s",
+				r.Alias, len(r.Minutes), r.FPSMedian, r.FPSMin, r.Low, r.WorstMs, mem)
+			if r.Stutter > 0 {
+				p("              stutter in %d %s, %d of them while the server ran smoothly", r.Stutter,
+					plural(r.Stutter, "minute", "minutes"), r.Alone)
+			}
 		}
 	}
 	for _, f := range a.clientFindings() {
 		p("  ! %s", f.Text)
 	}
 }
+
+// groupText is e.g. "FPS median 58.0, 3% of 120 minutes bad".
+func groupText(c clientPlat) string {
+	return fmt.Sprintf("FPS median %.1f, %.0f%% of %d minutes bad", c.FPSMedian, c.sharePct(), c.Minutes)
+}
+
+// Thresholds for comparing PC with consoles: enough minutes on both sides, and a clear gap.
+const (
+	platMinMinutes = 5  // minutes each side needs
+	platBadPct     = 20 // bad share from which a side counts as struggling
+)
 
 // clientFindings judges the client minutes.
 func (a *Analysis) clientFindings() []Finding {
@@ -277,6 +395,28 @@ func (a *Analysis) clientFindings() []Finding {
 			Text: "clients below " + fmt.Sprint(clientLowFPS) + " FPS most of the time (" + strings.Join(slow, ", ") +
 				"); compare with the other clients before blaming the server"})
 	}
+	pc, con := cs.group("PC"), cs.group("console")
+	if pc.Minutes >= platMinMinutes && con.Minutes >= platMinMinutes {
+		ps, cv := pc.sharePct(), con.sharePct()
+		evidence := fmt.Sprintf("%.0f%% of %d console minutes against %.0f%% of %d PC minutes stuttered while the "+
+			"server ran smoothly or ran below %d FPS (FPS median consoles %.1f, PC %.1f)", cv, con.Minutes, ps, pc.Minutes,
+			clientLowFPS, con.FPSMedian, pc.FPSMedian)
+		switch {
+		case cv >= platBadPct && cv >= 2*ps:
+			out = append(out, Finding{ID: "consoles_struggle", Severity: "warning",
+				Text: "console players struggle, PC players much less: " + evidence + "; the cause is likely the " +
+					"consoles' hardware (view distance, many AI or vehicles nearby, mods with heavy client-side effects), " +
+					"not the server"})
+		case ps >= platBadPct && ps >= 2*cv:
+			out = append(out, Finding{ID: "pc_struggle", Severity: "warning",
+				Text: "PC players struggle, console players much less: " + evidence + "; look at the PC players' " +
+					"settings and at mods that only run on PC"})
+		case cv >= platBadPct && ps >= platBadPct:
+			out = append(out, Finding{ID: "all_clients_struggle", Severity: "warning",
+				Text: "PC and console players struggle alike: " + evidence + "; something in the session (mission, " +
+					"mods, AI or entity count) is heavy for every client"})
+		}
+	}
 	if cs.Drops > 0 {
 		out = append(out, Finding{ID: "client_reports_refused", Severity: "warning",
 			Text: fmt.Sprintf("the server refused %d client %s (sent too early or values out of range): a client "+
@@ -287,12 +427,30 @@ func (a *Analysis) clientFindings() []Finding {
 
 // jsonClients is the client probe in findings.json; players only by pseudonym.
 type jsonClients struct {
-	Joins     map[string]int     `json:"joins_by_platform,omitempty"`
-	Accepted  bool               `json:"accepted"` // huginn.json clients
-	Minutes   int                `json:"minutes"`
-	Refused   int                `json:"refused,omitempty"`
-	StutterMs int                `json:"stutter_frame_ms"`
-	Players   []jsonClientPlayer `json:"players"`
+	Joins     map[string]int `json:"joins_by_platform,omitempty"`
+	Accepted  bool           `json:"accepted"` // huginn.json clients
+	Minutes   int            `json:"minutes"`
+	Refused   int            `json:"refused,omitempty"`
+	StutterMs int            `json:"stutter_frame_ms"`
+	// By platform and by group (pc, console); bad minutes stuttered while the server ran smoothly or ran below 30 FPS.
+	Platforms map[string]jsonClientPlat `json:"by_platform,omitempty"`
+	Groups    map[string]jsonClientPlat `json:"by_group,omitempty"`
+	Players   []jsonClientPlayer        `json:"players"`
+}
+
+type jsonClientPlat struct {
+	Players      int     `json:"players"`
+	Minutes      int     `json:"minutes"`
+	FPSMedian    float64 `json:"fps_median"`
+	Stutter      int     `json:"stutter_minutes"`
+	ServerSmooth int     `json:"stutter_while_server_smooth"`
+	Slow         int     `json:"minutes_below_30_fps"`
+	BadPercent   float64 `json:"bad_minutes_percent"`
+}
+
+func jsonPlat(c clientPlat) jsonClientPlat {
+	return jsonClientPlat{Players: c.Players, Minutes: c.Minutes, FPSMedian: r1(c.FPSMedian), Stutter: c.Stutter,
+		ServerSmooth: c.Alone, Slow: c.Slow, BadPercent: r1(c.sharePct())}
 }
 
 type jsonClientPlayer struct {
@@ -315,6 +473,18 @@ func (a *Analysis) jsonClients() *jsonClients {
 	}
 	j := &jsonClients{Joins: cs.Joins, Accepted: cs.Accepted, Minutes: cs.Minutes, Refused: cs.Drops,
 		StutterMs: clientStutterMs, Players: []jsonClientPlayer{}}
+	if len(cs.Plats) > 0 {
+		j.Platforms = map[string]jsonClientPlat{}
+		for _, pl := range cs.Plats {
+			j.Platforms[pl.Plat] = jsonPlat(pl)
+		}
+		j.Groups = map[string]jsonClientPlat{}
+		for _, g := range []string{"PC", "console"} {
+			if c := cs.group(g); c.Minutes > 0 {
+				j.Groups[strings.ToLower(g)] = jsonPlat(c)
+			}
+		}
+	}
 	for _, r := range cs.Rows {
 		j.Players = append(j.Players, jsonClientPlayer{Alias: r.Alias, Platform: r.Plat, Minutes: len(r.Minutes),
 			FPSMedian: r1(r.FPSMedian), FPSSlowest: r1(r.FPSMin), LowestSecond: r.Low, WorstMs: r1(r.WorstMs),

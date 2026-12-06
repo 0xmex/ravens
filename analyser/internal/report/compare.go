@@ -413,6 +413,14 @@ var trendRows = []struct {
 		}
 		return median(v), len(v) > 0
 	}},
+	{"PC client FPS", func(r compRow) (float64, bool) {
+		c := summarizeClients(r.s).group("PC")
+		return c.FPSMedian, c.Minutes > 0
+	}},
+	{"console FPS", func(r compRow) (float64, bool) {
+		c := summarizeClients(r.s).group("console")
+		return c.FPSMedian, c.Minutes > 0
+	}},
 }
 
 // maxTrend is the number of sessions the TREND section shows: the last ones.

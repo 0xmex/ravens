@@ -25,10 +25,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   long frames, slowest second, memory); the server checks it and logs a `client` line. Every join gets a `player`
   line with the platform. Admins can refuse client reports with `"clients": false` in `huginn.json`.
 - Muninn's **CLIENTS** section: joins by platform and the reporting players under pseudonyms (player A, B, ...),
-  their FPS and stutter minutes, split by whether the server ran smoothly at the time; findings `client_lag`,
-  `server_lag_seen_by_clients`, `client_low_fps` and `client_reports_refused`, a `clients` block in `findings.json`,
+  grouped by platform (PC with Steam or without, Xbox, PlayStation) with PC and consoles side by side, their FPS
+  and stutter minutes, split by whether the server ran smoothly at the time; findings `client_lag`,
+  `server_lag_seen_by_clients`, `client_low_fps`, `consoles_struggle`, `pc_struggle`, `all_clients_struggle` and
+  `client_reports_refused`, a `clients` block in `findings.json` (with `by_platform` and `by_group`),
   a **Client FPS** chart with client stutter as event kind (`muninn events -kind client`), and client rows in the
-  `compare` trend.
+  `compare` trend (all clients, PC, consoles).
 
 ## [0.10.1] - 2026-12-06 (page layout)
 

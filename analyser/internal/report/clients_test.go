@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -52,9 +53,10 @@ func TestClientsSection(t *testing.T) {
 		"CLIENTS (Huginn, opt-in)",
 		"joins        3 joins: 2 STEAM, 1 XBOX",
 		"reporting    2 players, 6 minutes",
-		"player A  STEAM    4 min  FPS median  55.8, slowest minute  53.3, slowest second 28  worst frame 250 ms  memory 6100 MB",
+		"PC (Steam)   2 players, 6 min, FPS median 54.2, stutter 3 min (2 with the server smooth), below 30 FPS 2 min",
+		"    player A    4 min  FPS median  55.8, slowest minute  53.3, slowest second 28  worst frame 250 ms  memory 6100 MB",
 		"stutter in 3 minutes, 2 of them while the server ran smoothly",
-		"player B  STEAM    2 min  FPS median  25.5",
+		"    player B    2 min  FPS median  25.5",
 		"the server refused 1 client report (",
 		"clients stuttered while the server ran smoothly (player A 2 of 4 minutes)",
 		"clients below 30 FPS most of the time (player B 26 FPS)",
@@ -121,5 +123,51 @@ func TestClientsOff(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, out.String())
 		}
+	}
+}
+
+// consoleLog: two PC players smooth, two Xbox players slow and stuttering while the server runs smoothly.
+func consoleLog() string {
+	var b strings.Builder
+	b.WriteString("Log /p/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n")
+	b.WriteString("2026-12-06 20:00:00.000 SCRIPT       : HGN 1 start version=1.9.0\n")
+	for m := 1; m <= 6; m++ {
+		ts := fmt.Sprintf("2026-12-06 20:%02d", m)
+		b.WriteString(ts + ":00.000 SCRIPT       : HGN 1 min s=60 frames=3600 worst=20 n50=0 n100=0 hitches=0 self=0\n")
+		b.WriteString(ts + ":10.000 SCRIPT       : HGN 1 client id=1 plat=STEAM s=60 frames=5400 worst=30 n50=0 n100=0 low=80\n")
+		b.WriteString(ts + ":20.000 SCRIPT       : HGN 1 client id=2 plat=STEAM s=60 frames=4200 worst=40 n50=0 n100=0 low=60\n")
+		b.WriteString(ts + ":30.000 SCRIPT       : HGN 1 client id=3 plat=XBOX s=60 frames=1500 worst=180 n50=6 n100=2 low=12\n")
+		b.WriteString(ts + ":40.000 SCRIPT       : HGN 1 client id=4 plat=XBOX s=60 frames=1700 worst=90 n50=3 n100=0 low=18\n")
+	}
+	return b.String()
+}
+
+func TestClientsByPlatform(t *testing.T) {
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(consoleLog())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := a.Text(&out); err != nil {
+		t.Fatal(err)
+	}
+	txt := out.String()
+	for _, want := range []string{
+		"PC/console   PC: FPS median 80.0, 0% of 12 minutes bad; consoles: FPS median 26.7, 100% of 12 minutes bad",
+		"PC (Steam)   2 players, 12 min",
+		"Xbox         2 players, 12 min, FPS median 26.7, stutter 6 min (6 with the server smooth), below 30 FPS 12 min",
+		"console players struggle, PC players much less: 100% of 12 console minutes against 0% of 12 PC minutes",
+	} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("missing %q in:\n%s", want, txt)
+		}
+	}
+	if strings.Index(txt, "PC (Steam)") > strings.Index(txt, "Xbox  ") {
+		t.Errorf("PC should come before the consoles:\n%s", txt)
+	}
+	f := a.Findings()
+	if f.Clients.Groups["console"].BadPercent != 100 || f.Clients.Groups["pc"].BadPercent != 0 ||
+		f.Clients.Platforms["XBOX"].Players != 2 {
+		t.Errorf("groups %+v platforms %+v", f.Clients.Groups, f.Clients.Platforms)
 	}
 }
