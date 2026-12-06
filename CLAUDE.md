@@ -144,7 +144,7 @@
   alerts, Kova x ATAK over-budget reports, BVD without network limit (sections SERVER PERFORMANCE (CryneX) and
   OTHER MODS' REPORTS, `other_mods` in findings.json), and in `muninn compare` (FPS ESTIMATES table, changes without -logStats).
   Checked on Ben's live log in `testdata/server/console.log` (11.5 h, 139 CryneX values, 52 ATAK reports).
-- Charts (after 0.9.0): timeline (`internal/report/timeline.go`), renderer `internal/chart/chart.js`+`chart.css`
+- Charts (0.10.0, released): timeline (`internal/report/timeline.go`), renderer `internal/chart/chart.js`+`chart.css`
   shared by the page (Charts tab, copied by build-web.sh) and `muninn -chart` (`chart.html`, embedded); TIMELINE
   sparklines in report.txt, `muninn events`. Look at the charts with headless Brave (`brave --headless=new
   --screenshot=...`, or the DevTools protocol for the page with a file input) before calling it done.

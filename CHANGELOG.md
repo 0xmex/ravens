@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-06 (charts)
+
 ### Added
 - Charts: the web page has a **Charts** view next to the report, `muninn -chart` writes the same as one offline
   `chart.html`. FPS, frame time, players, AI, entities, Huginn's events and log messages per minute, one chart
@@ -17,6 +19,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - `report.txt` ends with a TIMELINE section: one sparkline per measure over the session.
 - `muninn events` lists the session's events with their times, filtered by kind, mod, count per minute and time of
   day.
+
+### Changed
+- Huginn only changes its version number.
 
 ## [0.9.0] - 2026-12-06 (other mods' measurements)
 

@@ -9,6 +9,21 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.10.0] - 2026-12-06 (Diagramme)
+
+### Neu
+- Diagramme: Die Webseite hat neben dem Bericht eine Ansicht **Charts**, `muninn -chart` schreibt dasselbe als eine
+  Offline-Datei `chart.html`. FPS, Frame-Zeit, Spieler, KI, Entities, Huginns Ereignisse und Log-Meldungen pro
+  Minute, ein Diagramm unter dem anderen auf einer gemeinsamen Zeitachse, mit den Werten aller Diagramme beim
+  Überfahren mit der Maus, Zoom durch Ziehen, einer Ereignisspur und einer Ereignistabelle, gefiltert nach Art, Mod
+  und Anzahl pro Minute (Spawn-Spam, Meldungsfluten).
+- `report.txt` endet mit einem Abschnitt TIMELINE: eine Verlaufszeile pro Messwert über die Sitzung.
+- `muninn events` listet die Ereignisse der Sitzung mit Uhrzeit, gefiltert nach Art, Mod, Anzahl pro Minute und
+  Tageszeit.
+
+### Geändert
+- Huginn ändert nur seine Versionsnummer.
+
 ## [0.9.0] - 2026-12-06 (Messwerte anderer Mods)
 
 ### Neu

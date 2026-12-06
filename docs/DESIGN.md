@@ -255,7 +255,7 @@ Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's
   (median, p95, p99, worst; share of intervals with a frame of 100 ms or more), FPS only next to it and relative to
   the `-maxFPS` cap. Worst intervals are ranked by max frame time. The average frame time per 1000 dynamic entities
   (first live log: about +0.3 ms) relates load to frame time. The real stats interval comes from the timestamps.
-- **Timeline and charts** (after 0.9.0, `internal/report/timeline.go`, `internal/chart`): every series with a time
+- **Timeline and charts** (0.10.0, `internal/report/timeline.go`, `internal/chart`): every series with a time
   (stats lines, Huginn's minute lines and census, CryneX health lines, log messages and Huginn's events per minute)
   and every event (hitches, CryneX alerts, over-budget reports, message and event minutes per mod) go into one
   timeline (`Timeline`, JSON schema `version` 1, times are the server's clock stored as UTC milliseconds; series
