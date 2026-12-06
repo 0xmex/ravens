@@ -411,7 +411,7 @@ func messagesLog() string {
 		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/DemoMod_AAAA000000000001/addon.gproj' guid: 'AAAA000000000001'\n" +
 		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/Gone_BBBB000000000002/addon.gproj' guid: 'BBBB000000000002'\n" +
 		"2026-12-06 20:00:01.000 DEFAULT   (E): Unknown class 'SCR_Thing' at offset 12(0xc)\n" +
-		"2026-12-06 20:00:02.000 PROFILING    : Entities load took: 200.0 ms\n" +
+		"2026-12-06 20:00:02.000 PROFILING    : Game::LoadEntities took: 4200.0 ms\n" +
 		"2026-12-06 20:00:03.000 NETWORK      : ### Creating player: PlayerId=1, Name=Jane Doe\n" +
 		"2026-12-06 20:00:03.100 NETWORK      : ### Updating player: PlayerId=1, Name=Jane Doe, rplIdentity=0x0, IdentityId=0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0\n"
 	for i := 0; i < 700; i++ {
@@ -424,7 +424,7 @@ func messagesLog() string {
 
 func TestMessages(t *testing.T) {
 	mods := fakeMods{{GUID: "AAAA000000000001", ID: "DemoMod", Name: "Demo Mod", Version: "1.2.3",
-		Deps: []modpkg.Dep{{GUID: "58D0FB3206B6F859"}}, Scripts: []string{"scripts/Game/Demo/DemoPanel.c"}}}
+		Deps: []modpkg.Dep{{GUID: "58D0FB3206B6F859"}}, Files: []string{"scripts/Game/Demo/DemoPanel.c"}, Scripts: []string{"scripts/Game/Demo/DemoPanel.c"}}}
 	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(messagesLog()), Mods: mods})
 	if err != nil {
 		t.Fatal(err)

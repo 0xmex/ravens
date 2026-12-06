@@ -89,7 +89,7 @@ func TestLoadPartial(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(p.Problem, "no ServerData.json") || !strings.Contains(p.Problem, "data.pak") || len(p.Deps) != 2 {
+	if !strings.Contains(p.Problem, "data.pak") || len(p.Deps) != 2 || p.Version != "" {
 		t.Errorf("%+v", p)
 	}
 	if _, err := Load(strings.NewReader("GameProject {\n}"), nil, nil); err == nil {
@@ -107,5 +107,12 @@ func TestFolderGUID(t *testing.T) {
 		if got := FolderGUID(in); got != want {
 			t.Errorf("%s: %q", in, got)
 		}
+	}
+}
+
+func TestLoadUnpacked(t *testing.T) {
+	p, err := LoadUnpacked(strings.NewReader(gproj), nil, []string{"Scripts/Game/Demo/A.c", "addon.gproj", "Scripts/Game/Demo/readme.txt"})
+	if err != nil || p.Problem != "" || len(p.Scripts) != 1 {
+		t.Errorf("%+v %v", p, err)
 	}
 }

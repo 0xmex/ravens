@@ -26,6 +26,7 @@ type Package struct {
 	Version string // Workshop version (ServerData.json), empty without it
 	Deps    []Dep
 	Scripts []string // script files (".c" below scripts/), as stored in the package
+	Files   []string // all files, as stored in the package
 	Problem string   // why something could not be read, empty if all was read
 }
 
@@ -109,6 +110,25 @@ type serverData struct {
 // Load reads one package. serverData and pakFile may be nil (then name, version or scripts stay empty and Problem
 // says why); a broken ServerData.json or data.pak is noted in Problem, not returned as an error.
 func Load(gproj io.Reader, serverDataFile io.Reader, pakFile io.ReaderAt) (Package, error) {
+	return load(gproj, serverDataFile, func() ([]string, string) {
+		if pakFile == nil {
+			return nil, "no data.pak"
+		}
+		files, err := pak.Files(pakFile)
+		if err != nil {
+			return nil, "data.pak: " + err.Error()
+		}
+		return files, ""
+	})
+}
+
+// LoadUnpacked reads a package that is a project folder (no data.pak), with the file paths found in the folder,
+// relative to it with "/" separators.
+func LoadUnpacked(gproj io.Reader, serverDataFile io.Reader, files []string) (Package, error) {
+	return load(gproj, serverDataFile, func() ([]string, string) { return files, "" })
+}
+
+func load(gproj io.Reader, serverDataFile io.Reader, list func() ([]string, string)) (Package, error) {
 	id, guid, title, gdeps, err := Gproj(gproj)
 	if err != nil {
 		return Package{}, err
@@ -132,8 +152,6 @@ func Load(gproj io.Reader, serverDataFile io.Reader, pakFile io.ReaderAt) (Packa
 				named[g] = true
 			}
 		}
-	} else {
-		problems = append(problems, "no ServerData.json")
 	}
 	for _, g := range gdeps {
 		if !named[g] {
@@ -141,31 +159,29 @@ func Load(gproj io.Reader, serverDataFile io.Reader, pakFile io.ReaderAt) (Packa
 			named[g] = true
 		}
 	}
-	if pakFile != nil {
-		files, err := pak.Files(pakFile)
-		if err != nil {
-			problems = append(problems, "data.pak: "+err.Error())
-		} else {
-			p.Scripts = pak.Scripts(files)
-		}
-	} else {
-		problems = append(problems, "no data.pak")
+	var problem string
+	p.Files, problem = list()
+	p.Scripts = pak.Scripts(p.Files)
+	if problem != "" {
+		problems = append(problems, problem)
 	}
 	p.Problem = strings.Join(problems, "; ")
 	return p, nil
 }
 
-// Index maps script paths to the mods that ship them.
+// Index maps file paths to the mods that ship them.
 type Index struct {
 	owners map[string][]string // lower-case path without leading slash -> addon IDs
+	ids    map[string]bool     // addon IDs of the packages
 	pkgs   []Package
 }
 
-// NewIndex builds the index of the packages' script files.
+// NewIndex builds the index of the packages' files.
 func NewIndex(pkgs []Package) *Index {
-	ix := &Index{owners: map[string][]string{}, pkgs: pkgs}
+	ix := &Index{owners: map[string][]string{}, ids: map[string]bool{}, pkgs: pkgs}
 	for _, p := range pkgs {
-		for _, s := range p.Scripts {
+		ix.ids[p.ID] = true
+		for _, s := range p.Files {
 			k := normPath(s)
 			ix.owners[k] = append(ix.owners[k], p.ID)
 		}
@@ -182,7 +198,10 @@ func (ix *Index) Packages() []Package { return ix.pkgs }
 // Empty tells whether the index has no script files (no packages read).
 func (ix *Index) Empty() bool { return ix == nil || len(ix.owners) == 0 }
 
-// Owners returns the addon IDs of the mods that ship the script file (usually one; several when a mod replaces
+// HasAddon tells whether a package with this addon ID was read.
+func (ix *Index) HasAddon(id string) bool { return ix != nil && ix.ids[id] }
+
+// Owners returns the addon IDs of the mods that ship the file (usually one; several when a mod replaces
 // another mod's file), nil when no mod ships it (vanilla or unknown).
 func (ix *Index) Owners(path string) []string {
 	if ix == nil {

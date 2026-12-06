@@ -14,7 +14,9 @@ const sample = `2026-12-06 20:00:00.000 SCRIPT    (W): @"Scripts/Game/UI/Backend
 2026-12-06 20:00:00.100 SCRIPT    (W): @"Scripts/Game/Demo/DemoThing.c,12": Variable 'x' is not used
 2026-12-06 20:00:01.000 DEFAULT   (E): Unknown class 'SCR_AvailableActionContext' at offset 1234(0x4d2)
 2026-12-06 20:00:01.001 DEFAULT   (E): Unknown class 'SCR_AvailableActionContext' at offset 99(0x63)
-2026-12-06 20:00:02.000 PROFILING    : Entities load took: 221.999000 ms
+2026-12-06 20:00:01.500 PROFILING    : Entities load took: 150.0 ms
+2026-12-06 20:00:01.600  WORLD        : WORLD        : CreateEntities
+2026-12-06 20:00:02.000 PROFILING    : Game::LoadEntities took: 4221.999000 ms
 2026-12-06 20:00:03.000 NETWORK      : ### Creating player: PlayerId=1, Name=Some Player
 2026-12-06 20:00:03.100 NETWORK      : ### Updating player: PlayerId=1, Name=Some Player, rplIdentity=0x00000000, IdentityId=0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0
 2026-12-06 20:00:04.000 SCRIPT       : INFO: Faction: player Some Player (playerID = 1 | UUID = ) has joined faction #AR-Faction_US (US)
@@ -41,6 +43,8 @@ Scripts/Game/Demo/DemoPanel.c:8 Function GetValue
 2026-12-06 20:02:00.000 DEFAULT      : FPS: 59.0, frame time (avg: 16.9 ms, min: 2.0 ms, max: 20.0 ms, mean: 16.9 ms, median: 16.8 ms), Mem: 1000 kB, Player: 1, AI: 0, AIChar: 0, Veh: 0 (0), Proj (S: 0, M: 0, G: 0 | 0), Streaming(Dynam: 900, Static: 7000, Disabled: 20 | New: 0, Del: 0, Bump: 0)
 2026-12-06 20:02:00.000 SCRIPT       : HGN 1 min s=60 frames=3590 worst=20 n50=0 n100=0 hitches=0 self=0
 2026-12-06 20:10:00.000 SCRIPT    (W): @"Scripts/Game/Demo/DemoThing.c,40": Variable 'y' is not used
+2026-12-06 20:10:01.000 RESOURCES (E): Wrong GUID/name for resource @"{4B03F4C35C65EEE8}Art/Loading.edds" in property "m_sIcon"
+2026-12-06 20:10:02.000 RESOURCES (E): Failed to load '$OtherMod:Missions/Thing.conf'
 `
 
 func collect(t *testing.T, text string, ix *modpkg.Index) Summary {
@@ -70,11 +74,14 @@ func find(s Summary, sub string) *Group {
 }
 
 func TestGroups(t *testing.T) {
-	ix := modpkg.NewIndex([]modpkg.Package{{ID: "DemoMod", Scripts: []string{"scripts/Game/Demo/DemoThing.c", "scripts/Game/Demo/DemoPanel.c"}}})
+	ix := modpkg.NewIndex([]modpkg.Package{
+		{ID: "DemoMod", Files: []string{"scripts/Game/Demo/DemoThing.c", "scripts/Game/Demo/DemoPanel.c", "Art/Loading.edds"}},
+		{ID: "OtherMod", Files: []string{"Missions/Other.conf"}},
+	})
 	s := collect(t, sample, ix)
 
-	if s.Boundary != 5 {
-		t.Errorf("boundary %d, want line 5", s.Boundary)
+	if s.Boundary != 7 {
+		t.Errorf("boundary %d, want line 7", s.Boundary)
 	}
 	u := find(s, "Unknown class 'SCR_AvailableActionContext' at offset N(N)")
 	if u == nil || u.Startup != 2 || u.Running != 0 || u.Mod != "unknown" {
@@ -96,11 +103,11 @@ func TestGroups(t *testing.T) {
 		t.Errorf("vanilla group %+v", v)
 	}
 	for _, g := range s.Groups {
-		if g.Key == "UpdateEntities" || g.Key == "Frame" || strings.HasPrefix(g.Key, "FPS:") || strings.HasPrefix(g.Key, "HGN ") {
+		if g.Key == "UpdateEntities" || g.Key == "Frame" || strings.Contains(g.Key, "CreateEntities") || strings.HasPrefix(g.Key, "FPS:") || strings.HasPrefix(g.Key, "HGN ") {
 			t.Errorf("context, stats or Huginn line counted: %q", g.Key)
 		}
 	}
-	if s.Running.Exceptions != 2 || s.Startup.Errors != 2 || s.Startup.Warnings != 2 || s.Running.Warnings != 1 {
+	if s.Running.Exceptions != 2 || s.Startup.Errors != 2 || s.Startup.Warnings != 2 || s.Running.Warnings != 1 || s.Running.Errors != 2 {
 		t.Errorf("counts startup %+v running %+v", s.Startup, s.Running)
 	}
 	if pm := s.PerMod["DemoMod"]; pm.Exceptions != 2 || pm.Warnings != 1 {
@@ -109,7 +116,13 @@ func TestGroups(t *testing.T) {
 	if len(s.Players) != 1 || s.Players[0] != "Some Player" || len(s.IdentityIDs) != 1 {
 		t.Errorf("players %q ids %q", s.Players, s.IdentityIDs)
 	}
-	if s.RunningFor != 9*time.Minute+58*time.Second {
+	if r := find(s, "Art/Loading.edds"); r == nil || r.Mod != "DemoMod" || r.Via != "resource" {
+		t.Errorf("resource group %+v", r)
+	}
+	if r := find(s, "$OtherMod:"); r == nil || r.Mod != "OtherMod" || r.Via != "addon" {
+		t.Errorf("addon prefix group %+v", r)
+	}
+	if s.RunningFor != 10*time.Minute {
 		t.Errorf("running for %v", s.RunningFor)
 	}
 	if s.Groups[0] != x {

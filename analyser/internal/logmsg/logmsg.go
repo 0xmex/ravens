@@ -36,9 +36,12 @@ type Group struct {
 	Class     string
 	Function  string
 	Paths     []string // script paths named in the message or its stack, first frame first
+	Resources []string // resource paths named in the message ({GUID}path, '$Addon:path')
+	Addons    []string // addon IDs named as file system prefix ($Addon:)
 
 	Mod string // addon ID, "vanilla" or "unknown"; set by Summarize
-	Via string // "path" (the message names the file), "stack" (a deeper stack frame), "" otherwise
+	Via string // "path" (names the script), "stack" (a deeper stack frame), "addon" ($Addon: prefix), "resource"
+	// (a file of the mod), "" otherwise
 }
 
 // Total is the number of messages of the group.
@@ -70,15 +73,17 @@ func NewCollector() *Collector {
 }
 
 var (
-	// Start of the running phase: the world's entities are loaded (PROFILING : Entities load took: N ms), else the
-	// first -logStats line, else Huginn's start line.
-	numRe      = regexp.MustCompile(`0x[0-9A-Fa-f]+|\d+(\.\d+)?`)
-	guidRe     = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}`)
-	uuidRe     = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
-	atPathRe   = regexp.MustCompile(`@"((?i:scripts)/[^",]+\.c)`)
-	stackRe    = regexp.MustCompile(`^((?i:scripts)/\S+\.c):\d+`)
-	playerRe   = regexp.MustCompile(`### (?:Creating|Updating) player: .*?Name=([^,]*)(?:,|$)`)
-	identityRe = regexp.MustCompile(`IdentityId=([0-9a-fA-F-]{36})`)
+	// doubled channel of some context lines: "WORLD        : WORLD        : CreateEntities"
+	innerChannelRe = regexp.MustCompile(`^[A-Z][A-Z0-9_]* *: `)
+	numRe          = regexp.MustCompile(`0x[0-9A-Fa-f]+|\d+(\.\d+)?`)
+	guidRe         = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}`)
+	uuidRe         = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
+	atPathRe       = regexp.MustCompile(`@"((?i:scripts)/[^",]+\.c)`)
+	stackRe        = regexp.MustCompile(`^((?i:scripts)/\S+\.c):\d+`)
+	resourceRe     = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}([^"'\s]+)`)
+	addonFSRe      = regexp.MustCompile(`\$([A-Za-z0-9_]+):([^"'\s]+)`)
+	playerRe       = regexp.MustCompile(`### (?:Creating|Updating) player: .*?Name=([^,]*)(?:,|$)`)
+	identityRe     = regexp.MustCompile(`IdentityId=([0-9a-fA-F-]{36})`)
 )
 
 // Add takes the next entry.
@@ -120,6 +125,15 @@ func (c *Collector) Add(e logfile.Entry) {
 	}
 	for _, m := range atPathRe.FindAllStringSubmatch(e.Text, -1) {
 		g.addPath(m[1])
+	}
+	for _, m := range resourceRe.FindAllStringSubmatch(e.Text, -1) {
+		g.Resources = addUnique(g.Resources, m[1])
+	}
+	for _, m := range addonFSRe.FindAllStringSubmatch(e.Text, -1) {
+		if m[1] != "ArmaReforger" && m[1] != "core" && m[1] != "profile" && m[1] != "logs" {
+			g.Addons = addUnique(g.Addons, m[1])
+		}
+		g.Resources = addUnique(g.Resources, m[2])
 	}
 	c.count(g, e.HasTime, e.Time)
 }
@@ -217,6 +231,18 @@ func (c *Collector) count(g *Group, hasTime bool, t time.Time) {
 	}
 }
 
+func addUnique(list []string, s string) []string {
+	for _, x := range list {
+		if strings.EqualFold(x, s) {
+			return list
+		}
+	}
+	if len(list) < maxPaths {
+		list = append(list, s)
+	}
+	return list
+}
+
 func (g *Group) addPath(p string) {
 	for _, q := range g.Paths {
 		if strings.EqualFold(p, q) {
@@ -228,10 +254,14 @@ func (g *Group) addPath(p string) {
 	}
 }
 
+// isRunStart tells whether the entry starts the running phase: the world is loaded, else the first -logStats line,
+// else Huginn's start line.
 func isRunStart(e logfile.Entry) bool {
 	switch e.Channel {
 	case "PROFILING":
-		return strings.HasPrefix(e.Text, "Entities load took")
+		// The world is loaded: "Game::LoadEntities took: N ms" (test logs, 6 December 2026: it follows a smaller
+		// "Entities load took" of the first world part and comes right before the RPL server starts).
+		return strings.HasPrefix(e.Text, "Game::LoadEntities took")
 	case "DEFAULT":
 		return strings.HasPrefix(e.Text, "FPS: ")
 	case "SCRIPT":
@@ -252,7 +282,7 @@ func skip(e logfile.Entry) bool {
 			return true
 		}
 		// the first context line of a block is not indented (WORLD : UpdateEntities), the next ones are
-		if !strings.ContainsAny(strings.TrimSpace(e.Text), " ") {
+		if !strings.ContainsAny(innerChannelRe.ReplaceAllString(strings.TrimSpace(e.Text), ""), " ") {
 			return true
 		}
 	}
@@ -346,10 +376,11 @@ func (c *Collector) Summarize(ix *modpkg.Index) Summary {
 	return s
 }
 
-// attribute names the mod a group comes from: the first script path a mod ships; "vanilla" when paths are named but
-// none is a mod's (needs the index); "unknown" otherwise.
+// attribute names the mod a group comes from, in this order: the first script path a mod ships; an addon named as
+// file system prefix ($Addon:); a resource file a mod ships. Script paths that no mod ships make it "vanilla"
+// (the code that logged it is the game's); everything else is "unknown". Needs the package index.
 func attribute(g *Group, ix *modpkg.Index) (mod, via string) {
-	if len(g.Paths) == 0 || ix.Empty() {
+	if ix.Empty() {
 		return "unknown", ""
 	}
 	for i, p := range g.Paths {
@@ -361,7 +392,20 @@ func attribute(g *Group, ix *modpkg.Index) (mod, via string) {
 			return o[len(o)-1], via
 		}
 	}
-	return "vanilla", ""
+	for _, a := range g.Addons {
+		if ix.HasAddon(a) {
+			return a, "addon"
+		}
+	}
+	for _, r := range g.Resources {
+		if o := ix.Owners(r); len(o) > 0 {
+			return o[len(o)-1], "resource"
+		}
+	}
+	if len(g.Paths) > 0 {
+		return "vanilla", ""
+	}
+	return "unknown", ""
 }
 
 // PerMinute is the rate of the group while running, 0 when the running time is unknown or under a minute.

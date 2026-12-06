@@ -61,3 +61,13 @@ func TestParseLimits(t *testing.T) {
 		}
 	}
 }
+
+func TestParseAddons(t *testing.T) {
+	o, err := parseOptions([]string{"-addons", "a", "-addons", "b", "-messages", "4", "logs_x"})
+	if err != nil || len(o.addons) != 2 || o.addons[1] != "b" || o.limits.Messages != 4 {
+		t.Errorf("%+v %v", o, err)
+	}
+	if _, err := parseOptions([]string{"logs_x", "-addons"}); err == nil {
+		t.Error("-addons without folder accepted")
+	}
+}

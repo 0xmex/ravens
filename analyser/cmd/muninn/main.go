@@ -2,14 +2,19 @@
 //
 // Usage:
 //
-//	muninn [-o <folder>] [-n] [-intervals N] [-hitches N] <session log folder | console.log>
+//	muninn [-addons <folder>]... [-o <folder>] [-n] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
 //	muninn compare <session> <session> [<session> ...]
 //	muninn version
 //
 // A single session is printed and written to report.txt (the same text) and findings.json (compact, for AI tools)
 // in the current folder, or in the folder given with -o; -n writes no files. Existing files are overwritten.
-// -intervals and -hitches set how many worst intervals and hitches findings.json lists (default 10, 0 to 100); the
-// printed report and report.txt do not change.
+// -intervals, -hitches and -messages set how many worst intervals, hitches and message kinds findings.json lists
+// (default 10, 0 to 100); the printed report and report.txt do not change.
+//
+// -addons names a folder with the mod packages: the server's addons folder or the game's Workshop download folder
+// (one subfolder <Name>_<GUID> per mod). Muninn then lists each mod's version and dependencies and maps log messages
+// to mods by the script files in the packages. Only the modset's packages are read, and of data.pak only its file
+// list. Can be given more than once.
 //
 // compare takes two or more sessions (log folders or console.log files) in the given order, the first one is the
 // baseline. A folder without a console.log (such as <profile>/logs) stands for all session folders in it, sorted by
@@ -28,7 +33,8 @@ import (
 	"github.com/0xmex/ravens/analyser/internal/report"
 )
 
-const usage = `usage: muninn [-o <folder>] [-n] [-intervals N] [-hitches N] <session log folder | console.log>
+const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-intervals N] [-hitches N] [-messages N]
+              <session log folder | console.log>
        muninn compare <session> <session> [<session> ...]
        muninn version`
 
@@ -110,9 +116,10 @@ type options struct {
 	outDir  string // where report.txt and findings.json go
 	noFiles bool
 	limits  report.Options
+	addons  []string // folders with mod packages (-addons)
 }
 
-// parseOptions reads [-o <folder>] [-n] [-intervals N] [-hitches N] <session>.
+// parseOptions reads the options of a single-session run and the session.
 func parseOptions(args []string) (options, error) {
 	o := options{outDir: ".", limits: report.DefaultOptions}
 	for i := 0; i < len(args); i++ {
@@ -125,7 +132,13 @@ func parseOptions(args []string) (options, error) {
 			o.outDir = args[i]
 		case a == "-n":
 			o.noFiles = true
-		case a == "-intervals" || a == "-hitches":
+		case a == "-addons":
+			if i+1 >= len(args) {
+				return o, fmt.Errorf("-addons needs a folder")
+			}
+			i++
+			o.addons = append(o.addons, args[i])
+		case a == "-intervals" || a == "-hitches" || a == "-messages":
 			if i+1 >= len(args) {
 				return o, fmt.Errorf("%s needs a number", a)
 			}
@@ -134,10 +147,13 @@ func parseOptions(args []string) (options, error) {
 			if err != nil {
 				return o, fmt.Errorf("%s needs a number, not %q", a, args[i])
 			}
-			if a == "-intervals" {
+			switch a {
+			case "-intervals":
 				o.limits.Intervals = n
-			} else {
+			case "-hitches":
 				o.limits.Hitches = n
+			default:
+				o.limits.Messages = n
 			}
 		case strings.HasPrefix(a, "-") && a != "-":
 			return o, fmt.Errorf("unknown option %s", a)
@@ -160,7 +176,11 @@ func run(path string, o options) error {
 		return err
 	}
 	defer f.Close()
-	a, err := report.AnalyseWith(report.Input{Name: path, R: f}, o.limits)
+	in := report.Input{Name: path, R: f}
+	if len(o.addons) > 0 {
+		in.Mods = dirMods{o.addons}
+	}
+	a, err := report.AnalyseWith(in, o.limits)
 	if err != nil {
 		return err
 	}
