@@ -181,12 +181,14 @@ func modset(o Options) (cfg map[string]any, mods []string, names map[string]stri
 			return nil, nil, nil, fmt.Errorf("%s: %w", o.Config, err)
 		}
 		list, _ := get(cfg, "game", "mods").([]any)
+		seen := map[string]bool{}
 		for _, m := range list {
 			e, _ := m.(map[string]any)
 			id, _ := e["modId"].(string)
-			if id = strings.ToUpper(strings.TrimSpace(id)); id == "" {
-				continue
+			if id = strings.ToUpper(strings.TrimSpace(id)); id == "" || seen[id] {
+				continue // listed twice: measured once (the server loads it once)
 			}
+			seen[id] = true
 			mods = append(mods, id)
 			names[id], _ = e["name"].(string)
 		}

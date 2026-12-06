@@ -33,7 +33,7 @@ func TestRunConfig(t *testing.T) {
 		"game": {"name": "My Server", "passwordAdmin": "admin123", "admins": ["7656"], "visible": true,
 		"scenarioId": "{67760B769C2D1E5F}Missions/Thing.conf",
 		"gameProperties": {"missionHeader": {"m_sSPPlayerFaction": "US"}},
-		"mods": [{"modId": "aaaa", "name": "A", "version": "1.0"}, {"modId": "BBBB", "name": "B"}]}}`), 0o644)
+		"mods": [{"modId": "aaaa", "name": "A", "version": "1.0"}, {"modId": "BBBB", "name": "B"}, {"modId": "aaaa", "name": "A again"}]}}`), 0o644)
 	cfg, mods, names, err := modset(Options{Config: path})
 	if err != nil || strings.Join(mods, ",") != "AAAA,BBBB" || names["BBBB"] != "B" {
 		t.Fatalf("%v %v %v", mods, names, err)
