@@ -27,6 +27,18 @@ const (
 )
 
 // loadPackages asks the source for the modset's packages.
+// loadOrder returns the packages in the modset's load order, so that a file several mods ship goes to the one
+// loaded last (it overrides the others).
+func loadOrder(pkgs []modpkg.Package, s *session) []modpkg.Package {
+	pos := map[string]int{}
+	for _, a := range s.addons {
+		pos[a.GUID] = a.Order
+	}
+	out := append([]modpkg.Package(nil), pkgs...)
+	sort.SliceStable(out, func(i, j int) bool { return pos[out[i].GUID] < pos[out[j].GUID] })
+	return out
+}
+
 func loadPackages(src ModSource, s *session) (pkgs []modpkg.Package, missing []string) {
 	if src == nil {
 		return nil, nil

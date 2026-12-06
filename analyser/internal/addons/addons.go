@@ -20,6 +20,7 @@ type Addon struct {
 	Name   string // folder name without the _<GUID> suffix
 	GUID   string
 	Packed bool // loaded from a packed Workshop download
+	Order  int  // position in the Set, in the order added (the log's load order); set by Add
 }
 
 var gprojRe = regexp.MustCompile(`^gproj: '(.*)' guid: '([0-9A-Fa-f]+)'( \(packed\))?`)
@@ -49,6 +50,7 @@ type Set map[string]Addon
 // Add inserts an addon; the first entry for a GUID wins.
 func (s Set) Add(a Addon) {
 	if _, ok := s[a.GUID]; !ok {
+		a.Order = len(s)
 		s[a.GUID] = a
 	}
 }

@@ -185,7 +185,7 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 	a.pkgs, a.missing = loadPackages(in.Mods, s)
 	var ix *modpkg.Index
 	if a.pkgs != nil {
-		ix = modpkg.NewIndex(a.pkgs)
+		ix = modpkg.NewIndex(loadOrder(a.pkgs, s))
 	}
 	a.msgs = s.msgs.Summarize(ix)
 	return a, nil
