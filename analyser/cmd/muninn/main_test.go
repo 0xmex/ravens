@@ -30,3 +30,18 @@ func TestExpand(t *testing.T) {
 		t.Error("empty folder accepted")
 	}
 }
+
+func TestParseOptions(t *testing.T) {
+	o, err := parseOptions([]string{"-o", "out", "-n", "logs_x"})
+	if err != nil || o.outDir != "out" || !o.noFiles || o.session != "logs_x" {
+		t.Errorf("%+v %v", o, err)
+	}
+	if o, err := parseOptions([]string{"logs_x"}); err != nil || o.outDir != "." || o.noFiles {
+		t.Errorf("defaults %+v %v", o, err)
+	}
+	for _, bad := range [][]string{{"-o"}, {"-x", "a"}, {"a", "b"}, {"-n"}} {
+		if _, err := parseOptions(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}

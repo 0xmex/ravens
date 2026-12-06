@@ -2,9 +2,12 @@
 //
 // Usage:
 //
-//	muninn <session log folder | console.log>
+//	muninn [-o <folder>] [-n] <session log folder | console.log>
 //	muninn compare <session> <session> [<session> ...]
 //	muninn version
+//
+// A single session is printed and written to report.txt (the same text) and findings.json (compact, for AI tools)
+// in the current folder, or in the folder given with -o; -n writes no files. Existing files are overwritten.
 //
 // compare takes two or more sessions (log folders or console.log files) in the given order, the first one is the
 // baseline. A folder without a console.log (such as <profile>/logs) stands for all session folders in it, sorted by
@@ -13,14 +16,16 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/0xmex/ravens/analyser/internal/report"
 )
 
-const usage = `usage: muninn <session log folder | console.log>
+const usage = `usage: muninn [-o <folder>] [-n] <session log folder | console.log>
        muninn compare <session> <session> [<session> ...]
        muninn version`
 
@@ -40,8 +45,15 @@ func main() {
 		if err == nil {
 			err = compare(paths)
 		}
-	case len(args) == 1:
-		err = run(consoleLog(args[0]))
+	case len(args) >= 1 && args[0] != "compare":
+		var o options
+		o, err = parseOptions(args)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "muninn:", err)
+			fmt.Fprintln(os.Stderr, usage)
+			os.Exit(2)
+		}
+		err = run(consoleLog(o.session), o)
 	default:
 		fmt.Fprintln(os.Stderr, usage)
 		os.Exit(2)
@@ -89,14 +101,83 @@ func expand(args []string) ([]string, error) {
 	return out, nil
 }
 
-// run prints the report of one console.log.
-func run(path string) error {
+// options of a single-session run.
+type options struct {
+	session string
+	outDir  string // where report.txt and findings.json go
+	noFiles bool
+}
+
+// parseOptions reads [-o <folder>] [-n] <session>.
+func parseOptions(args []string) (options, error) {
+	o := options{outDir: "."}
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "-o":
+			if i+1 >= len(args) {
+				return o, fmt.Errorf("-o needs a folder")
+			}
+			i++
+			o.outDir = args[i]
+		case a == "-n":
+			o.noFiles = true
+		case strings.HasPrefix(a, "-") && a != "-":
+			return o, fmt.Errorf("unknown option %s", a)
+		case o.session != "":
+			return o, fmt.Errorf("one session only (use muninn compare for several)")
+		default:
+			o.session = a
+		}
+	}
+	if o.session == "" {
+		return o, fmt.Errorf("no session given")
+	}
+	return o, nil
+}
+
+// run prints the report of one console.log and writes report.txt and findings.json.
+func run(path string, o options) error {
 	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}
 	defer f.Close()
-	return report.Run(report.Input{Name: path, R: f}, os.Stdout)
+	a, err := report.Analyse(report.Input{Name: path, R: f})
+	if err != nil {
+		return err
+	}
+	if err := a.Text(os.Stdout); err != nil {
+		return err
+	}
+	if o.noFiles {
+		return nil
+	}
+	if err := os.MkdirAll(o.outDir, 0o755); err != nil {
+		return err
+	}
+	txt := filepath.Join(o.outDir, "report.txt")
+	js := filepath.Join(o.outDir, "findings.json")
+	if err := writeFile(txt, a.Text); err != nil {
+		return err
+	}
+	if err := writeFile(js, a.JSON); err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "muninn: wrote %s and %s\n", txt, js)
+	return nil
+}
+
+// writeFile creates path and fills it with fn.
+func writeFile(path string, fn func(io.Writer) error) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	if err := fn(f); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // compare opens all logs (they are read one after the other) and prints the comparison.
