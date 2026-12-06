@@ -6,6 +6,7 @@
 package startup
 
 import (
+	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
@@ -46,6 +47,11 @@ type Summary struct {
 	Phases       []Phase   // in log order, duplicates of nested repeats removed
 	Modules      []Module
 	Gaps         []Gap // the longest silent stretches before Ready, longest first, at most maxGaps
+	// InitOverflow counts the "Too many instructions per function" errors: the script init budget ran out (one
+	// generated init function holds the static initializers of the whole module, vanilla and mods). Each is one
+	// initializer that did not fit, in compile order: the files they name are not the mods that filled the budget.
+	InitOverflow     int
+	InitOverflowLine int // the first of them
 }
 
 // Seconds is the start-up time, 0 if unknown.
@@ -60,6 +66,17 @@ const (
 	maxGaps = 5
 	minGap  = 2 * time.Second
 )
+
+// initOverflowMsg ends a script error when the module's static initializers exceed the init function's limit
+// (BI Feedback Tracker T200535; test server 6 December 2026).
+const initOverflowMsg = "Too many instructions per function"
+
+func plural(n int, one, many string) string {
+	if n == 1 {
+		return one
+	}
+	return many
+}
 
 var (
 	tookRe   = regexp.MustCompile(`^(.+?) took: ([0-9.]+) ms$`)
@@ -101,8 +118,20 @@ func (c *Collector) Add(e logfile.Entry) {
 		c.ready(e)
 		return
 	case e.Level == 'E' || e.Level == 'F':
+		if strings.HasSuffix(text, initOverflowMsg) {
+			if c.s.InitOverflow == 0 {
+				c.s.InitOverflowLine = e.LineNo
+			}
+			c.s.InitOverflow++
+		}
 		if strings.HasPrefix(text, "Can't compile") && c.compile == "" {
-			c.compile = c.lastErr + " (" + strings.SplitN(text, "\n", 2)[0] + ")"
+			reason := c.lastErr
+			if c.s.InitOverflow > 0 {
+				// the last error names whatever came last in compile order, not the cause
+				reason = fmt.Sprintf("script init budget exceeded, %d static %s did not fit", c.s.InitOverflow,
+					plural(c.s.InitOverflow, "initializer", "initializers"))
+			}
+			c.compile = reason + " (" + strings.SplitN(text, "\n", 2)[0] + ")"
 		}
 		if strings.HasPrefix(text, "Unable to initialize the game") {
 			c.s.Failed = text

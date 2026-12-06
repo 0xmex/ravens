@@ -109,3 +109,17 @@ func TestStartupCompileError(t *testing.T) {
 		t.Errorf("failed %q", s.Failed)
 	}
 }
+
+func TestStartupInitBudget(t *testing.T) {
+	s := collect(t, `2026-12-06 20:00:00.000  SCRIPT    (E): @"Scripts/Game/Mod/Big.c,10": Too many instructions per function
+2026-12-06 20:00:00.000  SCRIPT    (E): @"Scripts/Game/Mod/Big.c,10": Incompatible parameter 'A1'
+2026-12-06 20:00:00.000  SCRIPT    (E): @"Scripts/Game/UI/Menu/SCR_FeedbackDialogUI.c,44": Too many instructions per function
+2026-12-06 20:00:00.000  SCRIPT    (E): @"Scripts/Game/UI/Menu/SCR_FeedbackDialogUI.c,44": Incompatible parameter 'X'
+2026-12-06 20:00:00.100  SCRIPT    (E): Can't compile "Game" script module!
+2026-12-06 20:00:01.000 ENGINE    (E): Unable to initialize the game
+`)
+	want := `script init budget exceeded, 2 static initializers did not fit (Can't compile "Game" script module!); Unable to initialize the game`
+	if s.Failed != want || s.InitOverflow != 2 || s.InitOverflowLine != 1 {
+		t.Errorf("failed %q, overflow %d at line %d", s.Failed, s.InitOverflow, s.InitOverflowLine)
+	}
+}

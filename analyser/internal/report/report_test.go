@@ -763,3 +763,30 @@ func TestThin(t *testing.T) {
 		t.Error("spike lost")
 	}
 }
+
+func TestInitBudgetExceeded(t *testing.T) {
+	log := "Log /p/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n" +
+		"2026-12-06 20:00:00.000  SCRIPT    (E): @\"Scripts/Game/Mod/Big.c,10\": Too many instructions per function\n" +
+		"2026-12-06 20:00:00.000  SCRIPT    (E): @\"Scripts/Game/UI/Menu/SCR_FeedbackDialogUI.c,44\": Too many instructions per function\n" +
+		"2026-12-06 20:00:00.100  SCRIPT    (E): Can't compile \"Game\" script module!\n" +
+		"2026-12-06 20:00:01.000 ENGINE    (E): Unable to initialize the game\n"
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(log)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := a.Text(&out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "script init budget exceeded, 2 static initializers did not fit") ||
+		strings.Contains(out.String(), "SCR_FeedbackDialogUI.c,44\": Too many instructions per function (Can't") {
+		t.Errorf("report:\n%s", out.String())
+	}
+	found := false
+	for _, f := range a.Findings().Findings {
+		found = found || f.ID == "init_budget_exceeded"
+	}
+	if !found {
+		t.Error("finding init_budget_exceeded missing")
+	}
+}

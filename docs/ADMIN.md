@@ -279,6 +279,23 @@ server. That is what the session logs, Huginn and `muninn compare` are for.
 If the full modset does not start (a mod does not compile with the current versions of the others, for example),
 initcost says so with the script error and stops. That alone is worth knowing before a restart of the live server.
 
+### Script init budget ("Too many instructions per function")
+
+All scripts of a modset, vanilla and every mod, share one budget for their static initializers (values set when the
+scripts load, such as static arrays and objects). When a modset needs more, the server does not start: the log
+fills with `Too many instructions per function` errors, then `Can't compile "Game" script module!`. The files those
+errors name are only the ones that came last in compile order, often vanilla files; they are not the mod that
+filled the budget. Muninn reports this in STARTUP and as the finding `init_budget_exceeded`, with the number of
+initializers that did not fit.
+
+Bohemia publishes no figure for the budget, and no script can read it. What helps: leave out a script-heavy mod
+(compare with `muninn initcost`), or add a mod that frees part of vanilla's share, such as
+[InitGlobals Budget Fix](https://reforger.armaplatform.com/workshop/B8ED52DBF80F518C) (a third-party mod that
+overrides vanilla scripts; check it after every game update). Background: BI Feedback Tracker
+[T200535](https://feedback.bistudio.com/T200535); mods that moved their statics out of the shared budget:
+[ArmaCommanderReforger PR #185](https://github.com/propst-design/ArmaCommanderReforger/pull/185),
+[Life-Framework issue #2756](https://github.com/Life-Framework/Life-Framework/issues/2756).
+
 ### findings.json: asking an AI
 
 `findings.json` is a compact summary of one session for AI assistants: a few KB even for a day-long session, so it

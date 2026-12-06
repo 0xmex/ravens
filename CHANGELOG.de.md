@@ -10,6 +10,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Script-Init-Budget: Passen die statischen Initialisierer eines Modsets nicht in die eine Init-Funktion, die sich
+  alle Skripte teilen, startet der Server nicht und meldet `Too many instructions per function`. Muninn nennt das
+  jetzt im Abschnitt STARTUP und als Befund `init_budget_exceeded` (mit der Zahl der Initialisierer, die nicht mehr
+  hineinpassten), statt auf die zuletzt genannte Datei zu zeigen, die nicht die Ursache ist. Die Admin-Anleitung
+  erklärt das Budget, mit Quellen.
 - Log-Meldungen um Huginns Hänger: Zu jedem Hänger listet der Bericht, was von 2 s davor bis zu Huginns Zeile
   geloggt wurde (Fehler und Exceptions zuerst, mit ihrer Zeit relativ zum Hänger), `findings.json` enthält sie als
   `log_around` (normalisiert und bereinigt), und die Ereignistabelle der Diagramme nennt die erste davon.

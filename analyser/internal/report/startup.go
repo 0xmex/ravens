@@ -29,6 +29,12 @@ func (a *Analysis) printStartup(p func(string, ...any)) {
 	if st.Failed != "" {
 		p("  ! the server did not start: %s", st.Failed)
 	}
+	if st.InitOverflow > 0 {
+		p("  ! script init budget: the static initializers of all scripts (vanilla and mods share one budget) did not fit;")
+		p("    %d %s over, from line %d; the files these errors name only came last in compile order, they are not", st.InitOverflow,
+			plural(st.InitOverflow, "initializer", "initializers"), st.InitOverflowLine)
+		p("    the cause: remove a script-heavy mod or add one that frees vanilla's share (see docs/ADMIN.md)")
+	}
 	for i, m := range st.Modules {
 		label := "scripts     "
 		if i > 0 {
@@ -104,6 +110,7 @@ func fmtSeconds(s float64) string {
 type jsonStartup struct {
 	ReadySeconds float64       `json:"ready_seconds,omitempty"`
 	Failed       string        `json:"failed,omitempty"`
+	InitOverflow int           `json:"init_budget_overflow,omitempty"`
 	Modules      []jsonModule  `json:"script_modules,omitempty"`
 	ModScripts   int           `json:"mod_script_files,omitempty"`
 	Phases       []jsonPhase   `json:"longest_phases,omitempty"`
@@ -136,7 +143,7 @@ func (a *Analysis) jsonStartup(red *redactor) *jsonStartup {
 	if st.ReadyLine == 0 && st.Failed == "" && len(st.Phases) == 0 && len(st.Modules) == 0 {
 		return nil
 	}
-	j := &jsonStartup{ReadySeconds: r1(st.Seconds()), Failed: red.text(st.Failed)}
+	j := &jsonStartup{ReadySeconds: r1(st.Seconds()), Failed: red.text(st.Failed), InitOverflow: st.InitOverflow}
 	for _, m := range st.Modules {
 		j.Modules = append(j.Modules, jsonModule{m.Name, m.Files, m.Classes, m.StaticKB, r1(m.CompileMs)})
 	}
@@ -168,6 +175,13 @@ func (a *Analysis) startupFindings(red *redactor) []Finding {
 	if st.Failed != "" {
 		out = append(out, Finding{ID: "startup_failed", Severity: "problem",
 			Text: "the server did not start: " + red.text(st.Failed)})
+	}
+	if st.InitOverflow > 0 {
+		out = append(out, Finding{ID: "init_budget_exceeded", Severity: "problem",
+			Text: fmt.Sprintf("the script init budget is exceeded: %d static %s of the modset did not fit into the one init "+
+				"function all scripts share; the files the errors name only came last in compile order and are not the cause",
+				st.InitOverflow, plural(st.InitOverflow, "initializer", "initializers")),
+			Evidence: []string{fmt.Sprintf("line %d: Too many instructions per function", st.InitOverflowLine)}})
 	}
 	if sec := st.Seconds(); sec >= slowStartupS {
 		f := Finding{ID: "slow_startup", Severity: "info",
