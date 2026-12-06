@@ -35,7 +35,6 @@ class HGN_EntityCensus
 	protected static const int HGN_SPLIT_MS = 5;
 	protected static const int HGN_RESOLVE_PER_FRAME = 20;
 	protected static const int HGN_FIRST_PASS_MS = 60000;
-	protected static const int HGN_INTERVAL_MS = 300000;
 	protected static const int HGN_TOP = 10;
 
 	//! Owner codes in the prefab cache besides a mod index (0 and up).
@@ -43,6 +42,7 @@ class HGN_EntityCensus
 	protected static const int HGN_OWNER_UNKNOWN = -2;
 
 	protected int m_iFormat;
+	protected int m_iIntervalMs; // huginn.json "censusMinutes"; 0: passes only after hitches
 
 	// Addons: ID -> vanilla, filled once at start
 	protected ref map<string, bool> m_mAddonVanilla = new map<string, bool>();
@@ -84,9 +84,10 @@ class HGN_EntityCensus
 #endif
 
 	//------------------------------------------------------------------------------------------------
-	void HGN_EntityCensus(int format)
+	void HGN_EntityCensus(int format, int intervalMinutes)
 	{
 		m_iFormat = format;
+		m_iIntervalMs = intervalMinutes * 60000;
 		array<string> guids = {};
 		GameProject.GetLoadedAddons(guids);
 		foreach (string guid : guids)
@@ -112,7 +113,7 @@ class HGN_EntityCensus
 
 		if (!m_bRunning)
 		{
-			if (now < m_iNextPassTick)
+			if (m_iIntervalMs == 0 || now < m_iNextPassTick)
 				return 0;
 			Start("timer", now);
 			if (!m_bRunning)
@@ -139,7 +140,7 @@ class HGN_EntityCensus
 	//------------------------------------------------------------------------------------------------
 	protected void Start(string why, int now)
 	{
-		m_iNextPassTick = now + HGN_INTERVAL_MS;
+		m_iNextPassTick = now + m_iIntervalMs;
 
 		BaseWorld world = GetGame().GetWorld();
 		if (!world)

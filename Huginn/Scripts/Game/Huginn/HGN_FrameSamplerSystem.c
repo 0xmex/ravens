@@ -115,7 +115,8 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected int m_iSessionFrames;
 	protected float m_fSessionWorstMs;
 
-	protected ref HGN_EntityCensus m_Census;
+	protected ref HGN_Config m_Config;
+	protected ref HGN_EntityCensus m_Census; // null when switched off in huginn.json
 	protected ref HGN_EventCounter m_Events;
 
 #ifdef HGN_TEST
@@ -143,14 +144,16 @@ class HGN_FrameSamplerSystem : GameSystem
 #ifdef HGN_TEST
 		m_TestStall = new HGN_TestStall();
 		Print("HGN test stalls are on (-scrDefine HGN_TEST), never use this on a live server", LogLevel.WARNING);
-		HGN_ApiProbe probe = new HGN_ApiProbe();
-		probe.Run();
 #endif
 
 		Print(string.Format("HGN %1 start version=%2", HGN_FORMAT, HGN_VERSION), LogLevel.NORMAL);
+		m_Config = new HGN_Config();
+		m_Config.Load();
+		PrintFormat("HGN %1 config %2", HGN_FORMAT, m_Config.Fields(), level: LogLevel.NORMAL);
 		PrintModset();
-		m_Census = new HGN_EntityCensus(HGN_FORMAT);
-		m_Events = new HGN_EventCounter(HGN_RING_SECONDS);
+		if (m_Config.m_bCensus)
+			m_Census = new HGN_EntityCensus(HGN_FORMAT, m_Config.m_iCensusMinutes);
+		m_Events = new HGN_EventCounter(HGN_RING_SECONDS, m_Config.m_bEvents, m_Config.m_bEventMods);
 		m_Events.TrySubscribe();
 	}
 
@@ -225,7 +228,8 @@ class HGN_FrameSamplerSystem : GameSystem
 		}
 
 		m_Events.EndFrame(DetectHitch(now, ms), now - m_iFirstTick >= HGN_WARMUP_MS);
-		m_iSelfMs += m_Census.Tick(now);
+		if (m_Census)
+			m_iSelfMs += m_Census.Tick(now);
 
 		if (m_fSecondMs >= 1000)
 			CloseSecond();
@@ -256,7 +260,7 @@ class HGN_FrameSamplerSystem : GameSystem
 			return 0;
 		}
 
-		if (now - m_iFirstTick < HGN_WARMUP_MS)
+		if (now - m_iFirstTick < HGN_WARMUP_MS || !m_Config.m_bHitches)
 			return 0;
 
 		if (m_bEventOpen)
@@ -278,7 +282,8 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_fEventWorstMs = ms;
 		m_fEventBaseMs = m_fBaseMs;
 		m_iMinuteEvents++;
-		m_Census.Request("hitch");
+		if (m_Census)
+			m_Census.Request("hitch");
 
 		m_iEventPlayers = -1;
 		PlayerManager players = GetGame().GetPlayerManager();

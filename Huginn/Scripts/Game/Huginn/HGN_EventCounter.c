@@ -47,6 +47,8 @@ class HGN_EventCounter
 
 	// per-second ring, HGN_KINDS values per second, same length as the sampler's ring
 	protected int m_iRingSeconds;
+	protected bool m_bEnabled; // huginn.json "events"
+	protected bool m_bMods;    // huginn.json "eventMods"
 	protected ref array<int> m_aRing = {};
 	protected int m_iRingHead;
 	protected int m_iRingCount;
@@ -69,9 +71,11 @@ class HGN_EventCounter
 	protected SCR_EditableEntityCore m_EditableCore;
 
 	//------------------------------------------------------------------------------------------------
-	void HGN_EventCounter(int ringSeconds)
+	void HGN_EventCounter(int ringSeconds, bool enabled, bool mods)
 	{
 		m_iRingSeconds = ringSeconds;
+		m_bEnabled = enabled;
+		m_bMods = enabled && mods;
 		m_aFrame.Resize(HGN_KINDS);
 		m_aSecond.Resize(HGN_KINDS);
 		m_aMinute.Resize(HGN_KINDS);
@@ -93,6 +97,8 @@ class HGN_EventCounter
 	//! Subscribes to the game mode and the editable entity core once they exist; called once per second.
 	void TrySubscribe()
 	{
+		if (!m_bEnabled)
+			return;
 		if (!m_GameMode)
 		{
 			m_GameMode = SCR_BaseGameMode.Cast(GetGame().GetGameMode());
@@ -173,7 +179,7 @@ class HGN_EventCounter
 	//------------------------------------------------------------------------------------------------
 	protected void Remember(IEntity entity)
 	{
-		if (!entity)
+		if (!entity || !m_bMods)
 			return;
 		if (m_iFrameEntities >= HGN_FRAME_ENTITIES)
 		{
@@ -190,6 +196,8 @@ class HGN_EventCounter
 	//! of editable entities (Arland: 667 in the first minute), which would drown the session's numbers.
 	void EndFrame(int hitch, bool counted)
 	{
+		if (!m_bEnabled)
+			return;
 		if (!counted)
 		{
 			for (int k = 0; k < HGN_KINDS; k++)
@@ -295,7 +303,11 @@ class HGN_EventCounter
 	//! " evh=... ev10=... evmods=..." for the hitch line of the event that just closed.
 	string EventFields()
 	{
-		string fields = " evh=" + Counts(m_aEvent) + " ev10=" + Counts(m_aBefore) + " evmods=" + EventMods();
+		if (!m_bEnabled)
+			return "";
+		string fields = " evh=" + Counts(m_aEvent) + " ev10=" + Counts(m_aBefore);
+		if (m_bMods)
+			fields += " evmods=" + EventMods();
 		m_iEventPrefabs = 0;
 		return fields;
 	}
@@ -304,6 +316,8 @@ class HGN_EventCounter
 	//! " ev=..." for the minute line; starts the next minute.
 	string MinuteField()
 	{
+		if (!m_bEnabled)
+			return "";
 		string field = " ev=" + Counts(m_aMinute);
 		for (int k = 0; k < HGN_KINDS; k++)
 		{
