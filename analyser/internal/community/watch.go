@@ -37,10 +37,11 @@ type Plan struct {
 	Errors  []string `json:"errors,omitempty"`
 }
 
-// Group limits: a GitHub runner has about 14 GB free (more after removing preinstalled tools), and a group should
+// Group limits: a GitHub runner has about 14 GB free, about 40 GB after the workflow removes preinstalled tools
+// (the server takes some of it; TODO: check with df in the first run), and a group should
 // finish well within a job's 6 hours (a mod with needs takes two starts of about 2 minutes).
 const (
-	GroupBytes = 12 << 30
+	GroupBytes = 24 << 30
 	GroupMods  = 40
 )
 
