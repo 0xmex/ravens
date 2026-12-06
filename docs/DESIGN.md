@@ -361,15 +361,23 @@ unused vanilla subsystems; a 112-mod list was "over the limit by about 74 units"
 [Life-Framework issue #2756](https://github.com/Life-Framework/Life-Framework/issues/2756) (mods moving their
 statics out of the shared init).
 
-Measured on the test server (engine version 193598, Linux, vanilla Arland plus Huginn, a generated probe class in
-Huginn, removed after each run; about 8 s per start, exact and repeatable, so a binary search needs about 10-11
-starts):
-- Limit 1: `class P<i> { ref array<ref P<i>> m; }` (a new class with its own `array<ref>` member): 1861 run, 1862
-  crash in `#InitGlobals` (`NULL pointer to instance`, segmentation fault).
-- Limit 2: `static ref array<int> A<i> = {<i>};`: 773 compile, 774 do not (774 after Huginn dropped two default
-  parameter values, which count too). `static const string` and `static int` with constant values cost nothing
-  (5000 of each compile).
+Measured on the test server (engine version 193598, Linux, scenario Arland). The probe is the addon `RavensProbe`
+(GUID 6B0D0E38E04B6D22, created in Workbench): Muninn writes `Scripts/Game/RVN_Probe.c` and loads it after the
+mods. The server only compiles scripts in folders its `resourceDatabase.rdb` knows, so the Workbench database (with
+`Scripts/Game`) ships with it. A start can stop at the line `SCRIPT : Module: Game; loaded ...`: the engine prints
+it after `#InitGlobals`, a crash or compile failure comes before it. About 2-5 s per start, so a binary search takes
+30-70 s.
+- Limit 1, probe `class RVN_P<i> { ref array<ref RVN_P<i>> m; }` (a new class with its own `array<ref>` member,
+  three classes each in the module line): vanilla 4557 run, 4558 crash in `#InitGlobals`, twice. That matches
+  ARGF-881 ("between 4,560 and 4,565 new types" on 1.9.0.37). The Kunar modset (7 mods) leaves 2867, so it takes
+  1690. The stack line of the crash only says where in `#InitGlobals` it happened, not where the limit lies (a first
+  search that trusted it reported 1861).
+- Limit 2, probe `static ref array<int> A<i> = {<i>};`: vanilla 774 compile, 775 do not; the Kunar modset leaves
+  778, more than vanilla, repeatably: mods that replace vanilla scripts can free part of it, so a mod's share can be
+  negative. Default values of parameters count too (Huginn freed one by dropping two). `static const string` and
+  `static int` with constant values cost nothing (5000 of each compile).
 - The number of `Too many instructions` lines says how much did not fit, but not in a fixed unit.
+- A start whose mods are missing still runs, with vanilla only: check the `Loaded addons:` list.
 
 Plan (Ben, 6 December 2026, for 1.9.0):
 1. Muninn recognizes both in a log (done): findings `script_limit_crash` and `init_budget_exceeded`, and the
