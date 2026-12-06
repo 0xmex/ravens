@@ -44,7 +44,10 @@ if (addons) {
   }
 }
 let out;
-if (sessions.length > 1) out = await muninn.compare(sessions);
+if (sessions.length > 1) {
+  const result = await muninn.compare(sessions);
+  out = findings ? result.findings : result.report;
+}
 else {
   const result = await muninn.analyse(sessions[0], limits, mods);
   out = findings ? result.findings : result.report;

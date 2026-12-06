@@ -135,7 +135,7 @@ it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
 
 ```
 muninn [-o <folder>] [-n] [-chart] [-addons <folder>]... [-intervals N] [-hitches N] [-messages N] <session folder or console.log>
-muninn compare <session> <session> [<session> ...]
+muninn compare [-o <folder>] [-n] <session> <session> [<session> ...]
 muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] [-addons <folder>] <session>
 muninn initcost -config <server config.json> [options]     (see below)
 muninn version
@@ -300,6 +300,24 @@ With ServerPerformanceByCryneX loaded, compare also lists its FPS estimates per 
 minimum, and "at load": the median while at least 75 % of the session's peak players were on, since the FPS falls
 with players), the dynamic entities, its alerts and the mods' over-budget reports; without `-logStats` the changes
 against the first session are taken from them.
+
+**Real change or noise?** Two evenings never run the same, so a p95 that is 3 ms higher may mean nothing. For each
+change against the first session Muninn gives a 95 % range: it resamples both sessions in blocks of about five
+minutes (busy and quiet stretches stay together) a thousand times and takes the middle 95 % of the changes. A range
+that leaves out 0 (`+3.1 to +7.4 ms (real)`) is a real change; one that includes 0 is `within the noise`; a session
+with fewer than 30 stats intervals (or 12 CryneX values) is too short to tell. The range does not account for
+different load: when players or AI differ by more than 25 % Muninn says so. The resampling starts from a fixed
+number, so the program and the page give the same ranges.
+
+**Trend:** from three sessions on (`muninn compare <profile>/logs` takes all sessions of a folder) a TREND section
+shows each measure as one character per session, `|` where the modset changed, and lists the real changes between
+neighbouring sessions with the modset change before them: the quickest way to see which update or added mod made
+the evenings slower.
+
+`compare` writes `report.txt` and `findings.json` like a single session (`-o`, `-n` as there). Its `findings.json`
+(`"kind": "compare"`) holds each session's figures, the changes against the first session and the real changes
+between neighbours with their 95 % ranges and verdicts, the modset changes, and the findings `regression`,
+`improvement`, `load_differs` and `too_short`. On the page **Save findings.json** works for the comparison too.
 
 ### Finding a heavy mod
 

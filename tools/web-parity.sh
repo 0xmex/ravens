@@ -57,10 +57,14 @@ same() {
 check() {
   local name="$1"; shift
   if [ "$1" = compare ]; then
-    "$WORK/muninn" "$@" > "$WORK/cli.txt"
     shift
+    rm -rf "$WORK/out"
+    "$WORK/muninn" compare -o "$WORK/out" "$@" > "$WORK/cli.txt" 2>/dev/null
+    cmp -s "$WORK/cli.txt" "$WORK/out/report.txt" || { echo "FAIL $name: report.txt differs from the printed comparison"; exit 1; }
     node "$REPO/tools/web-check.mjs" "$EXEC" "$WORK/muninn.wasm" "$@" > "$WORK/web.txt"
     same "$name" "$WORK/cli.txt" "$WORK/web.txt"
+    node "$REPO/tools/web-check.mjs" --findings "$EXEC" "$WORK/muninn.wasm" "$@" > "$WORK/web.json"
+    same "$name findings" "$WORK/out/findings.json" "$WORK/web.json"
     return
   fi
   local cliMods=() webMods=()

@@ -3,7 +3,7 @@
 // Usage:
 //
 //	muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
-//	muninn compare <session> <session> [<session> ...]
+//	muninn compare [-o <folder>] [-n] <session> <session> [<session> ...]
 //	muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
 //	muninn initcost -config <server config.json> | -mods <GUID>,... [options]
 //	muninn version
@@ -22,7 +22,8 @@
 //
 // compare takes two or more sessions (log folders or console.log files) in the given order, the first one is the
 // baseline. A folder without a console.log (such as <profile>/logs) stands for all session folders in it, sorted by
-// name, which for logs_<date>_<time> folders is the order in time.
+// name, which for logs_<date>_<time> folders is the order in time. It also writes report.txt and findings.json
+// (kind "compare"), like a single session; -o and -n as there.
 //
 // events lists the session's events with their times (hitches, alerts, over-budget reports, and per minute log
 // messages and Huginn's counts), filtered by kind, mod, count per minute and time of day; see events.go.
@@ -47,7 +48,7 @@ import (
 
 const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N]
               <session log folder | console.log>
-       muninn compare <session> <session> [<session> ...]
+       muninn compare [-o <folder>] [-n] <session> <session> [<session> ...]
        muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
        muninn initcost -config <server config.json> | -mods <GUID>,... [options]
        muninn version`
@@ -60,13 +61,17 @@ func main() {
 		fmt.Println("muninn (Ravens)", report.Version)
 		return
 	case len(args) >= 1 && args[0] == "compare":
+		var o compareOptions
+		o, err = parseCompare(args[1:])
 		var paths []string
-		paths, err = expand(args[1:])
+		if err == nil {
+			paths, err = expand(o.sessions)
+		}
 		if err == nil && len(paths) < 2 {
 			err = fmt.Errorf("compare needs at least two sessions, found %d", len(paths))
 		}
 		if err == nil {
-			err = compare(paths)
+			err = compare(paths, o)
 		}
 	case len(args) >= 1 && args[0] == "initcost":
 		err = runInitcost(args[1:], os.Stdout)
@@ -249,8 +254,37 @@ func writeFile(path string, fn func(io.Writer) error) error {
 	return f.Close()
 }
 
-// compare opens all logs (they are read one after the other) and prints the comparison.
-func compare(paths []string) error {
+// compareOptions are the options of muninn compare.
+type compareOptions struct {
+	sessions []string
+	outDir   string
+	noFiles  bool
+}
+
+func parseCompare(args []string) (compareOptions, error) {
+	o := compareOptions{outDir: "."}
+	for i := 0; i < len(args); i++ {
+		switch a := args[i]; {
+		case a == "-o":
+			if i+1 >= len(args) {
+				return o, fmt.Errorf("-o needs a folder")
+			}
+			i++
+			o.outDir = args[i]
+		case a == "-n":
+			o.noFiles = true
+		case strings.HasPrefix(a, "-") && a != "-":
+			return o, fmt.Errorf("unknown option %s", a)
+		default:
+			o.sessions = append(o.sessions, a)
+		}
+	}
+	return o, nil
+}
+
+// compare opens all logs (they are read one after the other), prints the comparison and writes report.txt and
+// findings.json.
+func compare(paths []string, o compareOptions) error {
 	var ins []report.Input
 	for _, p := range paths {
 		f, err := os.Open(p)
@@ -260,5 +294,27 @@ func compare(paths []string) error {
 		defer f.Close()
 		ins = append(ins, report.Input{Name: p, R: f})
 	}
-	return report.Compare(ins, os.Stdout)
+	c, err := report.AnalyseCompare(ins)
+	if err != nil {
+		return err
+	}
+	if err := c.Text(os.Stdout); err != nil {
+		return err
+	}
+	if o.noFiles {
+		return nil
+	}
+	if err := os.MkdirAll(o.outDir, 0o755); err != nil {
+		return err
+	}
+	txt := filepath.Join(o.outDir, "report.txt")
+	js := filepath.Join(o.outDir, "findings.json")
+	if err := writeFile(txt, c.Text); err != nil {
+		return err
+	}
+	if err := writeFile(js, c.JSON); err != nil {
+		return err
+	}
+	fmt.Fprintf(os.Stderr, "muninn: wrote %s and %s\n", txt, js)
+	return nil
 }

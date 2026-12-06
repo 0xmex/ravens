@@ -106,12 +106,13 @@ async function show(key) {
     if (result === undefined) {
       result =
         key === "compare"
-          ? { report: await muninn.compare(sessions), findings: null }
+          ? await muninn.compare(sessions)
           : await muninn.analyse(sessions[Number(key)], {}, mods);
       cache.set(key, result);
     }
     $("report").textContent = result.report;
     $("findings-tools").hidden = !result.findings;
+    $("limits").hidden = key === "compare"; // the lengths are for a single session's lists
     $("tabs").hidden = !result.timeline;
     showTab(result.timeline ? tab : "report", result);
     status("");
@@ -196,7 +197,7 @@ function init() {
       hitches: Number($("lim-hitches").value),
       messages: Number($("lim-messages").value),
     };
-    if (limits.intervals === 10 && limits.hitches === 10 && limits.messages === 10) {
+    if (key === "compare" || (limits.intervals === 10 && limits.hitches === 10 && limits.messages === 10)) {
       download("findings.json", result.findings, "application/json");
       return;
     }

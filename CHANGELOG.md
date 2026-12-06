@@ -13,6 +13,13 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - Log messages around Huginn's hitches: for each hitch the report lists what was logged from 2 s before it until
   Huginn's line (errors and exceptions first, with their time from the hitch), `findings.json` has them as
   `log_around` (normalized and redacted), and the charts' event table names the first of them.
+- `muninn compare` tells real changes from noise: each change against the first session gets a 95 % range from
+  resampling the sessions in blocks of about five minutes, with the verdict real, within the noise or too few values.
+- Trend: from three sessions on, `compare` shows each measure as a sparkline over the sessions, marks modset
+  changes and lists the real changes between neighbouring sessions with the modset change before them.
+- `findings.json` for `compare` (`"kind": "compare"`): figures per session, changes with ranges and verdicts,
+  modset changes and the findings `regression`, `improvement`, `load_differs` and `too_short`. The program writes it
+  with `report.txt` (`-o`, `-n`), the page saves it with **Save findings.json**.
 
 ## [0.10.1] - 2026-12-06 (page layout)
 

@@ -11,7 +11,7 @@
 //	                                     the optional numbers set the list lengths of findings.json (default 10);
 //	                                     the optional files are a mod folder (path relative, "/" separators) whose
 //	                                     packages map the log messages to mods (like muninn -addons)
-//	muninn.compare([{name, file}, ...])  Promise<string>, the comparison of two or more sessions
+//	muninn.compare([{name, file}, ...])  Promise<{report, findings}>, the comparison of two or more sessions
 //
 // file is a Blob (a File from a file picker or drag and drop); name is the path shown in the report.
 package main
@@ -80,17 +80,26 @@ func main() {
 		})
 	}))
 	api.Set("compare", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		return promise(func() (string, error) {
+		return promiseValue(func() (any, error) {
 			if len(args) != 1 || args[0].Length() < 2 {
-				return "", errors.New("compare takes two or more sessions")
+				return nil, errors.New("compare takes two or more sessions")
 			}
 			var ins []report.Input
 			for i := 0; i < args[0].Length(); i++ {
 				ins = append(ins, input(args[0].Index(i)))
 			}
-			var out strings.Builder
-			err := report.Compare(ins, &out)
-			return out.String(), err
+			c, err := report.AnalyseCompare(ins)
+			if err != nil {
+				return nil, err
+			}
+			var txt, fj strings.Builder
+			if err := c.Text(&txt); err != nil {
+				return nil, err
+			}
+			if err := c.JSON(&fj); err != nil {
+				return nil, err
+			}
+			return map[string]any{"report": txt.String(), "findings": fj.String()}, nil
 		})
 	}))
 	js.Global().Set("muninn", api)

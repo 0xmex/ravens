@@ -337,7 +337,9 @@ thresholds, evidence length and redaction stay fixed so findings mean the same i
 dependencies, required-by and script counts to the modset, `huginn.settings`, and a `messages` block (`-messages`,
 default 10). Message texts are redacted: player names collected from the engine's `### Creating/Updating player`
 lines become `<player>`, UUIDs `<id>`, home folders `~`, quoted text that does not look like code `'…'`.
-Still open: findings.json for `compare`.
+`compare` has its own findings.json (`"kind": "compare"`, after 0.10.1): sessions, changes against the first one and
+between neighbours, each with a 95 % range from a moving block bootstrap (blocks of about 5 minutes, 1000 rounds,
+fixed seed so program and page agree) and a verdict.
 
 ## Milestones (proposal)
 
