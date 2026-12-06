@@ -42,8 +42,10 @@
 9. Never commit logs or test data (player names, Identity IDs).
 10. Every time Ben is to join the test server or start the game to test something, post with the request the
     server's startup parameters and the client's Steam launch options, ready to paste (Ben, 6 December 2026). Client
-    for the test server: `-addonsDir "Z:\home\ben\arma\ravens" -addons 6B0B5C75E278A8F2[,<MODS GUIDs>]
-    -client 127.0.0.1:2001` (worked on 6 December 2026; the client loads the unpacked Huginn project). With other
+    for the test server: `-addonsDir "Z:\home\ben\arma\ravens" -addons [<MODS GUIDs>,]6B0B5C75E278A8F2
+    -client 10.13.24.50:2001` (the client loads the unpacked Huginn project). Use this machine's LAN address
+    10.13.24.50, not 127.0.0.1: Reforger rejects the loopback client (Ben, 6 December 2026, known from QM; the
+    server logs "Trying to register connection of possibly unauthorized client"). With other
     mods put Huginn's GUID **last** (`-addons <MODS GUIDs>,6B0B5C75E278A8F2`): run-server.sh loads LOCALMODS after
     MODS, and a different order fails the join with "checksum of loaded addons or their order does not match"
     (6 December 2026).
