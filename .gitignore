@@ -18,3 +18,9 @@ __pycache__/
 /analyser/muninn
 /analyser/muninn.exe
 /dist/
+
+# Muninn's output when run inside the repo
+/report.txt
+/findings.json
+/analyser/report.txt
+/analyser/findings.json
