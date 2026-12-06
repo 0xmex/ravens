@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-06 (own share per mod)
+
 ### Added
 - `muninn initcost -alone` measures each mod's **own share** besides the mod with what it needs: what it adds to the
   mods it needs (idea: Ben). The start with only those is usually another mod's start already; missing ones are

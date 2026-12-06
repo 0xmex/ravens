@@ -24,7 +24,7 @@ import (
 )
 
 // Version is the Ravens version; Huginn and Muninn share one number (CHANGELOG.md).
-const Version = "0.11.2"
+const Version = "0.11.3"
 
 // Input is one session log: a name for the report (path or file name) and its console.log content.
 type Input struct {

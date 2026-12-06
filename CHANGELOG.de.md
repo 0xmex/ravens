@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.3] - 2026-12-06 (eigener Anteil pro Mod)
+
 ### Hinzugefügt
 - `muninn initcost -alone` misst neben der Mod mit allem, was sie braucht, auch ihren **eigenen Anteil**: was sie zu
   den benötigten Mods hinzufügt (Idee: Ben). Den Start mit nur diesen gibt es meist schon als Start einer anderen
