@@ -68,7 +68,7 @@ class HGN_ClientHub
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void OnPlayerDisconnected(int playerId, KickCauseCode cause = KickCauseCode.NONE, int timeout = -1)
+	protected void OnPlayerDisconnected(int playerId, KickCauseCode cause, int timeout)
 	{
 		m_mLastTick.Remove(playerId);
 		m_mDropped.Remove(playerId);

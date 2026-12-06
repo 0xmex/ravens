@@ -141,7 +141,7 @@ class HGN_EventCounter
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void OnPlayerDisconnected(int playerId, KickCauseCode cause = KickCauseCode.NONE, int timeout = -1)
+	protected void OnPlayerDisconnected(int playerId, KickCauseCode cause, int timeout)
 	{
 		m_aFrame[HGN_LEFT] = m_aFrame[HGN_LEFT] + 1;
 	}
