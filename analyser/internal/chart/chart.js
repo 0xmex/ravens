@@ -6,7 +6,7 @@
   const SVGNS = "http://www.w3.org/2000/svg";
   const PANEL_H = 130; // plot height per chart
   const LANE_ROW = 16; // height of one event row
-  const PAD_L = 112; // room for the y axis labels and the event lane names
+  const PAD_L = 132; // room for the y axis labels and the event lane names
   const PAD_R = 16;
   const MAX_ROWS = 300; // event table rows
   const MAX_LINES = 150; // event lines drawn across the charts; more would hide the data

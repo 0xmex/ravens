@@ -1,4 +1,4 @@
-/* Ravens charts. Colours: the dataviz reference palette (categorical slots 1-8, light and dark steps, validated
+/* Ravens charts. Font: JetBrains Mono (SIL Open Font License 1.1), declared by the page or chart.html. Colours: the dataviz reference palette (categorical slots 1-8, light and dark steps, validated
    for colour vision deficiency on the default adjacent pairs); text always in the text inks, never in a series colour. */
 .rv-chart {
   --rv-surface: #ffffff;
@@ -11,7 +11,7 @@
   --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   position: relative;
   color: var(--rv-ink);
-  font: 13px/1.4 "Inter", "Segoe UI", "SF Pro Text", -apple-system, "Helvetica Neue", "Noto Sans", Roboto, Cantarell, "Ubuntu", "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
+  font: 12.5px/1.45 "JetBrains Mono", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   .rv-chart {
@@ -45,7 +45,7 @@
 }
 .rv-svg { display: block; overflow: visible; }
 .rv-panel { margin-top: .4rem; }
-.rv-head { display: flex; flex-wrap: wrap; gap: .2rem 1rem; align-items: center; padding-left: 112px; }
+.rv-head { display: flex; flex-wrap: wrap; gap: .2rem 1rem; align-items: center; padding-left: 132px; }
 .rv-title { font-weight: 600; }
 .rv-sub, .rv-legend { color: var(--rv-ink-2); }
 .rv-legend { display: inline-flex; gap: .35rem; align-items: center; }
@@ -85,5 +85,5 @@
 .rv-events th { color: var(--rv-ink-2); font-weight: 600; }
 .rv-events td .rv-key { margin-right: .35rem; }
 .rv-t, .rv-n { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rv-msg { font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; word-break: break-word; }
+.rv-msg { font-size: 12px; word-break: break-word; }
 .rv-events td:nth-child(2) { white-space: nowrap; }

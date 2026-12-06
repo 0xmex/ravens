@@ -1,10 +1,18 @@
-/* Muninn web page. Fonts are named explicitly: "system-ui" maps to whatever the desktop's UI font is, which on some
-   Linux desktops is a monospace font. Monospace only for the report, code and numbers. */
+/* Muninn web page. One font for everything: JetBrains Mono (SIL Open Font License 1.1, OFL-JetBrainsMono.txt),
+   regular and bold, cut to the characters the page uses and served from this site like every other file (no font
+   service, no request elsewhere). */
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 500; font-display: swap;
+  src: url("JetBrainsMono-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono"; font-style: normal; font-weight: 600 900; font-display: swap;
+  src: url("JetBrainsMono-Bold.woff2") format("woff2");
+}
 :root {
   color-scheme: light dark;
-  --sans: "Inter", "Segoe UI", "SF Pro Text", -apple-system, "Helvetica Neue", "Noto Sans", Roboto, Cantarell,
-    "Ubuntu", "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
-  --mono: ui-monospace, "JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --sans: "JetBrains Mono", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --bg: #f6f6f4;
   --panel: #ffffff;
   --fg: #191919;
@@ -44,13 +52,13 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 15px/1.55 var(--sans);
+  font: 14px/1.6 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
 .wrap { max-width: 76rem; margin: 0 auto; padding: 0 1.5rem; }
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:hover { color: var(--accent-hover); }
-code { font-family: var(--mono); font-size: .88em; }
+code { font-family: var(--mono); font-size: 1em; color: var(--fg); }
 h1, h2 { line-height: 1.25; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
@@ -68,7 +76,7 @@ h1, h2 { line-height: 1.25; }
 
 /* intro */
 .intro { padding: 2.5rem 0 1.5rem; }
-.intro h1 { font-size: 2rem; margin: 0 0 .6rem; letter-spacing: -.02em; }
+.intro h1 { font-size: 1.85rem; margin: 0 0 .6rem; letter-spacing: -.03em; }
 .lead { font-size: 1.05rem; color: var(--muted); max-width: 46rem; margin: 0 0 1.5rem; }
 .features { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
 .features li { padding: 1rem 1.1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); }
@@ -140,7 +148,7 @@ input[type="number"] { width: 4.5em; padding: .35rem .5rem; font-family: var(--m
 .limits summary::after { content: " ▾"; }
 .limits[open] summary { color: var(--fg); }
 .limits-body {
-  position: absolute; right: 0; top: calc(100% + .35rem); z-index: 20; width: 19rem;
+  position: absolute; right: 0; top: calc(100% + .35rem); z-index: 20; width: 25rem;
   display: grid; gap: .5rem; padding: .9rem 1rem; background: var(--panel);
   border: 1px solid var(--line-2); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); font-size: .9rem;
 }
@@ -168,3 +176,4 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
   .brand-sub { display: none; }
   .intro h1 { font-size: 1.6rem; }
 }
+.limits-body code { white-space: nowrap; }
