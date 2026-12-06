@@ -5,7 +5,8 @@
 //! Schedule (ms since the first measured frame): an AI rifle squad spawns at the first spawn point at 20 s (so the
 //! AI counts of the hitch lines can be checked against -logStats), one 250 ms stall at 45 s, three within 2 s at
 //! 135 s (one event), one at 225 s together with a second squad spawned in the same frame (to check the event
-//! counts and the involved mods of a hitch line).
+//! counts and the involved mods of a hitch line). After each stall a NULL pointer exception on purpose, so Muninn's
+//! mapping of script exceptions to mods can be checked (it must name Huginn).
 //!
 //! APIs: SCR_SpawnPoint.GetSpawnPoints(): scripts/Game/GameMode/Respawn/SCR_SpawnPoint.c:527;
 //! GetGame().SpawnEntityPrefab(Resource.Load(...), world, params) with params.Transform[3]:
@@ -52,6 +53,14 @@ class HGN_TestStall
 		while (System.GetTickCount() < end)
 		{
 		}
+		ThrowTestException(); // last: the exception ends this call
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void ThrowTestException()
+	{
+		IEntity none;
+		none.GetOrigin();
 	}
 
 	//------------------------------------------------------------------------------------------------
