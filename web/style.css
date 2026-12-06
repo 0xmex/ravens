@@ -62,6 +62,9 @@ code { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-siz
   cursor: pointer;
 }
 button, select { background: var(--panel); color: var(--fg); border-color: var(--line); }
+.button.secondary { background: var(--panel); color: var(--accent); }
+.hint + .buttons { margin-top: 1.25rem; align-items: center; }
+#mods-status { color: var(--muted); font-size: .9rem; }
 .button input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .button:focus-within, button:focus-visible, select:focus-visible, pre:focus-visible {
   outline: 3px solid var(--accent);

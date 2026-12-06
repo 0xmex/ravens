@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks that Muninn's WebAssembly build (as used by the web page) prints exactly what the command line program
 # prints and writes (report and findings.json). Without arguments it builds two synthetic logs (hand-made lines, several MB, so the browser stream delivers
-# many chunks); with arguments it uses the given console.log files.
+# many chunks); with arguments it uses the given console.log files. ADDONS=<folder> also passes a mod folder
+# (muninn -addons, the page's mod folder picker).
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mktemp -d)"
@@ -62,16 +63,18 @@ check() {
     same "$name" "$WORK/cli.txt" "$WORK/web.txt"
     return
   fi
+  local cliMods=() webMods=()
+  if [ -n "${ADDONS:-}" ]; then cliMods=(-addons "$ADDONS"); webMods=(--addons "$ADDONS"); fi
   rm -rf "$WORK/out"
-  "$WORK/muninn" -o "$WORK/out" "$1" > "$WORK/cli.txt" 2>/dev/null
+  "$WORK/muninn" -o "$WORK/out" "${cliMods[@]}" "$1" > "$WORK/cli.txt" 2>/dev/null
   cmp -s "$WORK/cli.txt" "$WORK/out/report.txt" || { echo "FAIL $name: report.txt differs from the printed report"; exit 1; }
-  node "$REPO/tools/web-check.mjs" "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.txt"
+  node "$REPO/tools/web-check.mjs" "${webMods[@]}" "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.txt"
   same "$name" "$WORK/cli.txt" "$WORK/web.txt"
-  node "$REPO/tools/web-check.mjs" --findings "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.json"
+  node "$REPO/tools/web-check.mjs" "${webMods[@]}" --findings "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.json"
   same "${name/report/findings}" "$WORK/out/findings.json" "$WORK/web.json"
-  "$WORK/muninn" -o "$WORK/out" -intervals 3 -hitches 1 "$1" >/dev/null 2>&1
-  node "$REPO/tools/web-check.mjs" --findings --limits 3,1 "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.json"
-  same "${name/report/findings 3,1}" "$WORK/out/findings.json" "$WORK/web.json"
+  "$WORK/muninn" -o "$WORK/out" "${cliMods[@]}" -intervals 3 -hitches 1 -messages 2 "$1" >/dev/null 2>&1
+  node "$REPO/tools/web-check.mjs" "${webMods[@]}" --findings --limits 3,1,2 "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.json"
+  same "${name/report/findings 3,1,2}" "$WORK/out/findings.json" "$WORK/web.json"
 }
 for l in "${logs[@]}"; do check "report $(basename "$(dirname "$l")")" "$l"; done
 if [ ${#logs[@]} -ge 2 ]; then check "compare ${#logs[@]} sessions" compare "${logs[@]}"; fi

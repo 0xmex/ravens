@@ -5,6 +5,7 @@
 const $ = (id) => document.getElementById(id);
 let ready = null; // Promise resolved when muninn is loaded
 let sessions = []; // [{name, file}]
+let mods = []; // files of the picked mod folder, [{path, file}]
 let cache = new Map(); // view key -> {report, findings}; findings only for single sessions
 
 async function sha256(bytes) {
@@ -100,7 +101,7 @@ async function show(key) {
       result =
         key === "compare"
           ? { report: await muninn.compare(sessions), findings: null }
-          : await muninn.analyse(sessions[Number(key)]);
+          : await muninn.analyse(sessions[Number(key)], {}, mods);
       cache.set(key, result);
     }
     $("report").textContent = result.report;
@@ -129,6 +130,13 @@ function init() {
   $("pick-files").addEventListener("change", (e) => start(fromInput(e.target)));
   $("pick-folder").addEventListener("change", (e) => start(fromInput(e.target)));
   $("view").addEventListener("change", (e) => show(e.target.value));
+  $("pick-mods").addEventListener("change", async (e) => {
+    mods = Array.from(e.target.files, (f) => ({ path: f.webkitRelativePath || f.name, file: f }));
+    const packages = mods.filter((m) => m.path.endsWith("/addon.gproj") || m.path === "addon.gproj").length;
+    $("mods-status").textContent = `${packages} mod packages in the folder`;
+    cache = new Map();
+    if (sessions.length > 0) await show($("view").value);
+  });
 
   const drop = $("drop");
   for (const t of ["dragenter", "dragover"]) {
@@ -155,14 +163,18 @@ function init() {
     const key = $("view").value;
     const result = cache.get(key);
     if (!result || !result.findings) return;
-    const limits = { intervals: Number($("lim-intervals").value), hitches: Number($("lim-hitches").value) };
-    if (limits.intervals === 10 && limits.hitches === 10) {
+    const limits = {
+      intervals: Number($("lim-intervals").value),
+      hitches: Number($("lim-hitches").value),
+      messages: Number($("lim-messages").value),
+    };
+    if (limits.intervals === 10 && limits.hitches === 10 && limits.messages === 10) {
       download("findings.json", result.findings, "application/json");
       return;
     }
     try {
       status("Writing findings.json …");
-      const custom = await muninn.analyse(sessions[Number(key)], limits); // reads the log again
+      const custom = await muninn.analyse(sessions[Number(key)], limits, mods); // reads the log again
       download("findings.json", custom.findings, "application/json");
       status("");
     } catch (e) {

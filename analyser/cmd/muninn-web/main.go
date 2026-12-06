@@ -5,9 +5,11 @@
 //
 //	muninn.version, muninn.commit, muninn.go  strings (go: the Go version it was built with)
 //	muninn.report({name, file})          Promise<string>, the report of one session
-//	muninn.analyse({name, file}[, {intervals, hitches}])
+//	muninn.analyse({name, file}[, {intervals, hitches, messages}[, [{path, file}, ...]]])
 //	                                     Promise<{report, findings}>, the report and findings.json of one session;
-//	                                     the optional numbers set the list lengths of findings.json (default 10)
+//	                                     the optional numbers set the list lengths of findings.json (default 10);
+//	                                     the optional files are a mod folder (path relative, "/" separators) whose
+//	                                     packages map the log messages to mods (like muninn -addons)
 //	muninn.compare([{name, file}, ...])  Promise<string>, the comparison of two or more sessions
 //
 // file is a Blob (a File from a file picker or drag and drop); name is the path shown in the report.
@@ -20,6 +22,7 @@ import (
 	"strings"
 	"syscall/js"
 
+	"github.com/0xmex/ravens/analyser/internal/modpkg"
 	"github.com/0xmex/ravens/analyser/internal/report"
 )
 
@@ -43,19 +46,22 @@ func main() {
 	}))
 	api.Set("analyse", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return promiseValue(func() (any, error) {
-			if len(args) < 1 || len(args) > 2 {
-				return nil, errors.New("analyse takes one session and optional limits")
+			if len(args) < 1 || len(args) > 3 {
+				return nil, errors.New("analyse takes one session, optional limits and optional mod files")
 			}
 			opts := report.DefaultOptions
-			if len(args) == 2 && args[1].Type() == js.TypeObject {
-				if v := args[1].Get("intervals"); v.Type() == js.TypeNumber {
-					opts.Intervals = v.Int()
-				}
-				if v := args[1].Get("hitches"); v.Type() == js.TypeNumber {
-					opts.Hitches = v.Int()
+			if len(args) >= 2 && args[1].Type() == js.TypeObject {
+				for key, n := range map[string]*int{"intervals": &opts.Intervals, "hitches": &opts.Hitches, "messages": &opts.Messages} {
+					if v := args[1].Get(key); v.Type() == js.TypeNumber {
+						*n = v.Int()
+					}
 				}
 			}
-			a, err := report.AnalyseWith(input(args[0]), opts)
+			in := input(args[0])
+			if len(args) == 3 && args[2].Type() == js.TypeObject && args[2].Length() > 0 {
+				in.Mods = webMods(args[2])
+			}
+			a, err := report.AnalyseWith(in, opts)
 			if err != nil {
 				return nil, err
 			}
@@ -133,6 +139,43 @@ func await(p js.Value) (js.Value, error) {
 }
 
 // blobReader reads a Blob chunk by chunk through its stream, opened on the first Read.
+// webMods is a mod folder picked on the page.
+type webMods js.Value
+
+func (w webMods) Packages(guids []string) []modpkg.Package {
+	v := js.Value(w)
+	files := make([]modpkg.File, 0, v.Length())
+	for i := 0; i < v.Length(); i++ {
+		f := v.Index(i)
+		blob := f.Get("file")
+		files = append(files, modpkg.File{Path: f.Get("path").String(), Size: int64(blob.Get("size").Float()), R: blobAt{blob}})
+	}
+	return modpkg.FromFiles(files, guids)
+}
+
+// blobAt reads byte ranges of a Blob (Blob.slice), so a large data.pak is never read as a whole.
+type blobAt struct{ blob js.Value }
+
+func (b blobAt) ReadAt(p []byte, off int64) (int, error) {
+	size := int64(b.blob.Get("size").Float())
+	if off >= size {
+		return 0, io.EOF
+	}
+	end := off + int64(len(p))
+	if end > size {
+		end = size
+	}
+	buf, err := await(b.blob.Call("slice", float64(off), float64(end)).Call("arrayBuffer"))
+	if err != nil {
+		return 0, err
+	}
+	n := js.CopyBytesToGo(p, js.Global().Get("Uint8Array").New(buf))
+	if n < len(p) {
+		return n, io.EOF
+	}
+	return n, nil
+}
+
 type blobReader struct {
 	blob   js.Value
 	reader js.Value

@@ -41,6 +41,15 @@
     </div>
     <p class="hint">In a folder Muninn looks for every <code>console.log</code> (one per session folder
       <code>logs_&lt;date&gt;_&lt;time&gt;</code>) and sorts them by path, which is their order in time.</p>
+    <div class="buttons">
+      <label class="button secondary">Optional: choose a mod folder
+        <input id="pick-mods" type="file" webkitdirectory multiple>
+      </label>
+      <span id="mods-status"></span>
+    </div>
+    <p class="hint">The server's <code>addons</code> folder or the game's Workshop download folder. Muninn reads
+      the modset's packages there (names, versions, dependencies, file lists) to map log messages to mods. Only the
+      file lists are read, nothing is uploaded.</p>
   </section>
 
   <section id="result" hidden aria-live="polite">
@@ -53,6 +62,7 @@
         <button id="save-findings" type="button">Save findings.json</button>
         <label title="worst -logStats intervals in findings.json">intervals <input id="lim-intervals" type="number" min="0" max="100" value="10"></label>
         <label title="Huginn hitches in findings.json">hitches <input id="lim-hitches" type="number" min="0" max="100" value="10"></label>
+        <label title="loudest message groups in findings.json">messages <input id="lim-messages" type="number" min="0" max="100" value="10"></label>
       </span>
     </div>
     <p id="status" role="status"></p>
