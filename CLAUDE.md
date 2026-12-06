@@ -109,7 +109,8 @@
 - Muninn reads console.log (both timestamp formats, header, CLI params with redaction, `-logStats` lines, addon list)
   and prints a summary: max frame time percentiles, hitch share, entity load, worst intervals by max frame time, and
   hints checked against the log content. `muninn compare` compares two or more sessions (modset diff, load check).
-  Not yet: init cost per mod command, trend view.
+  Not yet: trend view. Init cost per mod: `cd analyser && go run ./cmd/initcost -mods <GUIDs>` (starts the local
+  server once per mod, ~10 s each; `-read <folder>` evaluates earlier runs; runs in testdata/initcost).
 - Huginn 0.1.0 (5 December 2026): project `Huginn/` (GUID `6B0B5C75E278A8F2`, symlinked into the Workbench addons),
   `HGN_FrameSamplerSystem` registered via a `ChimeraSystemsConfig.conf` override, prints `HGN 1 start|min|stop` lines;
   verified on the test server (`LOCALMODS=6B0B5C75E278A8F2 tools/run-server.sh`, the server compiles the unpacked

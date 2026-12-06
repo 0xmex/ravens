@@ -275,6 +275,14 @@ stands for all its sessions in time order, so the same command serves A/B tests,
 trends over many sessions. To do: a trend view over many sessions (per day or week) and a significance measure that
 respects that consecutive samples are not independent.
 
+**Init cost per mod** (built after 0.7.0 as the developer tool `analyser/cmd/initcost`, not part of Muninn: it
+starts servers). One start without mods, two with the full modset (the spread is the noise), one per mod without
+it and the mods that need it; each start is stopped once the server listens, and the Game script module and the
+world load are compared. The scenario defaults to vanilla Arland so that every subset starts; the world load of
+map mods therefore does not show. First measurement (Kunar modset, 6 December 2026, 11 starts of about 10 s):
+compile noise about ±25 ms; DCO_AI with DCO Commanders +406 script files, +2260 classes, +8.9 MB static memory,
++350 ms compile; every other mod below +0.5 MB and within the noise. Whether admins get it (as `muninn` command
+or script) is open. The original idea:
 Optional, as a separate command: **init cost per mod**. Compile-only runs of the dedicated server, each with one mod
 left out, compare `used N K of static memory` and compile time. Runs on Ben's Linux server without players, like
 QM's `testdata/server/compile-check-mods.sh`. Needs dependency handling (a mod that others depend on cannot be left

@@ -15,8 +15,10 @@
 # and command line mode has no config file (test 6 December 2026: -bindPort 2021 was ignored, it listened on 2001).
 # Do not run it next to another local server on 2001 (QM's test server).
 # Join from the client (Steam launch options of Arma Reforger), Huginn loaded from this repo:
-#   -addonsDir "Z:\home\ben\arma\ravens" -addons 6B0B5C75E278A8F2 -client 127.0.0.1:2001
-# with MODS=... add the same GUIDs to -addons (the client finds them in its download folder).
+#   -addonsDir "Z:\home\ben\arma\ravens" -addons [<MODS GUIDs>,]6B0B5C75E278A8F2 -client 10.13.24.50:2001
+# with MODS=... put the same GUIDs before Huginn's (the server loads LOCALMODS last; another order fails the join
+# with "checksum of loaded addons or their order does not match"). Use the machine's LAN address: Reforger rejects
+# a client on 127.0.0.1.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(dirname "$HERE")"
