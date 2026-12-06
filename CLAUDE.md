@@ -43,7 +43,10 @@
 10. Every time Ben is to join the test server or start the game to test something, post with the request the
     server's startup parameters and the client's Steam launch options, ready to paste (Ben, 6 December 2026). Client
     for the test server: `-addonsDir "Z:\home\ben\arma\ravens" -addons 6B0B5C75E278A8F2[,<MODS GUIDs>]
-    -client 127.0.0.1:2001` (worked on 6 December 2026; the client loads the unpacked Huginn project).
+    -client 127.0.0.1:2001` (worked on 6 December 2026; the client loads the unpacked Huginn project). With other
+    mods put Huginn's GUID **last** (`-addons <MODS GUIDs>,6B0B5C75E278A8F2`): run-server.sh loads LOCALMODS after
+    MODS, and a different order fails the join with "checksum of loaded addons or their order does not match"
+    (6 December 2026).
 11. All user-facing text in the 13 Reforger languages via a CSV and generated string tables, like QM (concept 1b).
 
 ## Environment (Ben's machine, CachyOS)
