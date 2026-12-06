@@ -143,6 +143,8 @@ class HGN_FrameSamplerSystem : GameSystem
 #ifdef HGN_TEST
 		m_TestStall = new HGN_TestStall();
 		Print("HGN test stalls are on (-scrDefine HGN_TEST), never use this on a live server", LogLevel.WARNING);
+		HGN_ApiProbe probe = new HGN_ApiProbe();
+		probe.Run();
 #endif
 
 		Print(string.Format("HGN %1 start version=%2", HGN_FORMAT, HGN_VERSION), LogLevel.NORMAL);
@@ -171,7 +173,10 @@ class HGN_FrameSamplerSystem : GameSystem
 	//------------------------------------------------------------------------------------------------
 	override event protected void OnCleanup()
 	{
-		m_Events.Unsubscribe();
+		// OnCleanup also runs when the game failed to start and OnInit never ran (test server, 6 December 2026: the
+		// port was taken, "Unable to initialize the game", then a NULL pointer here).
+		if (m_Events)
+			m_Events.Unsubscribe();
 
 		// include the unfinished minute
 		float worst = m_fSessionWorstMs;
