@@ -15,12 +15,21 @@ import (
 // withStats is a summary with stats lines every 10 s, so that only the command line decides the -logStats hints.
 var withStats = logstats.Summary{Count: 10, Interval: 10 * time.Second}
 
-func filter(hs []string, sub string) []string {
+func filter(hs []Finding, sub string) []string {
 	var out []string
 	for _, h := range hs {
-		if strings.Contains(h, sub) {
-			out = append(out, h)
+		if strings.Contains(h.Text, sub) {
+			out = append(out, h.Text)
 		}
+	}
+	return out
+}
+
+// texts returns the texts of the findings.
+func texts(fs []Finding) []string {
+	var out []string
+	for _, f := range fs {
+		out = append(out, f.Text)
 	}
 	return out
 }

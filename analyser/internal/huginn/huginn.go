@@ -28,6 +28,8 @@ type Line struct {
 	Version int
 	Kind    string            // start, min, stop, ...
 	Fields  map[string]string // raw values
+	LineNo  int               // line in console.log, 0 if unknown
+	Text    string            // the line's text as parsed
 }
 
 // Float returns a field as a number and whether it was present and valid.
@@ -50,7 +52,7 @@ func Parse(text string) (Line, bool) {
 	if err != nil || v < 1 {
 		return Line{}, false
 	}
-	l := Line{Version: v, Kind: f[2], Fields: map[string]string{}}
+	l := Line{Version: v, Kind: f[2], Fields: map[string]string{}, Text: text}
 	for _, kv := range f[3:] {
 		if k, val, ok := strings.Cut(kv, "="); ok && k != "" {
 			l.Fields[k] = val
@@ -100,6 +102,8 @@ type Hitch struct {
 	// Events (Huginn 0.5.0 and later; HasEvents false before): in the hitch frames, in the 10 s before the first
 	// hitch frame, and the mods that define or modify the prefabs of the entities spawned, killed or registered in
 	// the hitch frames ("vanilla" when none, "more" for entities beyond Huginn's buffer).
+	LineNo    int    // line in console.log
+	Text      string // the hitch line
 	HasEvents bool
 	During    []Count
 	Before    []Count
@@ -161,7 +165,7 @@ func ParseHitch(l Line) (Hitch, bool) {
 	if !ok {
 		return Hitch{}, false
 	}
-	h := Hitch{Ms: ms, Frames: intField(l, "n"), Players: -1, AI: -1}
+	h := Hitch{Ms: ms, Frames: intField(l, "n"), Players: -1, AI: -1, LineNo: l.LineNo, Text: l.Text}
 	h.BaseMs, _ = l.Float("base")
 	if v, ok := l.Float("players"); ok {
 		h.Players = int(v)

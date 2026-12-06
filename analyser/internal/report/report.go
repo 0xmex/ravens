@@ -30,7 +30,8 @@ const (
 	recommendedLogStats = 10000
 	// bareLogStats is the interval of -logStats without a value: "logs every seconds" (BI wiki, Startup Parameters).
 	bareLogStats = 1000
-	worstN       = 5
+	worstN       = 5  // worst intervals in the text report
+	jsonWorstN   = 10 // and in findings.json
 	// loadTolerance is the relative difference in peak players or AI above which two sessions are not comparable
 	// without care.
 	loadTolerance = 0.25
@@ -85,6 +86,7 @@ func read(in Input) (*session, error) {
 			}
 		case "SCRIPT":
 			if l, ok := huginn.Parse(e.Text); ok {
+				l.LineNo = e.LineNo
 				if e.HasTime {
 					l.Time = e.Time
 				}
@@ -92,6 +94,7 @@ func read(in Input) (*session, error) {
 			}
 		case "DEFAULT":
 			if sm, ok := logstats.Parse(e.Text); ok {
+				sm.LineNo = e.LineNo
 				if e.HasTime {
 					sm.Time = e.Time
 				}
@@ -128,15 +131,37 @@ func (s *session) maxFPS() float64 {
 	return f
 }
 
-// Run prints the report of one session.
-func Run(in Input, w io.Writer) error {
+// Analysis is one session, read once and evaluated, for the text report and findings.json.
+type Analysis struct {
+	s        *session
+	sum      logstats.Summary // Worst holds up to jsonWorstN samples
+	findings []Finding        // the requirement hints
+}
+
+// Analyse reads and evaluates one session.
+func Analyse(in Input) (*Analysis, error) {
 	s, err := read(in)
 	if err != nil {
-		return fmt.Errorf("%s: %w", in.Name, err)
+		return nil, fmt.Errorf("%s: %w", in.Name, err)
 	}
-	path := in.Name
+	sum := logstats.Summarize(s.samples, jsonWorstN)
+	return &Analysis{s: s, sum: sum, findings: hints(s, sum)}, nil
+}
+
+// Run prints the report of one session.
+func Run(in Input, w io.Writer) error {
+	a, err := Analyse(in)
+	if err != nil {
+		return err
+	}
+	return a.Text(w)
+}
+
+// Text prints the report (report.txt).
+func (a *Analysis) Text(w io.Writer) error {
+	s, sum := a.s, a.sum
+	path := s.path
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
-	sum := logstats.Summarize(s.samples, worstN)
 
 	p("Muninn (Ravens) - %s", path)
 	p("")
@@ -158,11 +183,10 @@ func Run(in Input, w io.Writer) error {
 
 	p("")
 	p("REQUIREMENTS")
-	hs := hints(s, sum)
-	for _, h := range hs {
-		p("  ! %s", h)
+	for _, f := range a.findings {
+		p("  ! %s", f.Text)
 	}
-	if len(hs) == 0 {
+	if len(a.findings) == 0 {
 		p("  ok (stats every %s or finer, dated timestamps)", time.Duration(recommendedLogStats)*time.Millisecond)
 	}
 
@@ -204,7 +228,7 @@ func Run(in Input, w io.Writer) error {
 		p("  memory trend %+.1f MB per hour", sum.MemGrowthKBPerHour/1024)
 	}
 	p("  worst intervals (highest max frame time):")
-	for _, sm := range sum.Worst {
+	for _, sm := range sum.Worst[:min(worstN, len(sum.Worst))] {
 		when := "--"
 		if !sm.Time.IsZero() {
 			when = stamp(sm.Time, multiDay)
@@ -494,18 +518,27 @@ func beforeText(x huginn.Hitch) string {
 	return fmt.Sprintf("%.0f ms", x.BeforeMs)
 }
 
+// Finding is one result for findings.json; the requirement hints are findings too.
+type Finding struct {
+	ID       string   `json:"id"`
+	Severity string   `json:"severity"` // problem, warning or info
+	Text     string   `json:"text"`
+	Evidence []string `json:"evidence,omitempty"`
+}
+
 // hints lists missing or weak start parameters and checks them against what the log actually contains.
-func hints(s *session, sum logstats.Summary) []string {
-	var out []string
+func hints(s *session, sum logstats.Summary) []Finding {
+	var out []Finding
+	add := func(id, severity, text string) { out = append(out, Finding{ID: id, Severity: severity, Text: text}) }
 	if !s.header.Found {
-		out = append(out, "no log header found, the date and UTC offset are unknown")
+		add("no_header", "info", "no log header found, the date and UTC offset are unknown")
 	}
 	// Timestamps: the lines themselves tell the format, whatever the command line says.
 	switch s.format {
 	case logfile.FormatTime:
-		out = append(out, "log lines carry no date, sessions past midnight are counted by clock rollover (recommended: -logTime datetime)")
+		add("timestamps_no_date", "warning", "log lines carry no date, sessions past midnight are counted by clock rollover (recommended: -logTime datetime)")
 	case logfile.FormatNone:
-		out = append(out, "log lines carry no timestamps, only counts are possible (recommended: -logTime datetime)")
+		add("timestamps_none", "warning", "log lines carry no timestamps, only counts are possible (recommended: -logTime datetime)")
 	}
 
 	if !s.hasCLI {
@@ -513,9 +546,9 @@ func hints(s *session, sum logstats.Summary) []string {
 			// Seen on the test server on 5 December 2026: with -logLevel warning the engine drops every normal line,
 			// the command line, the addon list and the stats lines included. Only warnings, errors and a few
 			// context lines remain.
-			out = append(out, "the log has no command line, addon list or stats lines: the server probably ran with -logLevel warning or higher, which hides them (recommended: leave -logLevel out)")
+			add("log_level_hides_all", "problem", "the log has no command line, addon list or stats lines: the server probably ran with -logLevel warning or higher, which hides them (recommended: leave -logLevel out)")
 		} else {
-			out = append(out, "no 'CLI Params' line found, start parameters unknown")
+			add("no_command_line", "info", "no 'CLI Params' line found, start parameters unknown")
 		}
 	}
 	statsMs, statsSet := 0, false
@@ -524,32 +557,32 @@ func hints(s *session, sum logstats.Summary) []string {
 		v, ok := s.params.Get("logStats")
 		switch n, err := strconv.Atoi(v); {
 		case !ok:
-			out = append(out, fmt.Sprintf("-logStats is missing, no FPS timeline (recommended: -logStats %d)", recommendedLogStats))
+			add("logstats_missing", "problem", fmt.Sprintf("-logStats is missing, no FPS timeline (recommended: -logStats %d)", recommendedLogStats))
 		case v == "":
 			statsMs, statsSet = bareLogStats, true
 		case err != nil:
-			out = append(out, fmt.Sprintf("-logStats %q is not a number of milliseconds (recommended: -logStats %d)", v, recommendedLogStats))
+			add("logstats_invalid", "problem", fmt.Sprintf("-logStats %q is not a number of milliseconds (recommended: -logStats %d)", v, recommendedLogStats))
 		case n <= 0:
 			// Seen on a live server on 5 December 2026: -logStats 0 wrote no stats line in six hours.
-			out = append(out, fmt.Sprintf("-logStats %d switches the stats lines off, no FPS timeline (recommended: -logStats %d)", n, recommendedLogStats))
+			add("logstats_off", "problem", fmt.Sprintf("-logStats %d switches the stats lines off, no FPS timeline (recommended: -logStats %d)", n, recommendedLogStats))
 		default:
 			statsMs, statsSet = n, true
 			if n > recommendedLogStats {
-				out = append(out, fmt.Sprintf("-logStats %d gives a coarse timeline (recommended: -logStats %d)", n, recommendedLogStats))
+				add("logstats_coarse", "warning", fmt.Sprintf("-logStats %d gives a coarse timeline (recommended: -logStats %d)", n, recommendedLogStats))
 				coarseHint = true
 			}
 		}
 		if lvl, ok := s.params.Get("logLevel"); ok && quietLevel(lvl) {
-			out = append(out, fmt.Sprintf("-logLevel %s hides normal log lines, the stats lines included (recommended: leave -logLevel out)", lvl))
+			add("log_level_quiet", "problem", fmt.Sprintf("-logLevel %s hides normal log lines, the stats lines included (recommended: leave -logLevel out)", lvl))
 		}
 	}
 
 	// What the log contains.
 	if statsSet && sum.Count == 0 {
-		out = append(out, fmt.Sprintf("-logStats %d is set, but the log has no stats line", statsMs))
+		add("logstats_no_lines", "problem", fmt.Sprintf("-logStats %d is set, but the log has no stats line", statsMs))
 	}
 	if !coarseHint && sum.Interval > time.Duration(recommendedLogStats)*time.Millisecond*3/2 {
-		out = append(out, fmt.Sprintf("stats lines come every %s, a coarse timeline (recommended: -logStats %d)",
+		add("stats_interval_coarse", "warning", fmt.Sprintf("stats lines come every %s, a coarse timeline (recommended: -logStats %d)",
 			sum.Interval.Round(time.Second), recommendedLogStats))
 	}
 	return out

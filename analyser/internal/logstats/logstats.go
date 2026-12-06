@@ -20,8 +20,9 @@ import (
 
 // Sample is one stats line.
 type Sample struct {
-	Time time.Time // from the log entry; zero if the log has no timestamps
-	FPS  float64
+	Time   time.Time // from the log entry; zero if the log has no timestamps
+	LineNo int       // line in console.log, 0 if unknown
+	FPS    float64
 	// Frame time in milliseconds over the interval.
 	FrameAvg, FrameMin, FrameMax, FrameMean, FrameMedian float64
 	MemKB                                                int64
