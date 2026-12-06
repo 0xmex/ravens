@@ -71,3 +71,44 @@ func TestParseAddons(t *testing.T) {
 		t.Error("-addons without folder accepted")
 	}
 }
+
+func TestRunEventsFilters(t *testing.T) {
+	log := filepath.Join(t.TempDir(), "console.log")
+	txt := "Log /p/logs/console.log started at 2026-12-05 19:00:00 (2026-12-05 18:00:00 UTC)\n" +
+		"2026-12-05 19:00:00.000 ENGINE       : CLI Params: -server x -logTime datetime\n" +
+		"2026-12-05 20:40:00.000 SCRIPT    (W): [GAZ_ATAK][health] player-store write 27ms (budget 20ms) — disk-write hitch\n" +
+		"2026-12-05 23:45:00.000 SCRIPT    (W): [GAZ_ATAK][health] player-store write 35ms (budget 20ms) — disk-write hitch\n" +
+		"2026-12-06 00:30:00.000 SCRIPT    (W): [GAZ_ATAK][health] player-store write 41ms (budget 20ms) — disk-write hitch\n"
+	for i := 0; i < 5; i++ {
+		txt += "2026-12-05 21:10:0" + string(rune('0'+i)) + ".000 SCRIPT    (E): broken thing\n"
+	}
+	if err := os.WriteFile(log, []byte(txt), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	run := func(args ...string) string {
+		var b strings.Builder
+		if err := runEvents(append(args, log), &b); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		return b.String()
+	}
+	if out := run(); !strings.Contains(out, "3 events: budget 3") || strings.Contains(out, "broken thing") {
+		t.Errorf("default kinds:\n%s", out)
+	}
+	if out := run("-kind", "budget", "-from", "23:00", "-to", "01:00"); !strings.Contains(out, "2 events") || strings.Contains(out, "20:40") {
+		t.Errorf("across midnight:\n%s", out)
+	}
+	if out := run("-kind", "error", "-min", "5"); !strings.Contains(out, "1 event: error 1") || !strings.Contains(out, "broken thing") {
+		t.Errorf("-min 5:\n%s", out)
+	}
+	if out := run("-kind", "error", "-min", "6"); !strings.Contains(out, "no events match") {
+		t.Errorf("-min 6:\n%s", out)
+	}
+	if out := run("-kind", "budget", "-mod", "kova x atak"); !strings.Contains(out, "3 events") {
+		t.Errorf("-mod:\n%s", out)
+	}
+	var b strings.Builder
+	if err := runEvents([]string{"-kind", "nope", log}, &b); err == nil {
+		t.Error("unknown kind accepted")
+	}
+}

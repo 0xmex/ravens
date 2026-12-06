@@ -4,6 +4,7 @@
 //
 //	muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
 //	muninn compare <session> <session> [<session> ...]
+//	muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
 //	muninn initcost -config <server config.json> | -mods <GUID>,... [options]
 //	muninn version
 //
@@ -22,6 +23,9 @@
 // compare takes two or more sessions (log folders or console.log files) in the given order, the first one is the
 // baseline. A folder without a console.log (such as <profile>/logs) stands for all session folders in it, sorted by
 // name, which for logs_<date>_<time> folders is the order in time.
+//
+// events lists the session's events with their times (hitches, alerts, over-budget reports, and per minute log
+// messages and Huginn's counts), filtered by kind, mod, count per minute and time of day; see events.go.
 //
 // initcost starts the local dedicated server once per mod of a modset and measures what each mod costs at start-up
 // (the only command that starts anything; see internal/initcost).
@@ -44,6 +48,7 @@ import (
 const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N]
               <session log folder | console.log>
        muninn compare <session> <session> [<session> ...]
+       muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
        muninn initcost -config <server config.json> | -mods <GUID>,... [options]
        muninn version`
 
@@ -65,6 +70,8 @@ func main() {
 		}
 	case len(args) >= 1 && args[0] == "initcost":
 		err = runInitcost(args[1:], os.Stdout)
+	case len(args) >= 1 && args[0] == "events":
+		err = runEvents(args[1:], os.Stdout)
 	case len(args) >= 1 && args[0] != "compare":
 		var o options
 		o, err = parseOptions(args)

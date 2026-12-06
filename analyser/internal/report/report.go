@@ -261,6 +261,7 @@ func (a *Analysis) Text(w io.Writer) error {
 			p("  the FPS estimates of %s follow below", modperf.CryneX)
 		}
 		a.printOtherMods(p)
+		a.printTimeline(p)
 		return nil
 	}
 	multiDay := !sum.First.IsZero() && sum.First.YearDay() != sum.Last.YearDay()
@@ -301,6 +302,7 @@ func (a *Analysis) Text(w io.Writer) error {
 			when, sm.FrameMax, sm.FrameAvg, sm.FPS, sm.Players, sm.AI, sm.StreamDynamic)
 	}
 	a.printOtherMods(p)
+	a.printTimeline(p)
 	return nil
 }
 

@@ -708,6 +708,34 @@ func TestTimeline(t *testing.T) {
 	}
 }
 
+func TestTimelineSection(t *testing.T) {
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(otherModsLog())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := a.Text(&out); err != nil {
+		t.Fatal(err)
+	}
+	txt := out.String()
+	i := strings.Index(txt, "TIMELINE (one character = 2m0s")
+	if i < 0 {
+		t.Fatalf("no TIMELINE section:\n%s", txt)
+	}
+	sec := txt[i:]
+	for _, want := range []string{"FPS (lowest)", "players", "entities", "(CryneX)", "19:00", "21:00"} {
+		if !strings.Contains(sec, want) {
+			t.Errorf("TIMELINE lacks %q:\n%s", want, sec)
+		}
+	}
+	// entities grow all the time: the row starts low and ends at the top
+	for _, line := range strings.Split(sec, "\n") {
+		if strings.HasPrefix(line, "  entities") && !strings.Contains(line, "█  19000 - 38200") {
+			t.Errorf("entities row: %q", line)
+		}
+	}
+}
+
 func TestThin(t *testing.T) {
 	var pts [][2]float64
 	for i := 0; i < 10000; i++ {
