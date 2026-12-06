@@ -24,6 +24,7 @@ import (
 	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"sort"
 	"strings"
@@ -74,6 +75,8 @@ type run struct {
 	loadMs  float64 // Game::LoadEntities
 	err     error
 	lim     *limits // with Options.Limits
+	game1   string  // game version ("1.9.0.42") and engine build ("193598") from the log
+	engine  string
 }
 
 var vanillaGUIDs = map[string]bool{"58D0FB3206B6F859": true, "5614BBCCBB55ED1C": true}
@@ -232,6 +235,9 @@ func Measure(o Options, w io.Writer) error {
 		limitsTable(&text, plan, names)
 	}
 	io.WriteString(w, "\n"+text.String())
+	if err := writeJSON(filepath.Join(out, "initcost.json"), scenario, plan, names, pkgs, mods, collections); err != nil {
+		return err
+	}
 	return os.WriteFile(filepath.Join(out, "initcost.txt"), []byte(text.String()), 0o644)
 }
 
@@ -639,6 +645,11 @@ func readRun(profile string, r *run) error {
 	return read(r)
 }
 
+var (
+	gameVerRe   = regexp.MustCompile(`^Creating game instance\(.*\), version (\S+) built`)
+	engineVerRe = regexp.MustCompile(`^Initializing engine, version (\S+)`)
+)
+
 func read(r *run) error {
 	f, err := os.Open(r.log)
 	if err != nil {
@@ -656,6 +667,12 @@ func read(r *run) error {
 			return err
 		}
 		c.Add(e)
+		if m := gameVerRe.FindStringSubmatch(e.Text); m != nil {
+			r.game1 = m[1]
+		}
+		if m := engineVerRe.FindStringSubmatch(e.Text); m != nil {
+			r.engine = m[1]
+		}
 	}
 	r.start = c.Summary()
 	for _, m := range r.start.Modules {
@@ -877,31 +894,54 @@ func (g *group) describe(p func(string, ...any), name string) {
 	}
 }
 
-func result(w io.Writer, scenario, out string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string) {
-	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
+// evaluation is what the starts give: the full modset's group per scenario ("" the measurement's, else the
+// fallback) and the start without mods.
+type evaluation struct {
+	groups  map[string]*group // nil when the full modset did not start
+	vanilla *run
+}
+
+func evaluate(runs []*run) evaluation {
 	full := map[string][]run{}
 	measured := map[string][]*run{}
-	var vanilla *run
+	var e evaluation
 	for _, r := range runs {
 		if r.err != nil || r.skipped != "" || r.first {
 			continue
 		}
 		switch {
 		case r.label == "vanilla":
-			vanilla = r
+			e.vanilla = r
 		case r.target != "":
 			measured[r.world] = append(measured[r.world], r)
 		case strings.HasPrefix(r.label, "full-"):
 			full[r.world] = append(full[r.world], *r)
 		}
 	}
+	if len(full[""]) == 0 {
+		return e
+	}
+	main := newGroup(full[""], measured[""], nil)
+	e.groups = map[string]*group{"": main}
+	for world, fs := range full {
+		if world != "" {
+			e.groups[world] = newGroup(fs, measured[world], main)
+		}
+	}
+	return e
+}
+
+func result(w io.Writer, scenario, out string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string) {
+	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
+	ev := evaluate(runs)
+	vanilla := ev.vanilla
 	p("INIT COST PER MOD (muninn initcost)")
 	p("  scenario      %s", scenario)
 	p("  runs          %s", out)
 	for _, c := range collections {
 		p("  mod list      %s: measured as the mods it needs, one by one", names[c])
 	}
-	if len(full[""]) == 0 {
+	if ev.groups == nil {
 		for _, r := range runs {
 			if r.label == "full-1" && r.err != nil {
 				p("  ! nothing to compare, the full modset %v", r.err)
@@ -910,13 +950,8 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 		}
 		return
 	}
-	main := newGroup(full[""], measured[""], nil)
-	groups := map[string]*group{"": main}
-	for world, fs := range full {
-		if world != "" {
-			groups[world] = newGroup(fs, measured[world], main)
-		}
-	}
+	groups := ev.groups
+	main := groups[""]
 	p("  mods          %d", len(mods))
 	main.describe(p, "")
 	if alt := groups[FallbackScenario]; alt != nil {

@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/0xmex/ravens/analyser/internal/startup"
 )
 
 func TestSearch(t *testing.T) {
@@ -94,4 +96,36 @@ func TestLimitsTable(t *testing.T) {
 	if strings.Index(out, "DCO AI") > strings.Index(out, "Small") {
 		t.Errorf("not sorted by share:\n%s", out)
 	}
+}
+
+func TestBuildReport(t *testing.T) {
+	game := func(files, classes, kb int, c, l float64) run {
+		return run{game: startupModule(files, classes, kb, c), loadMs: l, game1: "1.9.0.42", engine: "193598"}
+	}
+	f1, f2 := game(6238, 13586, 35474, 1300, 5200), game(6238, 13586, 35474, 1310, 5190)
+	v := game(5779, 11215, 26091, 925, 4945)
+	a := game(5833, 11334, 26601, 960, 5000)
+	runs := []*run{
+		{label: "full-1", game: f1.game, loadMs: f1.loadMs, game1: f1.game1, engine: f1.engine, lim: &limits{Types: 2867, Statics: 778}},
+		{label: "vanilla", game: v.game, loadMs: v.loadMs, lim: &limits{Types: 4557, Statics: 774}},
+		{label: "full-2", game: f2.game, loadMs: f2.loadMs},
+		{label: "without-A", target: "A", removed: []string{"A", "B"}, game: a.game, loadMs: a.loadMs, lim: &limits{Types: 2946, Statics: 778}},
+		{label: "without-C", target: "C", skipped: "the scenario comes from it"},
+	}
+	r := buildReport("{X}Missions/x.conf", runs, map[string]string{"A": "Remix", "B": "Kunar", "C": "Map"}, nil, nil)
+	if r.Game != "1.9.0.42" || r.Engine != "193598" || r.Full == nil || r.Full.Limits.Types != 2867 ||
+		r.Vanilla.Limits.Types != 4557 || len(r.Mods) != 2 {
+		t.Fatalf("%+v", r)
+	}
+	m := r.Mods[0]
+	if m.Name != "Remix" || len(m.With) != 1 || m.With[0] != "B" || m.Files != 405 || m.Limits == nil || m.Limits.Types != 79 {
+		t.Errorf("mod %+v", m)
+	}
+	if r.Mods[1].Skipped == "" || r.Mods[1].Limits != nil {
+		t.Errorf("skipped mod %+v", r.Mods[1])
+	}
+}
+
+func startupModule(files, classes, kb int, compile float64) startup.Module {
+	return startup.Module{Name: "Game", Files: files, Classes: classes, StaticKB: kb, CompileMs: compile}
 }

@@ -260,7 +260,11 @@ The copy must be named `addons` inside the folder you give, because that is wher
 mods. Delete the copy yourself when you no longer need it; initcost only removes what it downloaded.
 
 Instead of a config, `-mods <GUID>,<GUID>,...` takes a list (scenario: Conflict Arland). The result
-is printed and written to `initcost.txt`; `-read <folder>` prints an earlier measurement again.
+is printed and written to `initcost.txt` and `initcost.json`; `-read <folder>` prints an earlier measurement again
+(and writes both files anew). `initcost.json` holds the game and engine version, the totals and, per mod, its
+version and what leaving it out saves; no paths, server names or config. Open it on the
+[web page](https://0xmex.github.io/ravens/) (the same file button as for logs, or drop it on the page) for a table
+with bars, sortable by each column.
 
 What it tells you: per mod the extra compile time, script files, classes and static memory, and the extra time to
 load the world. Files, classes and memory are exact on any computer; the times depend on the CPU, so compare them

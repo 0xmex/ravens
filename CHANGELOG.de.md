@@ -18,6 +18,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 - `muninn initcost -limits` misst, wie viel Platz ein Modset unter beiden Skript-Grenzen noch lässt und welchen
   Anteil jede Mod belegt, mit einer Probe-Mod (RavensProbe), die Muninn nach den Mods lädt und vergrößert, bis der
   Server nicht mehr startet. Vanilla 1.9 lässt Platz für 4557 Probe-Typen, die Zahl aus dem BI-Ticket ARGF-881.
+- `muninn initcost` schreibt auch `initcost.json` (Spiel- und Engine-Version, Summen, pro Mod Version,
+  Startkosten und Anteile an den Skript-Grenzen; keine Pfade oder Servernamen), und die Webseite zeigt sie an:
+  Datei wählen oder auf die Seite ziehen, dann erscheinen der freie Platz unter beiden Grenzen und eine sortierbare
+  Tabelle mit Balken pro Mod.
 - Skript-Grenzen: Muninn erkennt die beiden Engine-Grenzen, die sich alle Skripte eines Modsets teilen. Ein Absturz
   in `#InitGlobals`, nachdem die Skripte kompiliert wurden (zu viele verschiedene aufgerufene Funktionen und
   generische Typen, BI-Tracker ARGF-881), ergibt den Befund `script_limit_crash`; `Too many instructions per

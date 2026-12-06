@@ -18,6 +18,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - `muninn initcost -limits` measures how much room a modset leaves under both script limits and each mod's share,
   with a probe addon (RavensProbe) that Muninn loads after the mods and grows until the server no longer starts.
   Vanilla 1.9 leaves 4557 probe types, the figure of the BI ticket ARGF-881.
+- `muninn initcost` also writes `initcost.json` (game and engine version, totals, per mod its version, start-up
+  costs and script limit shares; no paths or server names), and the web page shows it: pick or drop the file for
+  the free room under both limits and a sortable table with bars per mod.
 - Script limits: Muninn recognizes the two engine limits all scripts of a modset share. A crash in `#InitGlobals`
   after the scripts compiled (too many distinct called functions and generic types, BI tracker ARGF-881) gives the
   finding `script_limit_crash`; `Too many instructions per function` (too many static initializers) gives

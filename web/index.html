@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="chart.css">
 <script src="wasm_exec.js" defer></script>
 <script src="chart.js" defer></script>
+<script src="initcost.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -42,6 +43,7 @@
       <li><strong>Report</strong><span>Frame times, hitches, start-up, log messages per mod, other mods' measurements.</span></li>
       <li><strong>Charts</strong><span>FPS, players, AI, entities and log messages on one time axis, events filtered by kind and mod.</span></li>
       <li><strong>findings.json</strong><span>A compact summary for an AI assistant: no player names, paths shortened, passwords removed.</span></li>
+      <li><strong>initcost.json</strong><span>The result of <code>muninn initcost</code>: how much room the modset leaves under the script limits, and what each mod takes.</span></li>
     </ul>
   </section>
 
@@ -50,15 +52,16 @@
       <h2 id="drop-title">Logs</h2>
       <p class="drop-here">Drop files or folders anywhere on the page, or</p>
       <div class="buttons">
-        <label class="button">Choose console.log files
-          <input id="pick-files" type="file" multiple accept=".log,text/plain">
+        <label class="button">Choose console.log or initcost.json files
+          <input id="pick-files" type="file" multiple accept=".log,.json,text/plain,application/json">
         </label>
         <label class="button">Choose a logs folder
           <input id="pick-folder" type="file" webkitdirectory multiple>
         </label>
       </div>
       <p class="hint">In a folder Muninn takes every <code>console.log</code> (one per session folder
-        <code>logs_&lt;date&gt;_&lt;time&gt;</code>), sorted by path, which is their order in time.</p>
+        <code>logs_&lt;date&gt;_&lt;time&gt;</code>), sorted by path, which is their order in time. An
+        <code>initcost.json</code> from <code>muninn initcost</code> is shown as a table per mod.</p>
     </div>
     <div class="card mods">
       <h2>Mod folder <span class="tag">optional</span></h2>
@@ -88,8 +91,10 @@
         </span>
       </div>
       <div class="toolbar-group">
-        <button id="copy" type="button">Copy</button>
-        <button id="save" type="button">Save report.txt</button>
+        <span id="report-tools">
+          <button id="copy" type="button">Copy</button>
+          <button id="save" type="button">Save report.txt</button>
+        </span>
         <span id="findings-tools" hidden>
           <button id="save-findings" type="button" class="primary">Save findings.json</button>
           <details id="limits" class="limits">
@@ -107,6 +112,7 @@
     <p id="status" role="status"></p>
     <pre id="report" tabindex="0"></pre>
     <div id="charts" class="charts" hidden></div>
+    <div id="initcost" class="initcost" hidden></div>
   </section>
 </main>
 

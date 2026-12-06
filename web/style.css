@@ -166,7 +166,39 @@ pre {
 pre:empty { display: none; }
 .charts { padding: 0; }
 .charts .rv-stack { box-shadow: var(--shadow); border-color: var(--line); border-radius: 12px; }
-pre[hidden], .charts[hidden] { display: none; }
+pre[hidden], .charts[hidden], .initcost[hidden] { display: none; }
+#report-tools { display: inline-flex; gap: .5rem; }
+#report-tools[hidden] { display: none; }
+
+/* initcost.json view */
+.initcost { display: grid; gap: 1rem; }
+.ic-head h2 { margin: 0; font-size: 1.2rem; }
+.ic-head p { margin: .2rem 0 0; }
+.ic-muted { color: var(--muted); }
+.ic-small { font-size: .82rem; }
+.ic-bad { color: var(--err); font-weight: 600; }
+.ic-meters { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); }
+.ic-meter { padding: 1rem 1.2rem; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.ic-meter h3 { margin: 0; font-size: 1rem; }
+.ic-meter p { margin: .3rem 0; font-size: .9rem; }
+.ic-figure strong { font-size: 1.3rem; }
+.ic-bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; margin-top: .5rem; }
+.ic-bar-used { display: block; height: 100%; background: var(--accent); border-radius: 5px 0 0 5px; }
+.ic-table-wrap { overflow: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.ic-table { border-collapse: collapse; width: 100%; font-size: .88rem; }
+.ic-table th, .ic-table td { padding: .45rem .55rem; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+.ic-table tbody tr:last-child td { border-bottom: 0; }
+.ic-table th { position: sticky; top: 0; background: var(--panel); white-space: nowrap; }
+.ic-table .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ic-sort { border: 0; background: none; padding: 0; font-weight: 700; color: var(--fg); }
+.ic-sort:hover { color: var(--accent); }
+.ic-name { min-width: 12rem; }
+.ic-cell { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; }
+.ic-track { display: inline-block; width: 4.5rem; height: 8px; flex: none; background: var(--line); border-radius: 4px; overflow: hidden; }
+.ic-minibar { display: block; height: 100%; min-width: 2px; background: var(--accent); }
+.ic-minibar.neg { background: var(--ok-fg); }
+.ic-val { min-width: 6.5rem; text-align: right; }
+.ic-noise { color: var(--muted); }
 
 footer { margin-top: 3rem; padding-top: 1.25rem; padding-bottom: 2rem; color: var(--muted); font-size: .82rem; border-top: 1px solid var(--line); }
 footer p { margin: .25rem 0; overflow-wrap: anywhere; }

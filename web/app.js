@@ -5,6 +5,7 @@
 const $ = (id) => document.getElementById(id);
 let ready = null; // Promise resolved when muninn is loaded
 let sessions = []; // [{name, file}]
+let initcosts = []; // initcost.json files, [{name, file}]
 let mods = []; // files of the picked mod folder, [{path, file}]
 let cache = new Map(); // view key -> {report, findings, timeline}; findings and timeline only for single sessions
 let tab = "report"; // "report" or "charts"
@@ -32,15 +33,23 @@ async function load() {
   build.append(a, ` · built with ${muninn.go} · muninn.wasm SHA-256 ${hash}`);
 }
 
-// addFiles keeps what Muninn would read: console.log files inside folders, any file picked on its own.
+// addFiles keeps what Muninn would read: console.log files inside folders, any file picked on its own; .json files
+// go to initcosts (initcost.json of muninn initcost).
 function addFiles(list) {
   const found = [];
+  initcosts = [];
   for (const { path, file } of list) {
+    if (file.name.toLowerCase().endsWith(".json")) {
+      initcosts.push({ name: path, file });
+      continue;
+    }
     const inFolder = path.includes("/");
     if (inFolder && file.name !== "console.log") continue;
     found.push({ name: path, file });
   }
-  found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  found.sort(byName);
+  initcosts.sort(byName);
   return found;
 }
 
@@ -82,16 +91,39 @@ async function start(list) {
   $("report").textContent = "";
   const view = $("view");
   view.textContent = "";
-  if (sessions.length === 0) {
-    status("No console.log found. Pick a session folder, a logs folder or console.log files.", true);
+  if (sessions.length === 0 && initcosts.length === 0) {
+    status("No console.log found. Pick a session folder, a logs folder, console.log files or an initcost.json.", true);
     return;
   }
   if (sessions.length > 1) view.add(new Option(`Comparison of ${sessions.length} sessions`, "compare"));
   sessions.forEach((s, i) => view.add(new Option(`#${i + 1} ${s.name}`, String(i))));
+  initcosts.forEach((s, i) => view.add(new Option(`Init cost: ${s.name}`, `ic${i}`)));
   await show(view.value);
 }
 
+async function showInitcost(key) {
+  const f = initcosts[Number(key.slice(2))];
+  $("report").hidden = true;
+  $("charts").hidden = true;
+  $("tabs").hidden = true;
+  $("findings-tools").hidden = true;
+  $("report-tools").hidden = true;
+  const box = $("initcost");
+  box.hidden = false;
+  try {
+    status(`Reading ${f.name}…`);
+    RavensInitcost.render(box, JSON.parse(await f.file.text()), f.name);
+    status("");
+  } catch (err) {
+    box.textContent = "";
+    status(`${f.name}: ${err.message || err}`, true);
+  }
+}
+
 async function show(key) {
+  $("initcost").hidden = true;
+  $("report-tools").hidden = false;
+  if (key.startsWith("ic")) return showInitcost(key);
   const chosen = key === "compare" ? sessions : [sessions[Number(key)]];
   const size = chosen.reduce((n, s) => n + s.file.size, 0);
   status(`Reading ${(size / 1048576).toFixed(1)} MB…`);
