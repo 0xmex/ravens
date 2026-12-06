@@ -17,6 +17,7 @@ import (
 	"github.com/0xmex/ravens/analyser/internal/logmsg"
 	"github.com/0xmex/ravens/analyser/internal/logstats"
 	"github.com/0xmex/ravens/analyser/internal/modpkg"
+	"github.com/0xmex/ravens/analyser/internal/startup"
 )
 
 // Version is the Ravens version; Huginn and Muninn share one number (CHANGELOG.md).
@@ -53,6 +54,7 @@ type session struct {
 
 	addonsFromHuginn bool // addon list from Huginn's addon lines, not the gproj lines
 	msgs             *logmsg.Collector
+	start            startup.Collector
 }
 
 func read(in Input) (*session, error) {
@@ -72,6 +74,7 @@ func read(in Input) (*session, error) {
 		}
 		s.lines++
 		s.msgs.Add(e)
+		s.start.Add(e)
 		switch e.Channel {
 		case "ENGINE":
 			if !s.hasCLI && strings.HasPrefix(e.Text, cliparams.Prefix) {
@@ -142,6 +145,7 @@ type Analysis struct {
 	findings []Finding        // the requirement hints
 	opts     Options
 	msgs     logmsg.Summary
+	start    startup.Summary
 	pkgs     []modpkg.Package // read from Input.Mods, nil without
 	missing  []string         // modset GUIDs without a package (only with Input.Mods)
 }
@@ -188,6 +192,7 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 		ix = modpkg.NewIndex(loadOrder(a.pkgs, s))
 	}
 	a.msgs = s.msgs.Summarize(ix)
+	a.start = s.start.Summary()
 	return a, nil
 }
 
@@ -234,6 +239,7 @@ func (a *Analysis) Text(w io.Writer) error {
 	}
 
 	a.printModset(p)
+	a.printStartup(p)
 
 	p("")
 	printHuginn(p, s)

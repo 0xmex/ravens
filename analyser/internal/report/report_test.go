@@ -497,3 +497,46 @@ func TestHuginnSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestStartupSection(t *testing.T) {
+	txt := "2026-12-06 20:00:00.000 ENGINE       : CLI Params: -server x -logStats 10000 -logTime datetime\n" +
+		"2026-12-06 20:00:01.000  SCRIPT       : Module: Game; loaded 6189x files; 13475x classes; used 35255K of static memory; defines: \"X\"\n" +
+		"2026-12-06 20:00:01.500 PROFILING    : Compiling Game scripts took: 1360.5 ms\n" +
+		"2026-12-06 20:03:00.000 PROFILING    : Game::LoadEntities took: 3363.9 ms\n" +
+		"2026-12-06 20:03:00.100 NETWORK      : Starting RPL server, listening on address 0.0.0.0:2001, fastValidation=false\n"
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(txt)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, js bytes.Buffer
+	if err := a.Text(&out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"ready after  180 s (20:00:00 to 20:03:00, line 5)",
+		"Game: 6189 files, 13475 classes, 35255 K static memory, compiled in 1360 ms",
+		"   1360.5 ms  Compiling Game scripts (line 3)",
+		"     178 s  after line 3: Compiling Game scripts took: 1360.5 ms",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q:\n%s", want, out.String())
+		}
+	}
+	if err := a.JSON(&js); err != nil {
+		t.Fatal(err)
+	}
+	var f Findings
+	if err := json.Unmarshal(js.Bytes(), &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.Startup == nil || f.Startup.ReadySeconds != 180.1 || len(f.Startup.Phases) != 2 || f.Startup.Phases[0].Name != "Game::LoadEntities" {
+		t.Errorf("startup %+v", f.Startup)
+	}
+	found := false
+	for _, x := range f.Findings {
+		found = found || x.ID == "slow_startup"
+	}
+	if !found {
+		t.Errorf("no slow_startup in %+v", f.Findings)
+	}
+}

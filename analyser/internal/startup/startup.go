@@ -1,0 +1,186 @@
+// Package startup reads what a server's start-up cost from its log: the time until the server listens, the engine's
+// PROFILING phases, the script modules (files, classes, static memory) and the longest silent stretches.
+//
+// The engine names no mod in these lines; costs per mod come from comparing sessions (muninn compare) or from
+// start-ups with single mods left out.
+package startup
+
+import (
+	"regexp"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/0xmex/ravens/analyser/internal/logfile"
+)
+
+// Phase is one "<name> took: N ms" line.
+type Phase struct {
+	Name  string
+	Ms    float64
+	Depth int // indentation in the log: nested phases have a larger depth than the phase they belong to
+	Line  int
+}
+
+// Module is a script module line: "Module: Game; loaded 6189x files; 13475x classes; used 35255K of static memory".
+type Module struct {
+	Name      string
+	Files     int
+	Classes   int
+	StaticKB  int
+	CompileMs float64 // from "Compiling <Name> scripts took", 0 if missing
+}
+
+// Gap is a stretch without any log line.
+type Gap struct {
+	Dur       time.Duration
+	AfterLine int    // the last line before the gap
+	After     string // its text
+}
+
+// Summary is the start-up of one session.
+type Summary struct {
+	Start, Ready time.Time // first timestamp; the RPL server listening (else the world loaded)
+	ReadyLine    int       // 0: the server never got ready (see Failed) or the log has no timestamps
+	Failed       string    // "Unable to initialize the game" and the like, with the reason before it
+	Phases       []Phase   // in log order, duplicates of nested repeats removed
+	Modules      []Module
+	Gaps         []Gap // the longest silent stretches before Ready, longest first, at most maxGaps
+}
+
+// Seconds is the start-up time, 0 if unknown.
+func (s Summary) Seconds() float64 {
+	if s.ReadyLine == 0 || s.Start.IsZero() {
+		return 0
+	}
+	return s.Ready.Sub(s.Start).Seconds()
+}
+
+const (
+	maxGaps = 5
+	minGap  = 2 * time.Second
+)
+
+var (
+	tookRe   = regexp.MustCompile(`^(.+?) took: ([0-9.]+) ms$`)
+	innerRe  = regexp.MustCompile(`^[A-Z][A-Z0-9_]* *: `) // doubled channel of context lines: "WORLD        : Frame"
+	moduleRe = regexp.MustCompile(`^Module: (\w+); loaded (\d+)x files; (\d+)x classes; used (\d+)K of static memory`)
+)
+
+// Collector reads the entries of one log in order.
+type Collector struct {
+	s        Summary
+	done     bool
+	prevTime time.Time
+	prev     logfile.Entry
+	lastErr  string
+	loaded   *logfile.Entry // "Game::LoadEntities took", the fallback for Ready
+}
+
+// Add reads one entry.
+func (c *Collector) Add(e logfile.Entry) {
+	if c.done {
+		return
+	}
+	if e.HasTime {
+		if c.s.Start.IsZero() {
+			c.s.Start = e.Time
+		}
+		if !c.prevTime.IsZero() {
+			if d := e.Time.Sub(c.prevTime); d >= minGap {
+				c.addGap(Gap{Dur: d, AfterLine: c.prev.LineNo, After: innerRe.ReplaceAllString(strings.TrimSpace(c.prev.Text), "")})
+			}
+		}
+		c.prevTime = e.Time
+	}
+	c.prev = e
+	text := strings.TrimSpace(e.Text)
+	switch {
+	case e.Channel == "NETWORK" && strings.HasPrefix(text, "Starting RPL server"):
+		c.ready(e)
+		return
+	case e.Level == 'E' || e.Level == 'F':
+		if strings.HasPrefix(text, "Unable to initialize the game") {
+			c.s.Failed = text
+			if c.lastErr != "" {
+				c.s.Failed = c.lastErr + "; " + text
+			}
+			c.done = true
+			return
+		}
+		c.lastErr = text
+	}
+	if m := moduleRe.FindStringSubmatch(text); m != nil {
+		c.s.Modules = append(c.s.Modules, Module{Name: m[1], Files: atoi(m[2]), Classes: atoi(m[3]), StaticKB: atoi(m[4])})
+		return
+	}
+	if e.Channel != "PROFILING" {
+		return
+	}
+	m := tookRe.FindStringSubmatch(text)
+	if m == nil {
+		return
+	}
+	ms, _ := strconv.ParseFloat(m[2], 64)
+	p := Phase{Name: m[1], Ms: ms, Depth: e.Depth, Line: e.LineNo}
+	// the engine closes some phases twice, nested and outer, with the same name: keep the outer one
+	if n := len(c.s.Phases); n > 0 && c.s.Phases[n-1].Name == p.Name && c.s.Phases[n-1].Line >= p.Line-2 {
+		c.s.Phases[n-1] = p
+	} else {
+		c.s.Phases = append(c.s.Phases, p)
+	}
+	for i := range c.s.Modules {
+		if p.Name == "Compiling "+c.s.Modules[i].Name+" scripts" {
+			c.s.Modules[i].CompileMs = ms
+		}
+	}
+	if p.Name == "Game::LoadEntities" {
+		cp := e
+		c.loaded = &cp
+	}
+}
+
+func (c *Collector) ready(e logfile.Entry) {
+	c.s.Ready, c.s.ReadyLine = e.Time, e.LineNo
+	if !e.HasTime {
+		c.s.ReadyLine = 0
+	}
+	c.done = true
+}
+
+func (c *Collector) addGap(g Gap) {
+	gs := append(c.s.Gaps, g)
+	for i := len(gs) - 1; i > 0 && gs[i].Dur > gs[i-1].Dur; i-- {
+		gs[i], gs[i-1] = gs[i-1], gs[i]
+	}
+	if len(gs) > maxGaps {
+		gs = gs[:maxGaps]
+	}
+	c.s.Gaps = gs
+}
+
+// Summary returns what was read. Without an RPL server line (a log cut short, or a client) the world loaded counts
+// as ready.
+func (c *Collector) Summary() Summary {
+	s := c.s
+	if s.ReadyLine == 0 && s.Failed == "" && c.loaded != nil && c.loaded.HasTime {
+		s.Ready, s.ReadyLine = c.loaded.Time, c.loaded.LineNo
+	}
+	if s.ReadyLine == 0 {
+		s.Gaps = nil // the stretches of a failed or unfinished start-up are not comparable
+	} else {
+		var gs []Gap
+		for _, g := range s.Gaps {
+			if g.AfterLine < s.ReadyLine {
+				gs = append(gs, g)
+			}
+		}
+		s.Gaps = gs
+	}
+	return s
+}
+
+func atoi(s string) int {
+	n, _ := strconv.Atoi(s)
+	return n
+}

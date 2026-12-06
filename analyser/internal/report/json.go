@@ -31,17 +31,18 @@ const (
 // Findings is the content of findings.json: compact, no raw logs, meant to be handed to an AI or pasted into a chat.
 // Paths are shortened and passwords and addresses removed, so it can be shared.
 type Findings struct {
-	Tool        string      `json:"tool"`
-	Version     string      `json:"version"`
-	Schema      int         `json:"schema"`
-	Session     jsonSession `json:"session"`
-	Limits      Options     `json:"limits"` // list lengths, so a reader knows the lists are cut
-	Parameters  []string    `json:"parameters,omitempty"`
-	Modset      []jsonAddon `json:"modset,omitempty"`
-	Performance *jsonPerf   `json:"performance,omitempty"`
-	Huginn      *jsonHuginn `json:"huginn,omitempty"`
-	Messages    *jsonMsgs   `json:"messages,omitempty"`
-	Findings    []Finding   `json:"findings"`
+	Tool        string       `json:"tool"`
+	Version     string       `json:"version"`
+	Schema      int          `json:"schema"`
+	Session     jsonSession  `json:"session"`
+	Limits      Options      `json:"limits"` // list lengths, so a reader knows the lists are cut
+	Parameters  []string     `json:"parameters,omitempty"`
+	Modset      []jsonAddon  `json:"modset,omitempty"`
+	Performance *jsonPerf    `json:"performance,omitempty"`
+	Huginn      *jsonHuginn  `json:"huginn,omitempty"`
+	Startup     *jsonStartup `json:"startup,omitempty"`
+	Messages    *jsonMsgs    `json:"messages,omitempty"`
+	Findings    []Finding    `json:"findings"`
 }
 
 type jsonSession struct {
@@ -232,11 +233,13 @@ func (a *Analysis) Findings() Findings {
 	}
 
 	red := newRedactor(a.msgs)
+	f.Startup = a.jsonStartup(red)
 	if len(a.msgs.Groups) > 0 {
 		f.Messages = a.jsonMessages(red)
 	}
 	f.Findings = append([]Finding{}, a.findings...)
 	f.Findings = append(f.Findings, a.moreFindings()...)
+	f.Findings = append(f.Findings, a.startupFindings(red)...)
 	f.Findings = append(f.Findings, a.messageFindings(red)...)
 	for i := range f.Findings {
 		if f.Findings[i].Evidence == nil && strings.HasPrefix(f.Findings[i].ID, "log") && s.hasCLI {
