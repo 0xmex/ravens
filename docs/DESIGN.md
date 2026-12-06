@@ -255,6 +255,15 @@ Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's
   (median, p95, p99, worst; share of intervals with a frame of 100 ms or more), FPS only next to it and relative to
   the `-maxFPS` cap. Worst intervals are ranked by max frame time. The average frame time per 1000 dynamic entities
   (first live log: about +0.3 ms) relates load to frame time. The real stats interval comes from the timestamps.
+- **Timeline and charts** (after 0.9.0, `internal/report/timeline.go`, `internal/chart`): every series with a time
+  (stats lines, Huginn's minute lines and census, CryneX health lines, log messages and Huginn's events per minute)
+  and every event (hitches, CryneX alerts, over-budget reports, message and event minutes per mod) go into one
+  timeline (`Timeline`, JSON schema `version` 1, times are the server's clock stored as UTC milliseconds; series
+  thinned to 3000 points by min/max buckets). One renderer, `chart.js` with `chart.css` (plain SVG, no libraries,
+  no network), draws it on the page (Charts view; the WebAssembly `analyse` returns `timeline`) and in the offline
+  `chart.html` of `muninn -chart` (script, style and data inline, CSP `default-src 'none'`). Stacked small
+  multiples, one y axis each, a shared crosshair and zoom, an event lane with filters. The terminal gets a
+  TIMELINE section with sparklines and `muninn events`.
 - **Script errors and warnings per mod** (built in 0.7.0, `internal/logmsg`): every line with a channel is counted
   and grouped by channel, level and normalized text (numbers to N, UUIDs to `<id>`, resource GUIDs kept);
   continuation lines without a channel belong to the entry before (script exception blocks: reason, class,

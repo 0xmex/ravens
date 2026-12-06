@@ -127,14 +127,16 @@ report; copy the text or save it as `report.txt`. For a single session, **Save f
 for AI tools (see below). **Optional: choose a mod folder** takes the folder with the mod packages (see `-addons`
 below); the page reads only their headers and file lists, even of multi-GB packages. The logs are read inside your browser and never uploaded: the
 page's content security policy only allows requests to the page's own site, which you can check in the browser's
-developer tools (network tab). The footer shows the version, the commit and the SHA-256 of the WebAssembly file;
+developer tools (network tab). For a single session, **Charts** next to **Report** shows the session on one time
+axis (see "Charts" below). The footer shows the version, the commit and the SHA-256 of the WebAssembly file;
 it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
 
 **As a program** (same report, character for character):
 
 ```
-muninn [-o <folder>] [-n] [-addons <folder>]... [-intervals N] [-hitches N] [-messages N] <session folder or console.log>
+muninn [-o <folder>] [-n] [-chart] [-addons <folder>]... [-intervals N] [-hitches N] [-messages N] <session folder or console.log>
 muninn compare <session> <session> [<session> ...]
+muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] [-addons <folder>] <session>
 muninn initcost -config <server config.json> [options]     (see below)
 muninn version
 ```
@@ -152,6 +154,44 @@ version, dependencies and the list of files. With them the report shows the mods
 and maps log messages to the mod they come from. Without `-addons` the messages are still counted, as `unknown`. `compare` takes the
 first session as the baseline. A folder without a `console.log` (such as `<profile>/logs`)
 stands for all sessions in it, in time order, so `muninn compare logs` gives a long-term view.
+
+### Charts and events
+
+The charts put everything the log has with a time on one time axis, one chart under the other: server FPS (from
+`-logStats`, else Huginn's or ServerPerformanceByCryneX's), frame time, players, AI and vehicles, dynamic entities,
+Huginn's events per minute (spawns, deaths, joins, Game Master edits), log messages per minute (errors, warnings,
+script exceptions) and memory. Each chart has its own scale, so a rise in entities and a fall in FPS line up in time.
+Hover over any chart for the values of all charts at that moment; drag across a chart to zoom in, **Show all** to
+go back. A burst far above the rest (a flood of messages at shutdown, say) is cut at the top of its chart and
+marked ▲, so the rest stays readable; hovering shows the real value.
+
+Above the charts a lane shows the events: Huginn's hitches, CryneX alerts, mods over their own budget, script
+exceptions, and on request errors, warnings, spawns, deaths and the other counts per minute. The filters choose the
+kinds, one mod (with `-addons` or the page's mod folder; else messages are `unknown`), and "at least N per minute"
+for the counts, which finds spawn spam or message floods. The chosen events are drawn as thin lines through the
+charts too, and listed with time, mod, count and text in the table below (300 rows at most: narrow the filters or
+zoom in for the rest).
+
+On the page: **Charts** next to **Report**. As a program: `muninn -chart <session>` writes `chart.html` next to
+`report.txt` (with `-n` only `chart.html`). It is one file with the same charts and filters, loads nothing from
+the internet and opens in any browser, offline too. Like `report.txt` it shows the messages as they are, player
+names included: look at it before you share it.
+
+In the terminal, `report.txt` ends with a TIMELINE section: one line per measure over the whole session, each
+character the lowest FPS or the highest value of the rest in its stretch of time (`▁▂▃▄▅▆▇█`, scale from 0 to the
+highest value; `↑` marks a burst above the scale). `muninn events` lists the events with their times, with the same
+filters as the page:
+
+```
+muninn events logs_2026-12-05_14-44-00                              hitches, alerts, over budget, exceptions
+muninn events -kind spawn -min 50 <session>                         minutes with 50 spawns or more
+muninn events -kind error,warning -mod "Kova x ATAK" -addons <folder> <session>
+muninn events -kind all -from 19:00 -to 21:30 <session>             everything in that time (server clock)
+```
+
+Kinds: `hitch`, `alert`, `budget`, `exception`, `error`, `warning`, `spawn`, `death`, `edit`, `pspawn`, `join`,
+`left`, or `all`. Muninn needs nothing else installed for any of this: no Python, no plotting tools, no browser
+extension; `chart.html` needs only a browser.
 
 ### Start-up cost per mod: muninn initcost
 
@@ -250,6 +290,7 @@ messages as they are, player names included.
 | MESSAGES | warnings, errors and script exceptions at start-up (until the world is loaded; they cost no play time) and while running, per mod, the loudest message groups while running with their rate, and the most frequent errors at start-up. A message is mapped to a mod by a script path it names (for an exception: the topmost stack frame in a mod, marked "stack"), by a `$Mod:` path or by a resource file the mod ships; a script path no mod ships means the game's own code (`vanilla`) |
 | SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals |
 | SERVER PERFORMANCE (ServerPerformanceByCryneX) | when that mod is loaded: its FPS estimates (one every few minutes, each over a few seconds), the dynamic entities it counts, the frame time per 1000 entities, a timeline and its FPS alerts. Without `-logStats` this is the only FPS timeline; it shows a slow decline well, but no frame times or hitches |
+| TIMELINE | one sparkline per measure over the session (see "Charts and events") |
 | OTHER MODS' REPORTS | mods that report their own work as over budget (Kova x ATAK, for example "player-store write 35 ms, budget 20 ms": a disk write that holds the server frame), and BetterViewDistance running without a network limit |
 
 Compare: one row per session with frame time, hitches and load, a start-up row (time, compile time, script files,
