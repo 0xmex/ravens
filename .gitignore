@@ -24,3 +24,6 @@ __pycache__/
 /findings.json
 /analyser/report.txt
 /analyser/findings.json
+
+# RavensProbe: the probe scripts muninn writes for a measurement
+/RavensProbe/Scripts/
