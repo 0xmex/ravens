@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.5] - 2026-12-07 (Mess-Workflow)
+
 ### Hinzugefügt
 - Community-Daten: Der Maintainer kann eine nachweislich falsche Einsendung zurückziehen (`muninn data withdraw`,
   Kommentar `/withdraw <Grund>` im Issue); sie bleibt in der Historie und zählt nicht mehr, Status *withdrawn*.
@@ -17,6 +19,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   `muninn data body` schreibt den Issue-Text einer Messung.
 - Einsendungen des Mess-Workflows (`github-actions[bot]`) sind im Index als `ci` markiert; der Maintainer prüft jeden
   Lauf, bevor er einsortiert wird.
+
+### Geändert
+- Repository: Der Ordner `analyser/` heißt jetzt `muninn/`, neben `Huginn/` (Go-Modul `github.com/0xmex/ravens/muninn`).
 
 ## [0.11.4] - 2026-12-06 (Messungen bestätigen)
 

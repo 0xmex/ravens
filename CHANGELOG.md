@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.5] - 2026-12-07 (measuring workflow)
+
 ### Added
 - Community data: the maintainer can withdraw a submission shown to be wrong (`muninn data withdraw`, comment
   `/withdraw <reason>` on its issue); it stays in the history and counts nothing, status *withdrawn*.
@@ -17,6 +19,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   `muninn data body` writes the issue text for a measurement.
 - Submissions of the measuring workflow (`github-actions[bot]`) are marked `ci` in the index; the maintainer reviews
   each run before it is filed.
+
+### Changed
+- Repository: the folder `analyser/` is now `muninn/`, next to `Huginn/` (Go module `github.com/0xmex/ravens/muninn`).
 
 ## [0.11.4] - 2026-12-06 (confirm measurements)
 
