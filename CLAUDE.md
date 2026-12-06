@@ -150,6 +150,11 @@
   sparklines in report.txt, `muninn events`. Look at the charts with headless Brave (`brave --headless=new
   --screenshot=...`, or the DevTools protocol for the page with a file input) before calling it done.
 
+- Client probe (for 1.9.0, 6 December 2026): scripts `HGN_ClientHub`, `HGN_PlayerController`, `HGN_ClientSettings`,
+  `HGN_ClientProbeSystem`, `HGN_SettingsSubMenu`; texts in `translations/hgn_strings.csv` (`tools/hgn_strings.py`);
+  Muninn `internal/report/clients.go`. Open: Ben's Workbench resources (system entry, tab layout, SettingsSuperMenu
+  override, string tables) and the join test.
+
 ## Workflow
 
 - Plan mode before engine work. Small steps, Ben compiles and tests, then continue.
