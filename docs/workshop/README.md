@@ -2,6 +2,8 @@
 
 | File | Use |
 | --- | --- |
+| `thumbnail.png` | Workbench project thumbnail (Project Settings), 512x512, raven only |
+| `thumbnail.png` | Workbench project thumbnail (Project Settings), 512x512, raven only |
 | `preview.png` | Workshop preview image (thumbnail), 1920x1080, under the 2 MB limit |
 | `features.png` | screenshot: what Huginn does |
 | `muninn-charts.png` | screenshot: Muninn's charts on a real 12 h session (149 mods, no Huginn; numbers only) |
@@ -17,3 +19,5 @@ for f in preview features; do
     --screenshot=../$f.png "file://$PWD/$f.html"
 done
 ```
+
+`thumbnail.html` the same way with `--window-size=512,512`.
