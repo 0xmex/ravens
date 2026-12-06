@@ -152,8 +152,10 @@
 
 - Client probe (for 1.9.0, 6 December 2026): scripts `HGN_ClientHub`, `HGN_PlayerController`, `HGN_ClientSettings`,
   `HGN_ClientProbeSystem`, `HGN_SettingsSubMenu`; texts in `translations/hgn_strings.csv` (`tools/hgn_strings.py`);
-  Muninn `internal/report/clients.go`. Open: Ben's Workbench resources (system entry, tab layout, SettingsSuperMenu
-  override, string tables) and the join test.
+  Muninn `internal/report/clients.go`. Workbench resources done (system entry, `HGN_SettingsSubMenu.layout`,
+  `SettingsSuperMenu.layout` override, string tables in Huginn's own definition); join test passed on 6 December 2026
+  (PC, Proton). String tables: every `LanguageDefinition` needs an explicit `Code` line; Workbench omits the default
+  `Code "en_us"` and the game then finds no English table (checked with `WidgetManager.Translate` on the server).
 
 - Script limits (6 December 2026, for 1.9.0): Muninn recognizes both limits in a failed start (findings
   `script_limit_crash`, `init_budget_exceeded`); `muninn initcost -limits` measures the headroom with the probe addon

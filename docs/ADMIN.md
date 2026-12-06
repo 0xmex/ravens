@@ -126,7 +126,8 @@ Their game then measures its own frames the same way the server does and sends o
 worst frame, frames of 50 and 100 ms or more, the slowest second and, where the game reports it, its memory. No name,
 no other data. The server checks each report (at most one per 50 s and player, plausible values only) and writes it
 as a `client` line; the platform comes from the server, not from the client. Switching it on or off takes effect
-with the next minute.
+with the next minute. After joining, the game waits 30 seconds before it measures, so the first report comes about
+a minute and a half after the join.
 
 Ask your players to switch it on before an evening you want to analyse; a few players are enough. Muninn's
 **CLIENTS** section shows them only as pseudonyms (player A, B, ... in the order of their first report) and compares
@@ -136,6 +137,16 @@ Steam or without, Xbox, PlayStation) and puts PC and consoles side by side: when
 weaker hardware is often the cause, and the comparison shows whether PC players are hit too. A minute counts as bad
 when the client stuttered while the server ran smoothly or ran below 30 FPS. To turn client reports off for your server,
 set `"clients": false` in `huginn.json`.
+
+A text you can post for your players (English and German):
+
+> **Help us find the lag:** In the game options, tab **Huginn**, switch on **Share performance with the server**.
+> Your game then sends its frame rate and frame times to our server once a minute, so we can tell server lag from lag
+> on your side. No name and no other data are sent, and you can switch it off at any time.
+
+> **Hilf uns, die Ruckler zu finden:** In den Spieloptionen, Reiter **Huginn**, **Leistungsdaten an den Server
+> senden** einschalten. Dein Spiel schickt dann einmal pro Minute Bildrate und Frame-Zeiten an unseren Server, damit
+> wir Server-Lag von Lag auf deiner Seite unterscheiden können. Kein Name, keine anderen Daten, jederzeit abschaltbar.
 
 **Never start a live server with `-scrDefine HGN_TEST`.** That switch compiles Huginn's test stalls, which hold
 frames on purpose for testing; the log then warns `HGN test stalls are on`.
@@ -438,6 +449,6 @@ between neighbours with their 95 % ranges and verdicts, the modset changes, and 
   usage "as reported internally by the server".
 - Without a clean shutdown the stop line is missing (Muninn says so); the minute lines are still complete.
 - Client probe: a client minute is compared with the server by the time the server logged it, so a stutter within a
-  second or two of a server hitch may land in the neighbouring minute. Whether consoles report memory is not known
-  yet (`mem=` is then missing). Network quality per client is in the `-logStats` lines (`PktLoss`, `Rtt`), not in the
+  second or two of a server hitch may land in the neighbouring minute. Tested on PC so far; Windows under Proton
+  reports no memory, and whether native Windows and consoles do is not known yet (`mem=` is then missing). Network quality per client is in the `-logStats` lines (`PktLoss`, `Rtt`), not in the
   client reports.

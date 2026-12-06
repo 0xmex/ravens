@@ -435,7 +435,8 @@ fixed seed so program and page agree) and a verdict.
 4. **Correlation and hints** in the analyser, reading Huginn's lines; diag server "Slow script" lines once verified.
 5. **Client probe** (1b): options tab with the opt-in setting (13 languages), client sampler, summaries to the
    server, platform per player from the server. Moved back on 5 December 2026: it only measures FPS, causes on the
-   client (meshes, textures, particles) only show in the diag executable.
+   client (meshes, textures, particles) only show in the diag executable. Done for 1.9.0; join test passed on
+   6 December 2026 (PC under Proton: reports once a minute while switched on, none after switching off, no `mem=`).
 6. **Init cost per mod** command.
 7. Workshop release (console compatible: scripts only, small).
 

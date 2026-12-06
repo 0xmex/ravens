@@ -43,7 +43,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   **Leistungsdaten an den Server senden** einschalten (standardmäßig aus; 13 Sprachen). Ihr Spiel schickt dann
   einmal pro Minute eine Zusammenfassung (Frames, schlechtester Frame, lange Frames, langsamste Sekunde, Speicher);
   der Server prüft sie und schreibt eine `client`-Zeile. Jeder Join bekommt eine `player`-Zeile mit der Plattform.
-  Admins können Client-Meldungen mit `"clients": false` in `huginn.json` ablehnen.
+  Admins können Client-Meldungen mit `"clients": false` in `huginn.json` ablehnen. Die Admin-Anleitung enthält
+  einen kurzen Text auf Englisch und Deutsch, den man für die Spieler posten kann.
 - Muninns Abschnitt **CLIENTS**: Joins nach Plattform und die meldenden Spieler unter Pseudonymen (player A, B, …),
   gegliedert nach Plattform (PC mit oder ohne Steam, Xbox, PlayStation) mit PC und Konsolen im direkten Vergleich,
   ihre FPS und Ruckel-Minuten, getrennt danach, ob der Server zur selben Zeit flüssig lief; Befunde `client_lag`,

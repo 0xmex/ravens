@@ -40,7 +40,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - Client probe (opt-in): players can switch on **Share performance with the server** in a new **Huginn** tab of the
   game options (off by default; 13 languages). Their game then sends one summary per minute (frames, worst frame,
   long frames, slowest second, memory); the server checks it and logs a `client` line. Every join gets a `player`
-  line with the platform. Admins can refuse client reports with `"clients": false` in `huginn.json`.
+  line with the platform. Admins can refuse client reports with `"clients": false` in `huginn.json`. The admin
+  guide has a short text in English and German to post for players.
 - Muninn's **CLIENTS** section: joins by platform and the reporting players under pseudonyms (player A, B, ...),
   grouped by platform (PC with Steam or without, Xbox, PlayStation) with PC and consoles side by side, their FPS
   and stutter minutes, split by whether the server ran smoothly at the time; findings `client_lag`,
