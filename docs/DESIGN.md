@@ -283,7 +283,14 @@ from elsewhere was dropped after a test where the server updated two mods into t
 others in older versions, which did not compile together. A server started with a config loads the game without
 mods first, then destroys and reloads it with the mods; the start-up parser keeps only the last load. After a
 failed load it reloads without mods again, so a failed start is a failed run, with the compile error as reason.
-Mods the scenario needs are skipped; the start without mods then runs on Arland (scripts only).
+Mods the scenario needs are measured on vanilla Game Master Everon (`{59AD59368755F41A}Missions/21_GM_Eden.conf`,
+Ben's idea, 6 December 2026) against the full modset on it, as is the start without mods; their script costs
+compare with the rest, their world load only among them. Noise: the 10th to 90th percentile of the differences of
+the mods without scripts (no change in files or classes), the full starts' spread only with fewer than 5 of them; the
+two full starts alone understated it (7 ms against ±40 ms, FschJgRgt modset, 125 starts). Drift: the median world
+load difference of all starts without one mod (295 ms there: the full starts were slower than the rest), subtracted
+from each. The mods downloaded during a measurement are removed at the end (`-keep-mods` keeps them; with `-cache`
+only the new ones go), the dependencies stay in `<out>/packages.json` for `-read`.
 On 6 December 2026 this showed that the published Kunar modset does not compile with the current Workshop versions
 (Silence PVE Remix 1.1.73 against DCO Commanders 1.0.3, `SPDC_Zones.c:562`). One start without mods, two with the full modset (the spread is the noise), one per mod without
 it and the mods that need it; each start is stopped once the server listens, and the Game script module and the

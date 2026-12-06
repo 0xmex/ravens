@@ -122,3 +122,84 @@ func TestClosure(t *testing.T) {
 		t.Errorf("closure %v in %d reads", got, calls)
 	}
 }
+
+func TestNewGroup(t *testing.T) {
+	mk := func(files int, compile, load float64) run {
+		r := run{loadMs: load}
+		r.game.Files, r.game.Classes, r.game.CompileMs = files, files, compile
+		return r
+	}
+	full := []run{mk(100, 1000, 7000), mk(100, 1010, 7400)} // base: compile 1005, load 7200
+	var mods []*run
+	// six mods without scripts: compile around the base, world load about 300 ms faster (drift)
+	for _, d := range []float64{-20, -10, 0, 5, 10, 20} {
+		r := mk(100, 1005+d, 6900+d*2)
+		mods = append(mods, &r)
+	}
+	heavy := mk(60, 900, 6800) // 40 files, 105 ms compile, 400 ms world load (100 after drift)
+	mods = append(mods, &heavy)
+	g := newGroup(full, mods)
+	if g.drift != 300 {
+		t.Errorf("drift %v, want 300", g.drift)
+	}
+	if !strings.HasPrefix(g.noiseFrom, "6 mods without scripts") || g.cLo >= 0 || g.cHi <= 0 || g.cHi > 20 {
+		t.Errorf("noise %q %v..%v", g.noiseFrom, g.cLo, g.cHi)
+	}
+	if got := g.cost(heavy); got != "compile +105 ms, files +40, classes +40, static +0 K, world load +100 ms" {
+		t.Errorf("cost: %s", got)
+	}
+	// too few mods: the full starts give the noise, no drift
+	g = newGroup(full, []*run{&heavy})
+	if g.drift != 0 || !strings.HasPrefix(g.noiseFrom, "2 starts") || g.cHi != 10 || g.lHi != 400 {
+		t.Errorf("small group: %+v", g)
+	}
+}
+
+func TestPercentile(t *testing.T) {
+	xs := []float64{5, 1, 3, 2, 4}
+	if percentile(xs, 50) != 3 || percentile(xs, 0) != 1 || percentile(xs, 100) != 5 || percentile(xs, 25) != 2 {
+		t.Error("percentile")
+	}
+	if xs[0] != 5 {
+		t.Error("percentile sorted its input")
+	}
+}
+
+func TestCleanCache(t *testing.T) {
+	var out strings.Builder
+	// a folder the measurement made: removed as a whole
+	dir := t.TempDir() + "/download"
+	before := cacheEntries(dir)
+	os.MkdirAll(dir+"/addons/New_1", 0o755)
+	os.WriteFile(dir+"/addons/New_1/data.pak", []byte("x"), 0o644)
+	cleanCache(dir, before, &out)
+	if _, err := os.Stat(dir); err == nil {
+		t.Error("new download folder not removed")
+	}
+	// a folder given with -cache: only the new mods go
+	dir = t.TempDir()
+	os.MkdirAll(dir+"/addons/Old_1", 0o755)
+	before = cacheEntries(dir)
+	os.MkdirAll(dir+"/addons/New_2", 0o755)
+	cleanCache(dir, before, &out)
+	if _, err := os.Stat(dir + "/addons/Old_1"); err != nil {
+		t.Error("a mod that was there was removed")
+	}
+	if _, err := os.Stat(dir + "/addons/New_2"); err == nil {
+		t.Error("a downloaded mod was kept")
+	}
+	if !strings.Contains(out.String(), "removed 1 mods") {
+		t.Errorf("output: %s", out.String())
+	}
+}
+
+func TestRunConfigWithoutConfig(t *testing.T) {
+	cfg, _, _, err := modset(Options{Mods: []string{"AAAA"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := runConfig(cfg, &run{mods: []string{"AAAA"}}, 2301)
+	if !strings.Contains(string(b), `"name": "[initcost]"`) {
+		t.Errorf("no server name:\n%s", b)
+	}
+}

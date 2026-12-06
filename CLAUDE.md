@@ -111,7 +111,8 @@
   hints checked against the log content. `muninn compare` compares two or more sessions (modset diff, load check).
   Not yet: trend view. Init cost per mod: `muninn initcost -config <server.json> -cache testdata/initcost/cache
   -o testdata/initcost/<name>` (starts the local server once per mod, ~12 s each; `-read <folder>` evaluates
-  earlier runs; the cache holds the Kunar mods, 2.2 GB).
+  earlier runs; the cache holds the Kunar mods, 2.2 GB; mods already in `-cache` stay, new downloads are removed
+  at the end unless `-keep-mods`).
 - Huginn 0.1.0 (5 December 2026): project `Huginn/` (GUID `6B0B5C75E278A8F2`, symlinked into the Workbench addons),
   `HGN_FrameSamplerSystem` registered via a `ChimeraSystemsConfig.conf` override, prints `HGN 1 start|min|stop` lines;
   verified on the test server (`LOCALMODS=6B0B5C75E278A8F2 tools/run-server.sh`, the server compiles the unpacked

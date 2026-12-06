@@ -160,7 +160,7 @@ server installed on the computer you run it on (Steam, "Arma Reforger Server" un
 connection, and it starts that server many times. Give it your server config:
 
 ```
-muninn initcost -config server.json [-cache <folder>] [-o <folder>] [-scenario <resource>] [-runs N] [-port N] [-server <server folder>]
+muninn initcost -config server.json [-cache <folder>] [-keep-mods] [-o <folder>] [-scenario <resource>] [-runs N] [-port N] [-server <server folder>]
 ```
 
 It starts the server with your full modset twice (the spread of the times is the noise), once without mods, and
@@ -168,14 +168,30 @@ once per mod without that mod (and without the mods that need it, which cannot l
 as soon as the server is ready; a few seconds each, the first one longer because the server downloads the mods.
 Each start uses a copy of your config with other mods, hidden from the server browser, on port 2301 (`-port`),
 and without rcon, a2s, passwords and admins, so it does not disturb a live server on the same machine and keeps no
-passwords in its folders. The mods go into `<out>/download`; give `-cache <folder>` to reuse a folder across
-measurements. Instead of a config, `-mods <GUID>,<GUID>,...` takes a list (scenario: Conflict Arland). The result
+passwords in its folders.
+
+The server downloads the mods itself, into `<out>/download`. **At the end initcost removes what it downloaded**, which
+can be many GB. To keep them, for example to measure again soon, add `-keep-mods`. With `-cache <folder>` the
+server uses that folder instead and only downloads what is missing there; at the end initcost removes only the mods
+that were downloaded during this measurement, the ones that were already in the folder stay. Never point `-cache`
+at your live server's addons folder: the server updates mods in it. The mods' dependencies are saved in
+`<out>/packages.json`, so `-read` works after the mods are gone.
+
+Instead of a config, `-mods <GUID>,<GUID>,...` takes a list (scenario: Conflict Arland). The result
 is printed and written to `initcost.txt`; `-read <folder>` prints an earlier measurement again.
 
 What it tells you: per mod the extra compile time, script files, classes and static memory, and the extra time to
 load the world. Files, classes and memory are exact on any computer; the times depend on the CPU, so compare them
-with the noise line. If your scenario comes from a mod, that mod and the mods it needs cannot be left out; measure
-them with `-scenario` and a vanilla scenario. What it does not tell you: what a mod costs while players are on the
+with the noise line. The noise comes from the mods without scripts: their compile and world load differences are
+chance, so anything in that range means nothing. The drift line says how much faster or slower the starts without
+one mod loaded the world than the full starts on the whole (disk cache, CPU clock); it is subtracted from every
+world load. A mod list (a mod that only pulls in other mods, like a modpack) is measured as its mods, one by one;
+the `mod lists` line is what the list adds itself (its own overrides).
+
+If your scenario comes from a mod, the server cannot load it without that mod. initcost then measures that mod and
+the mods it needs on vanilla Game Master Everon, against the full modset started on Game Master Everon as well. Their
+script costs (compile, files, classes, memory) compare with all the others; their world load only among them, marked
+`[GM Everon]`, since it is another map. The start without mods runs on Game Master Everon too. What it does not tell you: what a mod costs while players are on the
 server. That is what the session logs, Huginn and `muninn compare` are for.
 
 If the full modset does not start (a mod does not compile with the current versions of the others, for example),

@@ -34,6 +34,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.IntVar(&o.Runs, "runs", 2, "starts of the full modset; their spread shows the noise of the times")
 	fs.IntVar(&o.Port, "port", 2301, "UDP port of the test starts (not the live server's)")
 	fs.DurationVar(&o.Timeout, "timeout", 10*time.Minute, "longest wait for one start (the first one may download mods)")
+	fs.BoolVar(&o.KeepMods, "keep-mods", false, "keep the mods the server downloaded during the measurement (they are removed at the end; mods already in -cache always stay)")
 	fs.StringVar(&readDir, "read", "", "evaluate the starts of an earlier measurement in this folder, start nothing")
 	fs.Usage = func() {
 		io.WriteString(w, initcostUsage)

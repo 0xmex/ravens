@@ -8,7 +8,11 @@
 // without rcon, a2s, passwords and admins, so that it neither collides with a live server on the same machine nor
 // leaves passwords in the run folders. The server downloads the mods itself into a cache folder, as a live server
 // does. No -addonsDir with mods from elsewhere: on 6 December 2026 the server updated two mods into the download
-// folder but loaded the others in older versions from -addonsDir, which did not compile together.
+// folder but loaded the others in older versions from -addonsDir, which did not compile together. What it downloaded
+// during the measurement is removed at the end unless KeepMods.
+//
+// When the scenario comes from a mod, the starts without that mod run on FallbackScenario, compared with starts of
+// the full modset on it.
 package initcost
 
 import (
@@ -33,6 +37,12 @@ import (
 // DefaultScenario is used without a config and without -scenario: vanilla Conflict Arland.
 const DefaultScenario = "{C41618FD18E9D714}Missions/23_Campaign_Arland.conf"
 
+// FallbackScenario is vanilla Game Master Everon (data007 Missions/21_GM_Eden.conf, world GM_Eden.ent). When the
+// scenario comes from a mod, the starts without that mod (and the start without mods) load this one instead, and
+// the full modset is started on it as well, so that they have something to compare with.
+const FallbackScenario = "{59AD59368755F41A}Missions/21_GM_Eden.conf"
+const fallbackName = "GM Everon"
+
 // Options set a measurement.
 type Options struct {
 	Config    string   // the admin's server config (JSON); else Mods and Scenario
@@ -45,6 +55,7 @@ type Options struct {
 	Port      int      // UDP port of the test starts
 	Timeout   time.Duration
 	Read      bool // evaluate the runs in Out again, start nothing
+	KeepMods  bool // keep the mods the server downloaded into Cache during this measurement
 }
 
 // run is one server start.
@@ -98,7 +109,10 @@ func Measure(o Options, w io.Writer) error {
 	if o.Cache, err = filepath.Abs(o.Cache); err != nil {
 		return err
 	}
-	total := 1 + o.Runs + len(mods) // vanilla, full starts, one per mod
+	if !o.Read && !o.KeepMods {
+		defer cleanCache(o.Cache, cacheEntries(o.Cache), w)
+	}
+	total := 0 // known once the first start has downloaded the packages
 	interrupt := make(chan os.Signal, 1)
 	signal.Notify(interrupt, os.Interrupt)
 	defer signal.Stop(interrupt)
@@ -112,9 +126,17 @@ func Measure(o Options, w io.Writer) error {
 		r.mods = without(mods, r.removed)
 		if r.skipped == "" {
 			if o.Read {
-				r.err = readRun(filepath.Join(out, r.label), r)
+				if _, err := os.Stat(filepath.Join(out, r.label)); err != nil && r.label != "full-1" {
+					r.skipped = "not started in this measurement"
+				} else {
+					r.err = readRun(filepath.Join(out, r.label), r)
+				}
 			} else {
-				fmt.Fprintf(w, "start %d/%d %s (%d mods) ... ", i+1, total, r.label, len(r.mods))
+				count := fmt.Sprint(i + 1)
+				if total > 0 {
+					count += fmt.Sprintf("/%d", total)
+				}
+				fmt.Fprintf(w, "start %s %s (%d mods) ... ", count, r.label, len(r.mods))
 				t := time.Now()
 				r.err = start(o, cfg, filepath.Join(out, r.label), r, interrupt)
 				if errors.Is(r.err, errInterrupted) {
@@ -139,14 +161,14 @@ func Measure(o Options, w io.Writer) error {
 		if !planned && r.label == "full-1" {
 			// the full start has downloaded what was missing: now the packages tell the dependencies
 			planned = true
-			pkgs = packages([]string{filepath.Join(o.Cache, "addons")}, mods)
+			var owner string
+			pkgs, owner = planData(out, o, mods, scenario)
 			for _, p := range pkgs {
 				if names[p.GUID] == "" || names[p.GUID] == p.GUID {
 					names[p.GUID] = p.DisplayName()
 				}
 			}
 			fullLabel := "full-%d"
-			owner := scenarioOwner(scenario, pkgs)
 			if flat, lists := flatten(mods, pkgs, owner); len(lists) > 0 {
 				// the config names mod lists: their mods are measured one by one against the modset without
 				// the lists; the first start (config as given) gives the lists' own content
@@ -161,7 +183,7 @@ func Measure(o Options, w io.Writer) error {
 			}
 			v := &run{label: "vanilla", removed: mods}
 			if owner != "" {
-				v.world = DefaultScenario // the mod's scenario cannot load without mods
+				v.world = FallbackScenario // the mod's scenario cannot load without mods
 			}
 			plan = append(plan, v)
 			from := 2
@@ -171,11 +193,17 @@ func Measure(o Options, w io.Writer) error {
 			for i := from; i <= o.Runs; i++ {
 				plan = append(plan, &run{label: fmt.Sprintf(fullLabel, i)})
 			}
+			if owner != "" {
+				// the starts without the scenario's mod load the fallback scenario: the full modset on it too
+				for i := 1; i <= o.Runs; i++ {
+					plan = append(plan, &run{label: fmt.Sprintf("full-gm-%d", i), world: FallbackScenario})
+				}
+			}
 			for _, g := range mods {
 				nr := &run{label: "without-" + g, target: g, removed: withDependents(g, mods, pkgs)}
 				for _, x := range nr.removed {
 					if x == owner {
-						nr.skipped = "the scenario comes from " + names[owner] + " (measure it with -scenario and a vanilla scenario)"
+						nr.world = FallbackScenario
 					}
 				}
 				plan = append(plan, nr)
@@ -424,8 +452,10 @@ func runConfig(cfg map[string]any, r *run, port int) ([]byte, error) {
 		delete(g, "password")
 		delete(g, "passwordAdmin")
 		delete(g, "admins")
-		if n, ok := g["name"].(string); ok {
+		if n, ok := g["name"].(string); ok && n != "" {
 			g["name"] = "[initcost] " + n
+		} else {
+			g["name"] = "[initcost]" // the server requires a name
 		}
 	}
 	return json.MarshalIndent(c, "", "  ")
@@ -592,9 +622,174 @@ func read(r *run) error {
 	return nil
 }
 
+// planData is what the plan needs from the mod packages: the packages (dependencies, scripts) and the mod that
+// holds the scenario. A measurement saves it in <out>/packages.json, because the downloaded mods are removed at the
+// end; -read takes it from there (older measurements: from the download folder).
+func planData(out string, o Options, mods []string, scenario string) ([]modpkg.Package, string) {
+	var saved struct {
+		ScenarioOwner string
+		Packages      []modpkg.Package
+	}
+	path := filepath.Join(out, "packages.json")
+	if o.Read {
+		if b, err := os.ReadFile(path); err == nil && json.Unmarshal(b, &saved) == nil {
+			return saved.Packages, saved.ScenarioOwner
+		}
+	}
+	pkgs := packages([]string{filepath.Join(o.Cache, "addons")}, mods)
+	owner := scenarioOwner(scenario, pkgs)
+	if !o.Read {
+		saved.ScenarioOwner = owner
+		for _, p := range pkgs {
+			p.Files = nil // only the scenario's owner needs them, and that is already found
+			saved.Packages = append(saved.Packages, p)
+		}
+		if b, err := json.MarshalIndent(saved, "", " "); err == nil {
+			os.WriteFile(path, b, 0o644)
+		}
+	}
+	return pkgs, owner
+}
+
+// cacheEntries returns the mod folders already in the download folder, nil if the folder does not exist.
+func cacheEntries(cache string) map[string]bool {
+	if _, err := os.Stat(cache); err != nil {
+		return nil
+	}
+	have := map[string]bool{}
+	es, _ := os.ReadDir(filepath.Join(cache, "addons"))
+	for _, e := range es {
+		have[e.Name()] = true
+	}
+	return have
+}
+
+// cleanCache removes what the server downloaded during the measurement: the whole folder if it did not exist
+// before, else only the mod folders that are new in its addons folder. Mods that were there stay.
+func cleanCache(cache string, before map[string]bool, w io.Writer) {
+	if before == nil {
+		size := dirSize(cache)
+		if err := os.RemoveAll(cache); err != nil {
+			fmt.Fprintf(w, "! could not remove the downloaded mods: %v\n", err)
+			return
+		}
+		if size > 0 {
+			fmt.Fprintf(w, "removed the downloaded mods (%s, %s); -keep-mods keeps them\n", cache, sizeText(size))
+		}
+		return
+	}
+	es, _ := os.ReadDir(filepath.Join(cache, "addons"))
+	var n int
+	var size int64
+	for _, e := range es {
+		if before[e.Name()] {
+			continue
+		}
+		dir := filepath.Join(cache, "addons", e.Name())
+		size += dirSize(dir)
+		if err := os.RemoveAll(dir); err != nil {
+			fmt.Fprintf(w, "! could not remove %s: %v\n", dir, err)
+			continue
+		}
+		n++
+	}
+	if n > 0 {
+		fmt.Fprintf(w, "removed %d mods downloaded during the measurement from %s (%s); the %d that were there stay; -keep-mods keeps all\n",
+			n, cache, sizeText(size), len(before))
+	}
+}
+
+func dirSize(dir string) int64 {
+	var size int64
+	filepath.WalkDir(dir, func(_ string, d os.DirEntry, err error) error {
+		if err == nil && d.Type().IsRegular() {
+			if fi, err := d.Info(); err == nil {
+				size += fi.Size()
+			}
+		}
+		return nil
+	})
+	return size
+}
+
+func sizeText(b int64) string {
+	if b >= 1<<30 {
+		return fmt.Sprintf("%.1f GB", float64(b)/(1<<30))
+	}
+	return fmt.Sprintf("%d MB", b>>20)
+}
+
+// group holds the starts on one scenario: the full modset's average and how much the starts without one mod
+// differ from it when nothing real changes.
+type group struct {
+	base      run
+	full      []run
+	drift     float64 // world load: median difference of the starts without one mod, subtracted from each
+	noiseFrom string
+	cLo, cHi  float64 // compile difference that means nothing
+	lLo, lHi  float64 // world load difference (after drift) that means nothing
+}
+
+// minSamples is the least number of starts that drift and noise are taken from.
+const minSamples = 5
+
+// newGroup works out the base, drift and noise of the starts on one scenario. Drift: the starts without one mod
+// often load the world faster or slower than the full starts as a whole (disk cache, CPU clock); the median over
+// all of them is taken as that offset, which assumes the typical mod adds no measurable world load. Noise: the
+// mods without scripts change nothing in the script module, so their compile and world load differences are the
+// noise (10th to 90th percentile); with too few of them, the spread of the full starts.
+func newGroup(full []run, mods []*run) *group {
+	g := &group{full: full, base: average(full)}
+	var loads, cs, ls []float64
+	for _, r := range mods {
+		loads = append(loads, g.base.loadMs-r.loadMs)
+	}
+	if len(loads) >= minSamples {
+		g.drift = percentile(loads, 50)
+	}
+	for _, r := range mods {
+		if r.game.Files == g.base.game.Files && r.game.Classes == g.base.game.Classes {
+			cs = append(cs, g.base.game.CompileMs-r.game.CompileMs)
+			ls = append(ls, g.base.loadMs-r.loadMs-g.drift)
+		}
+	}
+	if len(cs) >= minSamples {
+		g.noiseFrom = fmt.Sprintf("%d mods without scripts", len(cs))
+		g.cLo, g.cHi = percentile(cs, 10), percentile(cs, 90)
+		g.lLo, g.lHi = percentile(ls, 10), percentile(ls, 90)
+	} else if len(full) > 1 {
+		g.noiseFrom = fmt.Sprintf("%d starts of the full modset", len(full))
+		lo, hi := spread(full, func(r run) float64 { return r.game.CompileMs })
+		g.cLo, g.cHi = lo-hi, hi-lo
+		lo, hi = spread(full, func(r run) float64 { return r.loadMs })
+		g.lLo, g.lHi = lo-hi, hi-lo
+	}
+	return g
+}
+
+// cost is what the full modset has more than run r, the world load without the drift.
+func (g *group) cost(r run) string {
+	return fmt.Sprintf("%s, world load %+.0f ms", scriptCost(g.base, r), g.base.loadMs-r.loadMs-g.drift)
+}
+
+func (g *group) describe(p func(string, ...any), name string) {
+	p("  full modset   %s%d script files, %d classes, %d K static memory, compile %.0f ms, world load %.0f ms (%d starts)",
+		name, g.base.game.Files, g.base.game.Classes, g.base.game.StaticKB, g.base.game.CompileMs, g.base.loadMs, len(g.full))
+	if g.noiseFrom != "" {
+		p("  noise         %sfrom %s: compile %+.0f to %+.0f ms, world load %+.0f to %+.0f ms (smaller differences mean nothing)",
+			name, g.noiseFrom, g.cLo, g.cHi, g.lLo, g.lHi)
+	}
+	if g.drift != 0 {
+		p("  drift         %sthe starts without one mod loaded the world %.0f ms %s than the full starts (median);",
+			name, abs(g.drift), map[bool]string{true: "faster", false: "slower"}[g.drift > 0])
+		p("                that is subtracted from each world load below")
+	}
+}
+
 func result(w io.Writer, scenario, out string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string) {
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
-	var full []run
+	full := map[string][]run{}
+	measured := map[string][]*run{}
 	var vanilla *run
 	for _, r := range runs {
 		if r.err != nil || r.skipped != "" || r.first {
@@ -603,8 +798,10 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 		switch {
 		case r.label == "vanilla":
 			vanilla = r
+		case r.target != "":
+			measured[r.world] = append(measured[r.world], r)
 		case strings.HasPrefix(r.label, "full-"):
-			full = append(full, *r)
+			full[r.world] = append(full[r.world], *r)
 		}
 	}
 	p("INIT COST PER MOD (muninn initcost)")
@@ -613,7 +810,7 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 	for _, c := range collections {
 		p("  mod list      %s: measured as the mods it needs, one by one", names[c])
 	}
-	if len(full) == 0 {
+	if len(full[""]) == 0 {
 		for _, r := range runs {
 			if r.label == "full-1" && r.err != nil {
 				p("  ! nothing to compare, the full modset %v", r.err)
@@ -622,14 +819,18 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 		}
 		return
 	}
-	base := average(full)
-	p("  full modset   %d mods, compile %.0f ms, %d script files, %d classes, %d K static memory, world load %.0f ms",
-		len(mods), base.game.CompileMs, base.game.Files, base.game.Classes, base.game.StaticKB, base.loadMs)
-	if len(full) > 1 {
-		lo, hi := spread(full, func(r run) float64 { return r.game.CompileMs })
-		llo, lhi := spread(full, func(r run) float64 { return r.loadMs })
-		p("  noise         %d starts of the full modset: compile %.0f to %.0f ms, world load %.0f to %.0f ms (smaller differences mean nothing)",
-			len(full), lo, hi, llo, lhi)
+	groups := map[string]*group{}
+	for world, fs := range full {
+		groups[world] = newGroup(fs, measured[world])
+	}
+	main := groups[""]
+	p("  mods          %d", len(mods))
+	main.describe(p, "")
+	if alt := groups[FallbackScenario]; alt != nil {
+		p("  fallback      the scenario's mod and the mods it needs are measured on %s (%s), against the full modset",
+			fallbackName, FallbackScenario)
+		p("                on it: their script costs compare with the others, their world load only among them")
+		alt.describe(p, fallbackName+": ")
 	}
 	for _, r := range runs {
 		if r.first && r.err == nil && len(collections) > 0 {
@@ -637,14 +838,17 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 			for _, c := range collections {
 				ns = append(ns, names[c])
 			}
-			p("  mod lists     own content of %s: %s", strings.Join(ns, ", "), cost(*r, base))
+			p("  mod lists     own content of %s: %s", strings.Join(ns, ", "), cost(*r, main.base))
 		}
 	}
 	if vanilla != nil {
-		if vanilla.world != "" {
-			p("  all mods      %s (without mods on %s: the world load is not comparable)", scriptCost(base, *vanilla), vanilla.world)
-		} else {
-			p("  all mods      %s", cost(base, *vanilla))
+		switch g := groups[vanilla.world]; {
+		case g != nil && vanilla.world != "":
+			p("  all mods      %s (on %s)", cost(g.base, *vanilla), fallbackName)
+		case g != nil:
+			p("  all mods      %s", cost(g.base, *vanilla))
+		default:
+			p("  all mods      %s (without mods on another scenario: the world load is not comparable)", scriptCost(main.base, *vanilla))
 		}
 	}
 	if missing := len(mods) - countIn(pkgs, mods); missing > 0 {
@@ -671,13 +875,20 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 		if len(others) > 0 {
 			label += " (+ " + strings.Join(others, ", ") + ")"
 		}
+		g := groups[r.world]
 		switch {
 		case r.skipped != "":
 			lines = append(lines, line{fmt.Sprintf("  %-52s not measured: %s", label, r.skipped), -2})
 		case r.err != nil:
 			lines = append(lines, line{fmt.Sprintf("  %-52s failed: %v", label, r.err), -1})
+		case g == nil:
+			lines = append(lines, line{fmt.Sprintf("  %-52s not measured: the full modset did not start on %s", label, fallbackName), -1})
 		default:
-			lines = append(lines, line{fmt.Sprintf("  %-52s %s", label, cost(base, *r)), base.game.StaticKB - r.game.StaticKB})
+			text := fmt.Sprintf("  %-52s %s", label, g.cost(*r))
+			if r.world != "" {
+				text += " [" + fallbackName + "]"
+			}
+			lines = append(lines, line{text, g.base.game.StaticKB - r.game.StaticKB})
 		}
 	}
 	sort.SliceStable(lines, func(i, j int) bool { return lines[i].static > lines[j].static })
@@ -729,6 +940,25 @@ func average(rs []run) run {
 	a.game.CompileMs = c / float64(len(rs))
 	a.loadMs = l / float64(len(rs))
 	return a
+}
+
+// percentile of xs (linear between neighbours); xs is not changed.
+func percentile(xs []float64, q float64) float64 {
+	s := append([]float64(nil), xs...)
+	sort.Float64s(s)
+	pos := q / 100 * float64(len(s)-1)
+	i := int(pos)
+	if i+1 >= len(s) {
+		return s[len(s)-1]
+	}
+	return s[i] + (pos-float64(i))*(s[i+1]-s[i])
+}
+
+func abs(x float64) float64 {
+	if x < 0 {
+		return -x
+	}
+	return x
 }
 
 func spread(rs []run, f func(run) float64) (lo, hi float64) {

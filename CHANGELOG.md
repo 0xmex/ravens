@@ -20,6 +20,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   server: it starts the server once per mod with a copy of your config, without that mod, and lists the extra
   compile time, script files, classes, static memory and world load of each. It also tells when the modset does
   not start at all, with the script error.
+  Mod lists (mods that only pull in others) are measured as their mods, one by one, plus their own content. The
+  noise comes from the mods without scripts, and the world load is corrected for the drift between the starts. If
+  the scenario comes from a mod, that mod and the mods it needs are measured on vanilla Game Master Everon. The
+  mods the server downloaded during the measurement are removed at the end (`-keep-mods` keeps them).
 
 ## [0.7.0] - 2026-12-06 (messages per mod, mod packages, huginn.json)
 
