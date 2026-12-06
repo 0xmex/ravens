@@ -9,6 +9,15 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Community data: the maintainer can withdraw a submission shown to be wrong (`muninn data withdraw`, comment
+  `/withdraw <reason>` on its issue); it stays in the history and counts nothing, status *withdrawn*.
+- `muninn data watch` plans the measuring workflow of ravens-data from a watchlist (Workshop authors, name parts,
+  mods, mod lists): the mods whose current versions have no value yet, in groups for one runner each.
+  `muninn data body` writes the issue text for a measurement.
+- Submissions of the measuring workflow (`github-actions[bot]`) are marked `ci` in the index; the maintainer reviews
+  each run before it is filed.
+
 ## [0.11.4] - 2026-12-06 (confirm measurements)
 
 ### Added

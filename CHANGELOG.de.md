@@ -9,6 +9,15 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Community-Daten: Der Maintainer kann eine nachweislich falsche Einsendung zurückziehen (`muninn data withdraw`,
+  Kommentar `/withdraw <Grund>` im Issue); sie bleibt in der Historie und zählt nicht mehr, Status *withdrawn*.
+- `muninn data watch` plant den Mess-Workflow von ravens-data aus einer Watchlist (Workshop-Autoren, Namensteile,
+  Mods, Modlisten): die Mods, deren aktuelle Versionen noch keinen Wert haben, in Gruppen für je einen Runner.
+  `muninn data body` schreibt den Issue-Text einer Messung.
+- Einsendungen des Mess-Workflows (`github-actions[bot]`) sind im Index als `ci` markiert; der Maintainer prüft jeden
+  Lauf, bevor er einsortiert wird.
+
 ## [0.11.4] - 2026-12-06 (Messungen bestätigen)
 
 ### Hinzugefügt
