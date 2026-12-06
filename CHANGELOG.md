@@ -9,6 +9,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- The web page has a new layout: a top bar, the pickers as cards, a compact bar once logs are loaded and a toolbar
+  that stays at the top; named fonts instead of the desktop's UI font (which is monospace on some Linux desktops);
+  the `findings.json` lengths moved into a small menu. Charts fit narrow windows, and the event table scrolls on its
+  own instead of widening the page.
+
 ## [0.10.0] - 2026-12-06 (charts)
 
 ### Added

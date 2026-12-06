@@ -192,7 +192,10 @@
     let geo = null; // geometry of the last draw, for hover and zoom
     function draw() {
       stack.textContent = "";
-      const width = Math.max(320, root.clientWidth || 800);
+      // the content width: the root's padding and the stack's border are not drawing room
+      const cs = getComputedStyle(root);
+      const inner = root.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+      const width = Math.max(320, inner || 800);
       const plotW = width - PAD_L - PAD_R;
       const x = (t) => PAD_L + ((t - state.t0) / (state.t1 - state.t0)) * plotW;
       rangeText.textContent = `${clock(state.t0, multiDay)} – ${clock(state.t1, multiDay)} (server time)`;
@@ -433,11 +436,14 @@
       if (t1 - t0 >= 10000) { state.t0 = t0; state.t1 = t1; draw(); }
     });
 
-    draw();
+    // the width is taken before drawing: the drawing may add the page's scroll bar and so narrow the root
     let w = root.clientWidth;
-    new ResizeObserver(() => {
+    draw();
+    if (root.rvObserver) root.rvObserver.disconnect(); // render again on the same root: one observer only
+    root.rvObserver = new ResizeObserver(() => {
       if (root.clientWidth !== w) { w = root.clientWidth; draw(); }
-    }).observe(root);
+    });
+    root.rvObserver.observe(root);
   }
 
   global.RavensChart = { render };

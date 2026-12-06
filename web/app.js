@@ -77,6 +77,7 @@ function status(text, error = false) {
 async function start(list) {
   sessions = addFiles(list);
   cache = new Map();
+  document.body.classList.add("has-result");
   $("result").hidden = false;
   $("report").textContent = "";
   const view = $("view");

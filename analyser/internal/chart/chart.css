@@ -11,7 +11,7 @@
   --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
   position: relative;
   color: var(--rv-ink);
-  font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 13px/1.4 "Inter", "Segoe UI", "SF Pro Text", -apple-system, "Helvetica Neue", "Noto Sans", Roboto, Cantarell, "Ubuntu", "Liberation Sans", "DejaVu Sans", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   .rv-chart {
@@ -79,9 +79,11 @@
 .f1 { fill: var(--s1); } .f2 { fill: var(--s2); } .f3 { fill: var(--s3); } .f4 { fill: var(--s4); }
 .f5 { fill: var(--s5); } .f6 { fill: var(--s6); } .f7 { fill: var(--s7); } .f8 { fill: var(--s8); }
 .rv-events h3 { font-size: 1rem; margin: 1rem 0 .4rem; }
-.rv-events table { border-collapse: collapse; width: 100%; }
+.rv-events { overflow-x: auto; }
+.rv-events table { border-collapse: collapse; width: 100%; min-width: 40rem; }
 .rv-events th, .rv-events td { text-align: left; padding: .2rem .5rem; border-bottom: 1px solid var(--rv-grid); vertical-align: top; }
 .rv-events th { color: var(--rv-ink-2); font-weight: 600; }
 .rv-events td .rv-key { margin-right: .35rem; }
 .rv-t, .rv-n { font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rv-msg { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; word-break: break-word; }
+.rv-msg { font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 12px; word-break: break-word; }
+.rv-events td:nth-child(2) { white-space: nowrap; }

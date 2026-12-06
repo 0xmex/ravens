@@ -17,68 +17,100 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<header>
-  <h1>Muninn <span class="sub">Arma Reforger server log analyser</span></h1>
-  <p class="lead">Part of <a href="https://github.com/0xmex/ravens">Ravens</a>. Pick a session's
-    <code>console.log</code> or a logs folder, and Muninn reports frame times, hitches, load and start parameter
-    problems, and draws FPS, players, AI, entities and log messages on one time axis with the events filtered by
-    kind and mod. Several sessions are compared, the first one is the baseline. For a single session you can also save
-    <code>findings.json</code>, a compact summary to hand to an AI assistant (no player names, paths shortened,
-    passwords and addresses removed).</p>
-  <p class="trust"><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads
-    nothing from other servers and cannot send data anywhere. Prefer a program?
-    <a href="https://github.com/0xmex/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</p>
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="./">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c3-1 5-4 6-7 1-3 3-5 7-5 2 0 3 1 4 2l2 1-2 1c0 4-2 8-6 10l1 4h-2l-1-3-3 1v2H7v-2c-2 0-3-1-4-4z"/></svg>
+      <span class="brand-name">Muninn</span>
+      <span class="brand-sub">Arma Reforger server log analyser</span>
+    </a>
+    <nav class="nav">
+      <a href="https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md">Admin guide</a>
+      <a href="https://github.com/0xmex/ravens/releases">Download</a>
+      <a href="https://github.com/0xmex/ravens">GitHub</a>
+    </nav>
+  </div>
 </header>
 
-<main>
+<main class="wrap">
+  <section id="intro" class="intro">
+    <h1>What slows your server down?</h1>
+    <p class="lead">Pick a session's <code>console.log</code> or a whole logs folder. Muninn reports frame times,
+      hitches, load and start parameter problems, draws the session on one time axis, and compares sessions, the first
+      one being the baseline. Part of <a href="https://github.com/0xmex/ravens">Ravens</a>.</p>
+    <ul class="features">
+      <li><strong>Report</strong><span>Frame times, hitches, start-up, log messages per mod, other mods' measurements.</span></li>
+      <li><strong>Charts</strong><span>FPS, players, AI, entities and log messages on one time axis, events filtered by kind and mod.</span></li>
+      <li><strong>findings.json</strong><span>A compact summary for an AI assistant: no player names, paths shortened, passwords removed.</span></li>
+    </ul>
+  </section>
+
   <section id="drop" class="drop" tabindex="-1" aria-labelledby="drop-title">
-    <h2 id="drop-title">Choose logs</h2>
-    <p>Drop files or folders here, or</p>
-    <div class="buttons">
-      <label class="button">Choose console.log files
-        <input id="pick-files" type="file" multiple accept=".log,text/plain">
-      </label>
-      <label class="button">Choose a logs folder
-        <input id="pick-folder" type="file" webkitdirectory multiple>
-      </label>
+    <div class="card pick">
+      <h2 id="drop-title">Logs</h2>
+      <p class="drop-here">Drop files or folders anywhere on the page, or</p>
+      <div class="buttons">
+        <label class="button">Choose console.log files
+          <input id="pick-files" type="file" multiple accept=".log,text/plain">
+        </label>
+        <label class="button">Choose a logs folder
+          <input id="pick-folder" type="file" webkitdirectory multiple>
+        </label>
+      </div>
+      <p class="hint">In a folder Muninn takes every <code>console.log</code> (one per session folder
+        <code>logs_&lt;date&gt;_&lt;time&gt;</code>), sorted by path, which is their order in time.</p>
     </div>
-    <p class="hint">In a folder Muninn looks for every <code>console.log</code> (one per session folder
-      <code>logs_&lt;date&gt;_&lt;time&gt;</code>) and sorts them by path, which is their order in time.</p>
-    <div class="buttons">
-      <label class="button secondary">Optional: choose a mod folder
-        <input id="pick-mods" type="file" webkitdirectory multiple>
-      </label>
-      <span id="mods-status"></span>
+    <div class="card mods">
+      <h2>Mod folder <span class="tag">optional</span></h2>
+      <p class="hint">The server's <code>addons</code> folder or the game's Workshop download folder. Muninn reads the
+        modset's names, versions, dependencies and file lists to map log messages to mods.</p>
+      <div class="buttons">
+        <label class="button secondary">Choose a mod folder
+          <input id="pick-mods" type="file" webkitdirectory multiple>
+        </label>
+        <span id="mods-status"></span>
+      </div>
     </div>
-    <p class="hint">The server's <code>addons</code> folder or the game's Workshop download folder. Muninn reads
-      the modset's packages there (names, versions, dependencies, file lists) to map log messages to mods. Only the
-      file lists are read, nothing is uploaded.</p>
+    <p class="trust"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>
+      <span><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads nothing
+      from other servers and cannot send data anywhere. Prefer a program?
+      <a href="https://github.com/0xmex/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</span></p>
   </section>
 
   <section id="result" hidden aria-live="polite">
     <div class="toolbar">
-      <label for="view">Show</label>
-      <select id="view"></select>
-      <span id="tabs" class="tabs" role="tablist" hidden>
-        <button id="tab-report" type="button" role="tab" aria-selected="true">Report</button>
-        <button id="tab-charts" type="button" role="tab" aria-selected="false">Charts</button>
-      </span>
-      <button id="copy" type="button">Copy</button>
-      <button id="save" type="button">Save as report.txt</button>
-      <span id="findings-tools" hidden>
-        <button id="save-findings" type="button">Save findings.json</button>
-        <label title="worst -logStats intervals in findings.json">intervals <input id="lim-intervals" type="number" min="0" max="100" value="10"></label>
-        <label title="Huginn hitches in findings.json">hitches <input id="lim-hitches" type="number" min="0" max="100" value="10"></label>
-        <label title="loudest message groups in findings.json">messages <input id="lim-messages" type="number" min="0" max="100" value="10"></label>
-      </span>
+      <div class="toolbar-group">
+        <label for="view" class="sr-only">Session</label>
+        <select id="view"></select>
+        <span id="tabs" class="tabs" role="tablist" hidden>
+          <button id="tab-report" type="button" role="tab" aria-selected="true">Report</button>
+          <button id="tab-charts" type="button" role="tab" aria-selected="false">Charts</button>
+        </span>
+      </div>
+      <div class="toolbar-group">
+        <button id="copy" type="button">Copy</button>
+        <button id="save" type="button">Save report.txt</button>
+        <span id="findings-tools" hidden>
+          <button id="save-findings" type="button" class="primary">Save findings.json</button>
+          <details class="limits">
+            <summary>Lengths</summary>
+            <div class="limits-body">
+              <p>How many entries <code>findings.json</code> lists (0 to 100).</p>
+              <label>worst <code>-logStats</code> intervals <input id="lim-intervals" type="number" min="0" max="100" value="10"></label>
+              <label>Huginn hitches <input id="lim-hitches" type="number" min="0" max="100" value="10"></label>
+              <label>loudest message groups <input id="lim-messages" type="number" min="0" max="100" value="10"></label>
+            </div>
+          </details>
+        </span>
+      </div>
     </div>
     <p id="status" role="status"></p>
     <pre id="report" tabindex="0"></pre>
-    <div id="charts" hidden></div>
+    <div id="charts" class="charts" hidden></div>
   </section>
 </main>
 
-<footer>
+<footer class="wrap">
   <p id="build">Loading Muninn…</p>
   <p>MIT license. Arma Reforger is the property of Bohemia Interactive a.s.; Ravens is not affiliated with or endorsed
     by Bohemia Interactive.</p>
