@@ -12,7 +12,9 @@
 - Design: `docs/DESIGN.md` (read it first). It lists what is verified measurable and what is not. Admin guide:
   `docs/ADMIN.md`. Changes: `CHANGELOG.md` and `CHANGELOG.de.md`. License: MIT (decided 5 December 2026, also for
   Huginn on the Workshop, entered there as a custom license).
-- Versioning like QM: `<Reforger minor>.<feature>.<patch>`, `0.x.y` during development, Huginn and Muninn share one
+- Versioning (Ben, 6 December 2026): `<Reforger major>.<Reforger minor>.<release>`, the release counter starting at 0
+  for each Reforger version; first public release 1.9.0 (then 1.9.1, ...; Reforger 1.10 gives 1.10.0). `0.x.y`
+  until then. Huginn and Muninn share one
   number (`HGN_VERSION` in `HGN_FrameSamplerSystem.c`, `version` in `analyser/cmd/muninn/main.go`). Update
   `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at the
   latest; tag `v<version>`, no tag without the German section.

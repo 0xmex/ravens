@@ -2,7 +2,8 @@
 
 Alle nennenswerten Änderungen an Ravens stehen hier.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
-Versionen: `<Reforger-Minor>.<Feature>.<Patch>` ab der ersten öffentlichen Version, `0.x.y` während der Entwicklung.
+Versionen: `<Reforger-Major>.<Reforger-Minor>.<Release>` ab der ersten öffentlichen Version (1.9.0), der
+Release-Zähler beginnt mit jeder Reforger-Version bei 0; `0.x.y` während der Entwicklung.
 Huginn (Mod) und Muninn (Analyse-Programm) haben eine gemeinsame Versionsnummer und erscheinen zusammen.
 Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 

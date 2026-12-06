@@ -12,7 +12,10 @@ documentation: [ADMIN.md](ADMIN.md); changes per release: [CHANGELOG.md](../CHAN
 
 ## Versioning
 
-`<Reforger minor>.<feature>.<patch>` from the first public release on, `0.x.y` during development. Huginn and Muninn
+`<Reforger major>.<Reforger minor>.<release>` from the first public release on (decided by Ben on 6 December
+2026): the Reforger version the release is built for, then a release counter from 0 that starts again with each
+new Reforger version. The first public release is 1.9.0, then 1.9.1, 1.9.2 and so on; for Reforger 1.10 the
+next is 1.10.0. `0.x.y` during development. Huginn and Muninn
 share one version number and are released together (Huginn's start line and `muninn version` show it). Every
 release gets a tag `v<version>` and a section in `CHANGELOG.md` and `CHANGELOG.de.md`. Huginn's line format has its
 own number (`HGN 1`), raised only when a change would break older Muninn versions.
