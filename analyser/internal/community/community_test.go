@@ -245,3 +245,51 @@ func TestKnownConfirmed(t *testing.T) {
 		}
 	}
 }
+
+func TestWithdraw(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Add(dir, measurement(), 1, "alice", "2026-12-07"); err != nil {
+		t.Fatal(err)
+	}
+	other := measurement()
+	other.Mods[0].Limits.Types = 160 // wrong, say by a Muninn bug
+	if res, err := Add(dir, other, 2, "github-actions[bot]", "2026-12-08"); err != nil || res[1].Status != Differs {
+		t.Fatalf("bot submission: %v %+v", err, res)
+	}
+	res, err := Withdraw(dir, 2, "measured with a Muninn bug (#9)", "2026-12-09")
+	if err != nil || len(res) != 2 || res[1].Status != Submitted {
+		t.Fatalf("withdraw #2: %v %+v", err, res)
+	}
+	if _, err := Withdraw(dir, 2, "again", "2026-12-09"); err == nil {
+		t.Error("withdrawing twice should fail")
+	}
+	if _, err := Withdraw(dir, 1, "", "2026-12-09"); err == nil {
+		t.Error("withdrawing without a reason should fail")
+	}
+	// all of a key's submissions withdrawn: status withdrawn, measured again by -skip-known
+	if _, err := Withdraw(dir, 1, "wrong game version", "2026-12-09"); err != nil {
+		t.Fatal(err)
+	}
+	f, _ := os.Open(filepath.Join(dir, "index.json"))
+	defer f.Close()
+	idx, _ := ReadIndex(f)
+	for _, e := range idx {
+		if e.Status != Withdrawn {
+			t.Errorf("%s: %s", e.GUID, e.Status)
+		}
+	}
+	core := []initcost.Dep{{GUID: "CCCC00000000000C", Name: "Core", Version: "1.0"}}
+	if st := Known(idx, false)("1.9.0.42", "AAAA00000000000A", "2.1", core); st != "" {
+		t.Errorf("withdrawn entry skipped: %q", st)
+	}
+	// a new submission revives the key with its own values
+	if res, err := Add(dir, other, 3, "bob", "2026-12-10"); err != nil || res[1].Status != Submitted {
+		t.Fatalf("after withdrawal: %v %+v", err, res)
+	}
+	b, _ := os.ReadFile(filepath.Join(dir, "mods", "AAAA00000000000A.json"))
+	var mf File
+	json.Unmarshal(b, &mf)
+	if e := mf.Entries[0]; e.Values.Types != 160 || len(e.Submissions) != 3 || e.Submissions[0].Withdrawn == "" {
+		t.Errorf("entry %+v", e)
+	}
+}

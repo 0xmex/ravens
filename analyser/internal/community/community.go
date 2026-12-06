@@ -34,6 +34,7 @@ const (
 	Submitted = "submitted" // one submission
 	Confirmed = "confirmed" // two or more submitters, same values
 	Differs   = "differs"   // submissions with different values
+	Withdrawn = "withdrawn" // every submission was withdrawn by the maintainer: kept as history, counts nothing
 )
 
 // Values are the exact figures of a measurement: what the mod adds to a start without mods, or for vanilla the
@@ -48,16 +49,20 @@ type Values struct {
 
 // Submission is one measurement of a key.
 type Submission struct {
-	Issue     int     `json:"issue,omitempty"` // the issue it came in with
-	By        string  `json:"by"`              // the submitter's GitHub login
-	Measured  string  `json:"measured"`        // date of the measurement
-	Added     string  `json:"added"`           // date it was filed
-	Platform  string  `json:"platform"`        // the server's OS
-	Muninn    string  `json:"muninn"`          // Muninn's version
-	Values    Values  `json:"values"`
-	Own       *Values `json:"own,omitempty"` // what the mod adds to the mods it needs (Muninn 0.11.3 and later)
-	CompileMs float64 `json:"compile_ms"`    // information only: depends on the machine
-	LoadMs    float64 `json:"world_load_ms"` // information only
+	Issue    int     `json:"issue,omitempty"` // the issue it came in with
+	By       string  `json:"by"`              // the submitter's GitHub login
+	Measured string  `json:"measured"`        // date of the measurement
+	Added    string  `json:"added"`           // date it was filed
+	Platform string  `json:"platform"`        // the server's OS
+	Muninn   string  `json:"muninn"`          // Muninn's version
+	Values   Values  `json:"values"`
+	Own      *Values `json:"own,omitempty"` // what the mod adds to the mods it needs (Muninn 0.11.3 and later)
+	// Withdrawn: the maintainer's reason for taking the submission back (shown wrong later); it stays as history
+	// and counts nothing.
+	Withdrawn   string  `json:"withdrawn,omitempty"`
+	WithdrawnOn string  `json:"withdrawn_on,omitempty"`
+	CompileMs   float64 `json:"compile_ms"`    // information only: depends on the machine
+	LoadMs      float64 `json:"world_load_ms"` // information only
 }
 
 // Entry is everything known for one key.
@@ -82,7 +87,7 @@ var (
 	guidRe    = regexp.MustCompile(`^[0-9A-F]{16}$`)
 	gameRe    = regexp.MustCompile(`^\d+\.\d+\.\d+\.\d+$`)
 	versionRe = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+_-]{0,31}$`)
-	loginRe   = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$`)
+	loginRe   = regexp.MustCompile(`^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\[bot\])?$`) // a person, or an app such as github-actions[bot]
 	// pathRe finds what looks like a local path or a server address, which a measurement must not carry
 	pathRe = regexp.MustCompile(`(?i)[a-z]:\\|/home/|/users/|\\users\\|/root/|\d+\.\d+\.\d+\.\d+:\d+`)
 )
@@ -275,10 +280,7 @@ func file(path, guid, name string, key Entry, s Submission) (Result, error) {
 	if !res.Repeat {
 		e.Submissions = append(e.Submissions, s)
 	}
-	if e.Own == nil && s.Own != nil {
-		e.Own = s.Own // older submissions carry no own share: the first one that does sets it
-	}
-	e.Status = status(e)
+	settle(e) // older submissions carry no own share: the first one that does sets it
 	res.Status = e.Status
 	if e.Status == Differs && s.Values != e.Values {
 		res.Diff = diff(e.Values, s.Values)
@@ -307,9 +309,37 @@ func sameKey(a, b Entry) bool {
 	return true
 }
 
+// settle sets an entry's values and status from the submissions that are not withdrawn: the values are the first
+// one's, the own share the first that has one.
+func settle(e *Entry) {
+	var first *Submission
+	e.Own = nil
+	for i := range e.Submissions {
+		s := &e.Submissions[i]
+		if s.Withdrawn != "" {
+			continue
+		}
+		if first == nil {
+			first = s
+			e.Values = s.Values
+		}
+		if e.Own == nil && s.Own != nil {
+			e.Own = s.Own
+		}
+	}
+	if first == nil {
+		e.Status = Withdrawn
+		return
+	}
+	e.Status = status(e)
+}
+
 func status(e *Entry) string {
 	by := map[string]bool{}
 	for _, s := range e.Submissions {
+		if s.Withdrawn != "" {
+			continue
+		}
 		if s.Values != e.Values || s.Own != nil && e.Own != nil && *s.Own != *e.Own {
 			return Differs
 		}
@@ -347,6 +377,17 @@ type IndexEntry struct {
 	Submissions int            `json:"submissions"`
 	Values      Values         `json:"values"`
 	Own         *Values        `json:"own,omitempty"`
+	CI          bool           `json:"ci,omitempty"` // a submission that counts came from the measuring workflow (a [bot] login)
+}
+
+// fromCI: one of the entry's submissions that count came from an app (the measuring workflow), not a person.
+func fromCI(e Entry) bool {
+	for _, s := range e.Submissions {
+		if s.Withdrawn == "" && strings.HasSuffix(s.By, "[bot]") {
+			return true
+		}
+	}
+	return false
 }
 
 // Index rewrites data/index.json from the files: vanilla first, then the mods by name.
@@ -378,7 +419,7 @@ func Index(dir string) error {
 	for _, f := range files {
 		for _, e := range f.Entries {
 			idx = append(idx, IndexEntry{GUID: f.GUID, Name: f.Name, Game: e.Game, Version: e.Version, Needs: e.Needs,
-				Status: e.Status, Submissions: len(e.Submissions), Values: e.Values, Own: e.Own})
+				Status: e.Status, Submissions: len(e.Submissions), Values: e.Values, Own: e.Own, CI: fromCI(e)})
 		}
 	}
 	b, err := json.MarshalIndent(idx, "", " ")
@@ -483,7 +524,7 @@ func Comment(res []Result) string {
 		fmt.Fprintf(&b, "| %s | %s | %s |\n", strings.ReplaceAll(r.Name, "|", "/"), v, st)
 	}
 	b.WriteString("\n*submitted*: one measurement; *confirmed*: two or more people measured the same values; " +
-		"*differs*: measurements disagree (shown separately, never averaged).\n")
+		"*differs*: measurements disagree (shown separately, never averaged); *withdrawn*: taken back by the maintainer.\n")
 	return b.String()
 }
 
@@ -593,11 +634,80 @@ func Known(idx []IndexEntry, onlyConfirmed bool) func(game, guid, version string
 			if e.GUID != guid || !sameKey(Entry{Game: e.Game, Version: e.Version, Needs: e.Needs}, key) {
 				continue
 			}
-			if e.Status == Differs || e.Own == nil && len(e.Needs) > 0 || onlyConfirmed && e.Status != Confirmed {
+			if e.Status == Differs || e.Status == Withdrawn || e.Own == nil && len(e.Needs) > 0 || onlyConfirmed && e.Status != Confirmed {
 				return ""
 			}
 			return e.Status
 		}
 		return ""
 	}
+}
+
+// Withdraw marks every submission that came with issue as withdrawn, with the maintainer's reason, and rewrites
+// the entries and the index. A withdrawn submission stays in the history and counts nothing.
+func Withdraw(dir string, issue int, reason, today string) ([]Result, error) {
+	if issue <= 0 {
+		return nil, errors.New("give the issue the measurement came with")
+	}
+	if reason = strings.TrimSpace(reason); !plainText(reason, 300) {
+		return nil, errors.New("give a reason (one line, at most 300 characters)")
+	}
+	paths, _ := filepath.Glob(filepath.Join(dir, "mods", "*.json"))
+	paths = append([]string{filepath.Join(dir, "vanilla.json")}, paths...)
+	var out []Result
+	for _, p := range paths {
+		b, err := os.ReadFile(p)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		var f File
+		if err := json.Unmarshal(b, &f); err != nil {
+			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+		changed := false
+		for i := range f.Entries {
+			e := &f.Entries[i]
+			hit := false
+			for j := range e.Submissions {
+				if s := &e.Submissions[j]; s.Issue == issue && s.Withdrawn == "" {
+					s.Withdrawn, s.WithdrawnOn, hit = reason, today, true
+				}
+			}
+			if hit {
+				settle(e)
+				changed = true
+				out = append(out, Result{GUID: f.GUID, Name: f.Name, Version: e.Version, Status: e.Status})
+			}
+		}
+		if !changed {
+			continue
+		}
+		b, err = json.MarshalIndent(f, "", " ")
+		if err != nil {
+			return nil, err
+		}
+		if err := os.WriteFile(p, append(b, '\n'), 0o644); err != nil {
+			return nil, err
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("no submission from issue #%d (or all of them are withdrawn already)", issue)
+	}
+	return out, Index(dir)
+}
+
+// WithdrawComment is the reply on the issue whose submissions were withdrawn.
+func WithdrawComment(res []Result, reason string) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "The measurements from this issue are withdrawn: %s\n\nThey stay in the history and count nothing.\n\n| Mod | Version | Status now |\n| --- | --- | --- |\n", reason)
+	for _, r := range res {
+		v := r.Version
+		if v == "" {
+			v = "-"
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s |\n", strings.ReplaceAll(r.Name, "|", "/"), v, r.Status)
+	}
+	return b.String()
 }
