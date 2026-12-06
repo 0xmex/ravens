@@ -170,7 +170,12 @@ func (c *Collector) budget(mod, text string, line int) {
 }
 
 // Summary returns what was read.
-func (c *Collector) Summary() Summary { return c.sum }
+func (c *Collector) Summary() Summary {
+	if c == nil {
+		return Summary{}
+	}
+	return c.sum
+}
 
 // fields reads "a=1 | b~2.5 | c=x" (the first part may be a label without a value).
 func fields(text string) map[string]string {

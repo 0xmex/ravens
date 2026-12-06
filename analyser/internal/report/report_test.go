@@ -568,3 +568,79 @@ func TestCompareStartup(t *testing.T) {
 		t.Error("same scenario reported as different")
 	}
 }
+
+// otherModsLog is a session without -logStats: CryneX health lines every 5 min over 2 h with the entities rising
+// and the FPS falling, one alert, Kova x ATAK over budget, BetterViewDistance without a network limit.
+func otherModsLog() string {
+	txt := "Log /p/logs/console.log started at 2026-12-05 19:00:00 (2026-12-05 18:00:00 UTC)\n" +
+		"2026-12-05 19:00:00.000 ENGINE       : CLI Params: -server x -logTime datetime -maxFPS 360\n"
+	for i := 0; i <= 24; i++ {
+		at := time.Date(2026, 12, 5, 19, 0, 0, 0, time.UTC).Add(time.Duration(i) * 5 * time.Minute).Format("2006-01-02 15:04:05")
+		ents := 19000 + i*800
+		fps := 1000 / (5 + 0.3*float64(ents)/1000)
+		txt += fmt.Sprintf("%s.000 SCRIPT       : [SERVER PERF] Heartbeat: ACTIVE | scans=%d | players=%d | trackedLoot=1 | lootDeleted=0\n", at, i, 20+i%8)
+		txt += fmt.Sprintf("%s.000 SCRIPT       : [SERVER PERF] Health: lastFPS~%.3f | baselineFPS~200 | alerts=0 | dynamicEntities=%d\n", at, fps, ents)
+	}
+	txt += "2026-12-05 20:31:00.000 SCRIPT    (W): [SERVER PERF HEALTH] WARNING | Alert #1 | estimatedFPS~45.5 | baselineFPS~190 | frameMs=22\n" +
+		"2026-12-05 20:31:00.000 SCRIPT    (W): [SERVER PERF HEALTH] baselineRatio=0.24 | players=28 | dynamicEntities=31000 | entityDelta=2500 | vehicles=40\n" +
+		"2026-12-05 20:31:00.000 SCRIPT    (W): [SERVER PERF HEALTH] trackedLoot=3 | cause=ENTITY_LOAD_SPIKE | evidence=Dynamic entity count increased sharply\n" +
+		"2026-12-05 20:40:00.000 SCRIPT    (W): [GAZ_ATAK][health] player-store write 27ms (budget 20ms) — disk-write hitch on the server frame\n" +
+		"2026-12-05 20:45:00.000 SCRIPT    (W): [GAZ_ATAK][health] player-store write 35ms (budget 20ms) — disk-write hitch on the server frame\n" +
+		"2026-12-05 20:50:00.000 SCRIPT    (W): [BVD] unlimited BVD character holds after possession (no BVD visibility/network limit declared). Configure it.\n"
+	return txt
+}
+
+func TestOtherMods(t *testing.T) {
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(otherModsLog())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := a.Text(&out); err != nil {
+		t.Fatal(err)
+	}
+	txt := out.String()
+	for _, want := range []string{
+		"-logStats is missing: only ServerPerformanceByCryneX's FPS estimates",
+		"the FPS estimates of ServerPerformanceByCryneX follow below",
+		"SERVER PERFORMANCE (ServerPerformanceByCryneX)",
+		"range        19:00 - 21:00 (2h0m0s), 25 values, one every 5m0s",
+		"(cap 360)",
+		"peak load    players 27",
+		"entities     dynamic 19000 - 38200 (first 19000, last 38200)",
+		"entity load  +0.30 ms frame time (1000 / FPS) per 1000 dynamic entities (r = 1.00",
+		"timeline     (per 10 min",
+		"    19:00  FPS  ",
+		"alerts       1 (0 critical)",
+		"20:31  warning   FPS  45.5 (baseline 190.0)  frame 22.0 ms  players 28  entities 31000 (+2500)  ENTITY_LOAD_SPIKE",
+		"OTHER MODS' REPORTS",
+		"over budget  Kova x ATAK: player-store write, 2 times, up to 35 ms (its budget 20 ms)",
+		"! BetterViewDistance runs without a network limit for its character holds (once",
+	} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("report misses %q:\n%s", want, txt)
+		}
+	}
+	var j bytes.Buffer
+	if err := a.JSON(&j); err != nil {
+		t.Fatal(err)
+	}
+	var f Findings
+	if err := json.Unmarshal(j.Bytes(), &f); err != nil {
+		t.Fatal(err)
+	}
+	o := f.OtherMods
+	if o == nil || o.CryneX == nil || o.CryneX.Values != 25 || o.CryneX.EntityLoad == nil || o.CryneX.EntityLoad.MsPer1000 != 0.3 ||
+		len(o.CryneX.Timeline) != 13 || o.CryneX.Alerts != 1 || len(o.OverBudget) != 1 || o.BVDNoLimit != 1 {
+		t.Errorf("other_mods: %s", j.String())
+	}
+	ids := map[string]bool{}
+	for _, x := range f.Findings {
+		ids[x.ID] = true
+	}
+	for _, id := range []string{"logstats_missing", "fps_from_other_mod", "entity_load", "other_mod_alerts", "mod_over_budget", "bvd_no_network_limit"} {
+		if !ids[id] {
+			t.Errorf("finding %s missing: %v", id, ids)
+		}
+	}
+}

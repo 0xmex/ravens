@@ -16,6 +16,7 @@ import (
 	"github.com/0xmex/ravens/analyser/internal/logfile"
 	"github.com/0xmex/ravens/analyser/internal/logmsg"
 	"github.com/0xmex/ravens/analyser/internal/logstats"
+	"github.com/0xmex/ravens/analyser/internal/modperf"
 	"github.com/0xmex/ravens/analyser/internal/modpkg"
 	"github.com/0xmex/ravens/analyser/internal/startup"
 )
@@ -55,11 +56,12 @@ type session struct {
 	addonsFromHuginn bool // addon list from Huginn's addon lines, not the gproj lines
 	msgs             *logmsg.Collector
 	start            startup.Collector
+	mods             *modperf.Collector // other mods' performance lines
 }
 
 func read(in Input) (*session, error) {
 	r := logfile.NewReader(in.R)
-	s := &session{path: in.Name, addons: addons.Set{}, msgs: logmsg.NewCollector()}
+	s := &session{path: in.Name, addons: addons.Set{}, msgs: logmsg.NewCollector(), mods: modperf.NewCollector()}
 	// The engine lists the addons twice: "Available addons:" (everything in -addonsDir) and then "Loaded addons:"
 	// (the modset). Seen on the test server, 6 December 2026: 243 available, 11 loaded.
 	available, loaded := addons.Set{}, addons.Set{}
@@ -75,6 +77,7 @@ func read(in Input) (*session, error) {
 		s.lines++
 		s.msgs.Add(e)
 		s.start.Add(e)
+		s.mods.Add(e)
 		switch e.Channel {
 		case "ENGINE":
 			if !s.hasCLI && strings.HasPrefix(e.Text, cliparams.Prefix) {
@@ -148,6 +151,8 @@ type Analysis struct {
 	start    startup.Summary
 	pkgs     []modpkg.Package // read from Input.Mods, nil without
 	missing  []string         // modset GUIDs without a package (only with Input.Mods)
+	mods     modperf.Summary  // other mods' performance lines
+	cx       logstats.Summary // CryneX's health values as samples
 }
 
 // Options set the length of the lists in findings.json. The text report does not change with them.
@@ -193,6 +198,8 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 	}
 	a.msgs = s.msgs.Summarize(ix)
 	a.start = s.start.Summary()
+	a.mods = s.mods.Summary()
+	a.cx = logstats.Summarize(crynexSamples(a.mods.Health), 0)
 	return a, nil
 }
 
@@ -250,6 +257,10 @@ func (a *Analysis) Text(w io.Writer) error {
 	p("SERVER PERFORMANCE (-logStats)")
 	if sum.Count == 0 {
 		p("  no stats lines found")
+		if len(a.mods.Health) > 0 {
+			p("  the FPS estimates of %s follow below", modperf.CryneX)
+		}
+		a.printOtherMods(p)
 		return nil
 	}
 	multiDay := !sum.First.IsZero() && sum.First.YearDay() != sum.Last.YearDay()
@@ -289,6 +300,7 @@ func (a *Analysis) Text(w io.Writer) error {
 		p("    %s  max %7.1f ms  avg %6.1f ms  FPS %5.1f  players %d  AI %d  entities %d",
 			when, sm.FrameMax, sm.FrameAvg, sm.FPS, sm.Players, sm.AI, sm.StreamDynamic)
 	}
+	a.printOtherMods(p)
 	return nil
 }
 
@@ -644,6 +656,8 @@ func hints(s *session, sum logstats.Summary) []Finding {
 	if s.hasCLI {
 		v, ok := s.params.Get("logStats")
 		switch n, err := strconv.Atoi(v); {
+		case !ok && len(s.mods.Summary().Health) > 0:
+			add("logstats_missing", "warning", fmt.Sprintf("-logStats is missing: only %s's FPS estimates, no frame times or hitches (recommended: -logStats %d)", modperf.CryneX, recommendedLogStats))
 		case !ok:
 			add("logstats_missing", "problem", fmt.Sprintf("-logStats is missing, no FPS timeline (recommended: -logStats %d)", recommendedLogStats))
 		case v == "":

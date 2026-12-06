@@ -229,6 +229,13 @@ is an open question
 (without it SmartScreen warns on first start). Code: `analyser/`, tests with `go test ./...`.
 
 
+**Other mods' measurements** (`internal/modperf`, built after 0.8.0 from the first live log, which had no
+`-logStats`): ServerPerformanceByCryneX's health lines (FPS estimated from frames over wall-clock time in a window of a
+few seconds, its dynamic entity count, players from the heartbeat line) become samples with frame time
+1000 / FPS, so the -logStats summary gives FPS, interval and entity load from them; plus its alerts, Kova x ATAK's
+`[GAZ_ATAK][health] ... Nms (budget Nms)` reports and BetterViewDistance's warning about missing network limits.
+Formats from the mods' scripts (CryneX 6.3.1, Kova x ATAK, 6 December 2026); BetterViewDistance from the live log.
+
 Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's report and findings). Output: a
 `report.txt` (and the same as JSON) with:
 

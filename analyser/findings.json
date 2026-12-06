@@ -1,0 +1,217 @@
+{
+ "tool": "muninn",
+ "version": "0.8.0",
+ "schema": 1,
+ "session": {
+  "log": "scratchpad/synth.log",
+  "start": "2026-12-05T19:00:00+01:00",
+  "utc_offset": "+01:00",
+  "timestamps": "datetime",
+  "log_lines": 56
+ },
+ "limits": {
+  "worst_intervals": 10,
+  "hitches": 10,
+  "messages": 10
+ },
+ "parameters": [
+  "-server",
+  "x",
+  "-logTime",
+  "datetime",
+  "-maxFPS",
+  "360"
+ ],
+ "messages": {
+  "mods_known": false,
+  "startup": {
+   "errors": 0,
+   "warnings": 5,
+   "exceptions": 0,
+   "other": 51
+  },
+  "running": {
+   "errors": 0,
+   "warnings": 0,
+   "exceptions": 0,
+   "other": 0
+  },
+  "loudest": []
+ },
+ "other_mods": {
+  "server_performance_by_crynex": {
+   "values": 25,
+   "interval_s": 300,
+   "fps": {
+    "mean": 74.9,
+    "median": 73.6,
+    "min": 60.8
+   },
+   "players_max": 27,
+   "dynamic_entities": {
+    "first": 19000,
+    "last": 38200,
+    "max": 38200,
+    "min": 19000
+   },
+   "entity_load": {
+    "ms_per_1000": 0.3,
+    "r": 1
+   },
+   "timeline": [
+    {
+     "time": "2026-12-05T19:00:00+01:00",
+     "fps_median": 92.4,
+     "dynamic_entities": 19800,
+     "players_max": 21
+    },
+    {
+     "time": "2026-12-05T19:10:00+01:00",
+     "fps_median": 88.5,
+     "dynamic_entities": 21400,
+     "players_max": 23
+    },
+    {
+     "time": "2026-12-05T19:20:00+01:00",
+     "fps_median": 84.9,
+     "dynamic_entities": 23000,
+     "players_max": 25
+    },
+    {
+     "time": "2026-12-05T19:30:00+01:00",
+     "fps_median": 81.6,
+     "dynamic_entities": 24600,
+     "players_max": 27
+    },
+    {
+     "time": "2026-12-05T19:40:00+01:00",
+     "fps_median": 78.5,
+     "dynamic_entities": 26200,
+     "players_max": 21
+    },
+    {
+     "time": "2026-12-05T19:50:00+01:00",
+     "fps_median": 75.6,
+     "dynamic_entities": 27800,
+     "players_max": 23
+    },
+    {
+     "time": "2026-12-05T20:00:00+01:00",
+     "fps_median": 73,
+     "dynamic_entities": 29400,
+     "players_max": 25
+    },
+    {
+     "time": "2026-12-05T20:10:00+01:00",
+     "fps_median": 70.5,
+     "dynamic_entities": 31000,
+     "players_max": 27
+    },
+    {
+     "time": "2026-12-05T20:20:00+01:00",
+     "fps_median": 68.2,
+     "dynamic_entities": 32600,
+     "players_max": 21
+    },
+    {
+     "time": "2026-12-05T20:30:00+01:00",
+     "fps_median": 66.1,
+     "dynamic_entities": 34200,
+     "players_max": 23
+    },
+    {
+     "time": "2026-12-05T20:40:00+01:00",
+     "fps_median": 64,
+     "dynamic_entities": 35800,
+     "players_max": 25
+    },
+    {
+     "time": "2026-12-05T20:50:00+01:00",
+     "fps_median": 62.1,
+     "dynamic_entities": 37400,
+     "players_max": 27
+    },
+    {
+     "time": "2026-12-05T21:00:00+01:00",
+     "fps_median": 60.8,
+     "dynamic_entities": 38200,
+     "players_max": 20
+    }
+   ],
+   "alerts": 1,
+   "alerts_critical": 0,
+   "lowest_alerts": [
+    {
+     "time": "2026-12-05T20:31:00+01:00",
+     "line": 53,
+     "fps": 45.5,
+     "baseline_fps": 190,
+     "frame_ms": 22,
+     "players": 28,
+     "dynamic_entities": 31000,
+     "cause": "ENTITY_LOAD_SPIKE"
+    }
+   ]
+  },
+  "over_budget": [
+   {
+    "mod": "Kova x ATAK",
+    "what": "player-store write",
+    "count": 1,
+    "max_ms": 27,
+    "budget_ms": 20,
+    "first_line": 56
+   }
+  ],
+  "bvd_unlimited_warnings": 1
+ },
+ "findings": [
+  {
+   "id": "logstats_missing",
+   "severity": "warning",
+   "text": "-logStats is missing: only ServerPerformanceByCryneX's FPS estimates, no frame times or hitches (recommended: -logStats 10000)",
+   "evidence": [
+    "command line: -server x -logTime datetime -maxFPS 360"
+   ]
+  },
+  {
+   "id": "no_huginn",
+   "severity": "info",
+   "text": "Huginn is not loaded: no exact hitch times, no events or entities per mod (only -logStats)"
+  },
+  {
+   "id": "fps_from_other_mod",
+   "severity": "info",
+   "text": "without -logStats lines the FPS comes from ServerPerformanceByCryneX's estimates: 25 values, median 73.6, min 60.8"
+  },
+  {
+   "id": "entity_load",
+   "severity": "info",
+   "text": "the frame time (1000 / FPS of ServerPerformanceByCryneX) rises by 0.30 ms per 1000 dynamic entities (r = 1.00), entities went from 19000 to 38200"
+  },
+  {
+   "id": "other_mod_alerts",
+   "severity": "warning",
+   "text": "ServerPerformanceByCryneX raised 1 FPS alerts (0 critical)",
+   "evidence": [
+    "line 53: 2026-12-05 20:31 warning FPS 45.5 (baseline 190.0) frame 22.0 ms players 28 entities 31000 (+2500) ENTITY_LOAD_SPIKE"
+   ]
+  },
+  {
+   "id": "mod_over_budget",
+   "severity": "warning",
+   "text": "the mod reports its own work as over budget: Kova x ATAK: player-store write, once, up to 27 ms (its budget 20 ms)",
+   "evidence": [
+    "line 56: player-store write 27ms (budget 20ms) — disk-write hitch on the server frame"
+   ]
+  },
+  {
+   "id": "bvd_no_network_limit",
+   "severity": "warning",
+   "text": "BetterViewDistance runs without a network limit, so its character holds are not bounded on the server (once); the mod points to its server config for a limit",
+   "evidence": [
+    "line 57"
+   ]
+  }
+ ]
+}
