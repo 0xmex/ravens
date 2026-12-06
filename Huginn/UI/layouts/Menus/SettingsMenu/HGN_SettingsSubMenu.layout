@@ -1,13 +1,13 @@
 HorizontalLayoutWidgetClass {
  Name "rootFrame"
  components {
-  HGN_SettingsSubMenu {
+  HGN_SettingsSubMenu "{6B0D201AEBB94A63}" {
   }
  }
  {
-  ScrollLayoutWidgetClass {
+  ScrollLayoutWidgetClass "{6B0D201AEBB94A98}" {
    Name "ScrollLayout0"
-   Slot LayoutSlot {
+   Slot LayoutSlot "{6B0D201AEBB94AB6}" {
     Padding -2 72 2 0
     SizeMode Fill
     FillWeight 1.433
@@ -15,17 +15,17 @@ HorizontalLayoutWidgetClass {
    Color 0.761 0.392 0.078 1
    style Small
    {
-    VerticalLayoutWidgetClass {
+    VerticalLayoutWidgetClass "{6B0D201AEBB94AC5}" {
      Name "Content"
-     Slot AlignableSlot {
+     Slot AlignableSlot "{6B0D201AEBB94AC8}" {
       HorizontalAlign 3
       VerticalAlign 3
       Padding -4 0 10 0
      }
      {
-      VerticalLayoutWidgetClass : "{FEEEB639F2735BA1}UI/layouts/Menus/SettingsMenu/CustomWidgets/SettingsTitle.layout" {
+      VerticalLayoutWidgetClass "{6B0D201AEBB94DAF}" : "{FEEEB639F2735BA1}UI/layouts/Menus/SettingsMenu/CustomWidgets/SettingsTitle.layout" {
        Name "TitlePerf"
-       Slot LayoutSlot {
+       Slot LayoutSlot "{6B0D201AEBB94DD7}" {
        }
        components {
         SCR_LabelComponent "{58B30C1A8E56F0FF}" {
@@ -34,9 +34,9 @@ HorizontalLayoutWidgetClass {
         }
        }
       }
-      ButtonWidgetClass : "{C9DF0E6590F6C388}UI/layouts/WidgetLibrary/SpinBox/WLib_SpinBox.layout" {
+      ButtonWidgetClass "{6B0D201AEBB97550}" : "{C9DF0E6590F6C388}UI/layouts/WidgetLibrary/SpinBox/WLib_SpinBox.layout" {
        Name "SendPerf"
-       Slot LayoutSlot {
+       Slot LayoutSlot "{6B0D201AEBB9755A}" {
         Padding 4 4 4 4
        }
        components {
@@ -51,9 +51,9 @@ HorizontalLayoutWidgetClass {
         }
        }
       }
-      TextWidgetClass {
+      TextWidgetClass "{6B0D201AEBB9756F}" {
        Name "SendPerfHint"
-       Slot LayoutSlot {
+       Slot LayoutSlot "{6B0D201AEBB9756A}" {
         Padding 39 8 39 8
        }
        Text "#HGN_Settings_SendPerfHint"
@@ -65,9 +65,9 @@ HorizontalLayoutWidgetClass {
     }
    }
   }
-  VerticalLayoutWidgetClass {
+  VerticalLayoutWidgetClass "{6B0D201AEBB9759D}" {
    Name "Description"
-   Slot LayoutSlot {
+   Slot LayoutSlot "{6B0D201AEBB97598}" {
     SizeMode Fill
    }
   }
