@@ -423,8 +423,8 @@ class HGN_FrameSamplerSystem : GameSystem
 		if (m_iMinuteSuppressed > 0)
 			line += " hsup=" + m_iMinuteSuppressed;
 
-		// System.MemoryAllocationKB() returned 0 on the Linux dedicated server (test server, 5 December 2026);
-		// -logStats has the memory there. Only report it where it works.
+		// System.MemoryAllocationKB() returned 0 on the Linux dedicated server (test server, 5 December 2026) and a
+		// value on ArmaReforgerServerDiag (6 December 2026): only the diag builds count it. -logStats has the memory.
 		int memKB = System.MemoryAllocationKB();
 		if (memKB > 0)
 			line += " mem=" + memKB;

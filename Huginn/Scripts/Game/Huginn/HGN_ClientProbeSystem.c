@@ -19,7 +19,8 @@
 //!   scripts/Game/Character/CharacterCameraHandlerComponent.c:65
 //! - System.MemoryAllocationKB(): scripts/Game/Network/NetworkedStats/Stats/SCR_MemoryNetworkedStat.c:31; 0 on the
 //!   Linux dedicated server (5 December 2026) and on a Windows client under Proton (join test 6 December 2026: no
-//!   mem field). TODO(verify-api): its value on native Windows and console clients.
+//!   mem field), but filled on ArmaReforgerServerDiag (6 December 2026: mem=194667 KB): it counts only in the diag
+//!   builds, so release clients most likely send no memory. TODO(verify-api): native Windows and consoles.
 //! The client system runs from the join on (registered in ChimeraSystemsConfig.conf; join test 6 December 2026).
 class HGN_ClientProbeSystem : GameSystem
 {

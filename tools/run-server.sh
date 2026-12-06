@@ -10,6 +10,7 @@
 #   PROFILE    server profile folder, default <repo>/testdata/server/profile (git-ignored)
 #   DEFINES    comma-separated script defines, e.g. HGN_TEST (Huginn test stalls, never on a live server)
 #   ADMINPW    admin password, only passed when set
+#   SERVERBIN  server executable, default ArmaReforgerServer; ArmaReforgerServerDiag for the diag build
 # Extra arguments are passed on to the server unchanged.
 # The server listens on UDP 2001: the port is a config file entry (bindPort/publicPort), not a startup parameter,
 # and command line mode has no config file (test 6 December 2026: -bindPort 2021 was ignored, it listened on 2001).
@@ -55,4 +56,4 @@ if [ -n "${ADMINPW:-}" ]; then
 fi
 
 cd "$SERVER"
-exec ./ArmaReforgerServer "${ARGS[@]}" "$@"
+exec ./"${SERVERBIN:-ArmaReforgerServer}" "${ARGS[@]}" "$@"
