@@ -16,17 +16,17 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: analyser/go.mod
-          cache-dependency-path: analyser/go.mod
+          go-version-file: muninn/go.mod
+          cache-dependency-path: muninn/go.mod
       - name: check version and changelogs
         run: |
           v="${GITHUB_REF_NAME#v}"
-          grep -q "const Version = \"$v\"" analyser/internal/report/report.go || { echo "report.Version is not $v"; exit 1; }
+          grep -q "const Version = \"$v\"" muninn/internal/report/report.go || { echo "report.Version is not $v"; exit 1; }
           grep -q "HGN_VERSION = \"$v\"" Huginn/Scripts/Game/Huginn/HGN_FrameSamplerSystem.c || { echo "HGN_VERSION is not $v"; exit 1; }
           grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section $v"; exit 1; }
           grep -q "^## \[$v\]" CHANGELOG.de.md || { echo "CHANGELOG.de.md has no section $v"; exit 1; }
       - name: test
-        working-directory: analyser
+        working-directory: muninn
         run: |
           go vet ./...
           go test ./...
@@ -36,7 +36,7 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           mkdir -p dist/release
-          cd analyser
+          cd muninn
           for t in windows/amd64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
             os="${t%/*}"; arch="${t#*/}"; ext=""; [ "$os" = windows ] && ext=.exe
             CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags="-s -w" \

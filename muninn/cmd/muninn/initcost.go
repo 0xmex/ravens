@@ -1,0 +1,193 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"time"
+
+	"github.com/0xmex/ravens/muninn/internal/community"
+	"github.com/0xmex/ravens/muninn/internal/initcost"
+)
+
+const initcostUsage = `usage: muninn initcost -config <server config.json> [options]
+       muninn initcost -mods <GUID>,<GUID>,... [options]
+Starts the local dedicated server once per mod and measures what each mod costs at start-up.
+`
+
+// runInitcost parses the initcost arguments and measures.
+func runInitcost(args []string, w io.Writer) error {
+	fs := flag.NewFlagSet("initcost", flag.ContinueOnError)
+	fs.SetOutput(w)
+	var o initcost.Options
+	var mods, readDir string
+	var submit, noSubmit, skipKnown, skipConfirmed bool
+	fs.StringVar(&o.Config, "config", "", "the server config (JSON) with the modset in game.mods and the scenario in game.scenarioId")
+	fs.StringVar(&mods, "mods", "", "comma-separated mod GUIDs, instead of -config")
+	fs.StringVar(&o.Scenario, "scenario", "", "scenario resource, overrides the config (default without config: Conflict Arland)")
+	fs.StringVar(&o.ServerDir, "server", defaultServerDir(), "the dedicated server's folder")
+	fs.StringVar(&o.Cache, "cache", "", "the server's download folder (-addonDownloadDir), mods already there are reused (default <out>/download)")
+	fs.StringVar(&o.Out, "o", "", "folder for the starts and initcost.txt (default initcost_<date>_<time>)")
+	fs.IntVar(&o.Runs, "runs", 2, "starts of the full modset; their spread shows the noise of the times")
+	fs.IntVar(&o.Port, "port", 2301, "UDP port of the test starts (not the live server's)")
+	fs.DurationVar(&o.Timeout, "timeout", 10*time.Minute, "longest wait for one start (the first one may download mods)")
+	fs.BoolVar(&o.Limits, "limits", false, "also measure how much room the modset leaves under the two script limits all scripts share, and each mod's share (about 1 minute per start of the measurement)")
+	fs.BoolVar(&o.Alone, "alone", false, "measure each mod with only the mods it needs against a start without mods, instead of leaving it out of the full modset (the value for community data; -runs is not used)")
+	fs.BoolVar(&o.KeepMods, "keep-mods", false, "keep the mods the server downloaded during the measurement (they are removed at the end; mods already in -cache always stay)")
+	fs.BoolVar(&submit, "submit", false, "with -alone -limits: submit the measurement to the community data without asking (opens the form in the browser)")
+	fs.BoolVar(&skipKnown, "skip-known", false, "with -alone: do not measure mods the community data already holds for this game version, mod version and versions of the mods they need (downloads its public index)")
+	fs.BoolVar(&skipConfirmed, "skip-confirmed", false, "with -alone: like -skip-known, but measure the mods with only one measurement so far, to confirm them")
+	fs.BoolVar(&noSubmit, "no-submit", false, "with -alone: do not ask whether to submit the measurement")
+	fs.StringVar(&readDir, "read", "", "evaluate the starts of an earlier measurement in this folder, start nothing")
+	fs.BoolVar(&o.Complete, "complete", false, "with -read: start the runs the folder does not hold yet (new kinds of runs of a newer Muninn, or the runs an interrupted measurement did not reach)")
+	fs.Usage = func() {
+		io.WriteString(w, initcostUsage)
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() > 0 {
+		fs.Usage()
+		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
+	}
+	for _, g := range strings.Split(mods, ",") {
+		if g = strings.ToUpper(strings.TrimSpace(g)); g != "" {
+			o.Mods = append(o.Mods, g)
+		}
+	}
+	if o.Config == "" && len(o.Mods) == 0 {
+		fs.Usage()
+		return errors.New("give -config or -mods")
+	}
+	if readDir != "" {
+		o.Out, o.Read = readDir, true
+	}
+	if o.Out == "" {
+		o.Out = "initcost_" + time.Now().Format("2006-01-02_15-04-05")
+	}
+	if o.Complete && !o.Read {
+		return errors.New("-complete needs -read <folder>")
+	}
+	if !o.Read || o.Complete {
+		exe := "ArmaReforgerServer"
+		if runtime.GOOS == "windows" {
+			exe += ".exe"
+		}
+		if _, err := os.Stat(filepath.Join(o.ServerDir, exe)); err != nil {
+			return fmt.Errorf("no dedicated server in %s (install \"Arma Reforger Server\" from Steam's tools, or give -server)", o.ServerDir)
+		}
+	}
+	if skipKnown && skipConfirmed {
+		return errors.New("give -skip-known or -skip-confirmed, not both")
+	}
+	if (skipKnown || skipConfirmed) && o.Alone && (!o.Read || o.Complete) {
+		if idx, err := fetchIndex(); err != nil {
+			fmt.Fprintf(w, "community data not available (%v): measuring every mod\n", err)
+		} else {
+			what := "known mods are skipped"
+			if skipConfirmed {
+				what = "confirmed mods are skipped, the others measured to confirm them"
+			}
+			fmt.Fprintf(w, "community data: %d measurements, %s\n", len(idx), what)
+			o.Known = community.Known(idx, skipConfirmed)
+		}
+	}
+	if err := initcost.Measure(o, w); err != nil {
+		return err
+	}
+	if o.Alone && !noSubmit {
+		return offerSubmit(filepath.Join(o.Out, "initcost.json"), submit, os.Stdin, w)
+	}
+	return nil
+}
+
+// offerSubmit asks whether to submit the measurement to the community data (or does with yes), and opens the
+// filled issue form in the browser. Nothing is sent by Muninn itself: the admin submits the form.
+func offerSubmit(path string, yes bool, in *os.File, w io.Writer) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var r initcost.Report
+	if err := json.Unmarshal(raw, &r); err != nil {
+		return err
+	}
+	if bad := community.Check(&r); len(bad) > 0 {
+		fmt.Fprintf(w, "\nNot for the community data: %s\n", strings.Join(bad, "; "))
+		return nil
+	}
+	if !yes {
+		if fi, err := in.Stat(); err != nil || fi.Mode()&os.ModeCharDevice == 0 {
+			fmt.Fprintf(w, "\nTo share this measurement with the community data (github.com/%s), run again with -read %s -submit\n",
+				community.Repo, filepath.Dir(path))
+			return nil
+		}
+		fmt.Fprintf(w, "\nSubmit this measurement to the community data (github.com/%s)?\n", community.Repo)
+		fmt.Fprintf(w, "It holds only mod GUIDs, names, versions, the game version and the numbers above; you submit it\n")
+		fmt.Fprintf(w, "yourself in the browser, under your GitHub account. [y/N] ")
+		var answer string
+		if _, err := fmt.Fscanln(in, &answer); err != nil && answer == "" {
+			fmt.Fprintln(w)
+		}
+		if a := strings.ToLower(strings.TrimSpace(answer)); a != "y" && a != "yes" && a != "j" && a != "ja" {
+			return nil
+		}
+	}
+	link, whole := community.SubmitURL(&r, raw)
+	urlFile := filepath.Join(filepath.Dir(path), "submit-link.txt")
+	os.WriteFile(urlFile, []byte(link+"\n"), 0o644)
+	if !whole {
+		paste := filepath.Join(filepath.Dir(path), "submit-paste.txt")
+		if err := os.WriteFile(paste, []byte(community.Body(raw)+"\n"), 0o644); err != nil {
+			return err
+		}
+		fmt.Fprintf(w, "The measurement is too large for a link: paste the content of %s into the form's Measurement field.\n", paste)
+	}
+	if err := openBrowser(link); err != nil {
+		fmt.Fprintf(w, "Could not open the browser (%v): open the link in %s\n", err, urlFile)
+		return nil
+	}
+	fmt.Fprintf(w, "The form is open in your browser: check it and press Submit new issue (the link is also in %s).\n", urlFile)
+	return nil
+}
+
+func openBrowser(link string) error {
+	switch runtime.GOOS {
+	case "windows":
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", link).Start()
+	case "darwin":
+		return exec.Command("open", link).Start()
+	}
+	return exec.Command("xdg-open", link).Start()
+}
+
+func defaultServerDir() string {
+	if runtime.GOOS == "windows" {
+		return `C:\Program Files (x86)\Steam\steamapps\common\Arma Reforger Server`
+	}
+	home, _ := os.UserHomeDir()
+	return filepath.Join(home, ".local/share/Steam/steamapps/common/Arma Reforger Server")
+}
+
+// fetchIndex downloads the community data's public index (no data is sent).
+func fetchIndex() ([]community.IndexEntry, error) {
+	c := &http.Client{Timeout: 30 * time.Second}
+	resp, err := c.Get(community.IndexURL)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s: %s", community.IndexURL, resp.Status)
+	}
+	return community.ReadIndex(resp.Body)
+}

@@ -10,9 +10,9 @@ COMMIT="${COMMIT:-$(git -C "$REPO" rev-parse HEAD)}"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp "$REPO"/web/* "$OUT/"
-cp "$REPO"/analyser/internal/chart/chart.js "$REPO"/analyser/internal/chart/chart.css "$REPO"/analyser/internal/chart/*.woff2 \
-  "$REPO"/analyser/internal/chart/OFL-JetBrainsMono.txt "$OUT/"
-cd "$REPO/analyser"
+cp "$REPO"/muninn/internal/chart/chart.js "$REPO"/muninn/internal/chart/chart.css "$REPO"/muninn/internal/chart/*.woff2 \
+  "$REPO"/muninn/internal/chart/OFL-JetBrainsMono.txt "$OUT/"
+cd "$REPO/muninn"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$OUT/"
 V="${COMMIT:0:12}"
 sed -i -e "s|href=\"style.css\"|href=\"style.css?v=$V\"|" -e "s|src=\"wasm_exec.js\"|src=\"wasm_exec.js?v=$V\"|" \

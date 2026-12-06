@@ -12,7 +12,7 @@ for a in "$@"; do
   [ -f "$a" ] || { echo "not a file: $a" >&2; exit 2; }
   ARGS+=("$(realpath "$a")")
 done
-cd "$REPO/analyser"
+cd "$REPO/muninn"
 go build -o "$WORK/muninn" ./cmd/muninn
 GOOS=js GOARCH=wasm go build -o "$WORK/muninn.wasm" ./cmd/muninn-web
 EXEC="$(go env GOROOT)/lib/wasm/wasm_exec.js"

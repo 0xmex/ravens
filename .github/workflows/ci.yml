@@ -9,17 +9,17 @@ permissions:
   contents: read
 
 jobs:
-  analyser:
+  muninn:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: analyser
+        working-directory: muninn
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: analyser/go.mod
-          cache-dependency-path: analyser/go.mod
+          go-version-file: muninn/go.mod
+          cache-dependency-path: muninn/go.mod
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
       - name: vet

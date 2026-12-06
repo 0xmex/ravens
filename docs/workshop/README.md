@@ -11,7 +11,7 @@
 | `Huginn.en.txt`, `Huginn.de.txt` | title, summary (max. 1024 characters) and description |
 
 The two drawn images come from `src/*.html` (raven in `src/raven.svg`, font JetBrains Mono from
-`analyser/internal/chart/`). Render them again with:
+`muninn/internal/chart/`). Render them again with:
 
 ```
 cd docs/workshop/src

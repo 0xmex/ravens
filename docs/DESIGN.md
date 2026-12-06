@@ -236,7 +236,7 @@ reads the picked files as Blob streams, so the logs never leave the browser and 
 content security policy limits every request to the page's own origin; CI checks that the web build prints exactly
 what the program prints (`tools/web-parity.sh`). Charts in the page come in a later version. Windows code signing
 is an open question
-(without it SmartScreen warns on first start). Code: `analyser/`, tests with `go test ./...`.
+(without it SmartScreen warns on first start). Code: `muninn/`, tests with `go test ./...`.
 
 
 **Other mods' measurements** (`internal/modperf`, built after 0.8.0 from the first live log, which had no

@@ -37,7 +37,7 @@ muninn compare path/to/session-a path/to/session-b
 Go 1.24, standard library only:
 
 ```
-cd analyser
+cd muninn
 go test ./...
 go build -o muninn ./cmd/muninn
 GOOS=windows GOARCH=amd64 go build -o muninn.exe ./cmd/muninn
@@ -52,7 +52,7 @@ makes GitHub build the release and deploy the page (`.github/workflows/release.y
 | Folder | Content |
 | --- | --- |
 | `Huginn/` | The Workbench project of the mod (Enforce Script, prefix `HGN_`) |
-| `analyser/` | Muninn (Go): `cmd/muninn` the program, `cmd/muninn-web` the WebAssembly build, `internal/report` the shared report |
+| `muninn/` | Muninn (Go): `cmd/muninn` the program, `cmd/muninn-web` the WebAssembly build, `internal/report` the shared report |
 | `web/` | The web page around the WebAssembly build |
 | `docs/` | Design and admin guide |
 | `tools/` | Test server, web build and parity check |

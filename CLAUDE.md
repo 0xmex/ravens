@@ -15,7 +15,7 @@
 - Versioning (Ben, 6 December 2026): `<Reforger major>.<Reforger minor>.<release>`, the release counter starting at 0
   for each Reforger version; first public release 1.9.0 (then 1.9.1, ...; Reforger 1.10 gives 1.10.0). `0.x.y`
   until then. Huginn and Muninn share one
-  number (`HGN_VERSION` in `HGN_FrameSamplerSystem.c`, `version` in `analyser/cmd/muninn/main.go`). Update
+  number (`HGN_VERSION` in `HGN_FrameSamplerSystem.c`, `version` in `muninn/cmd/muninn/main.go`). Update
   `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at the
   latest; tag `v<version>`, no tag without the German section. Release notes and announcements carry both changelogs, English
   and German (Ben, 6 December 2026); the release workflow puts both sections into the GitHub release.
@@ -160,7 +160,7 @@
 - Script limits (6 December 2026, for 1.9.0): Muninn recognizes both limits in a failed start (findings
   `script_limit_crash`, `init_budget_exceeded`); `muninn initcost -limits` measures the headroom with the probe addon
   `RavensProbe/` (GUID 6B0D0E38E04B6D22, created in Workbench; its `resourceDatabase.rdb` is committed because the
-  server only compiles scripts in folders the rdb knows; `analyser/internal/initcost/probe/` holds copies, a test
+  server only compiles scripts in folders the rdb knows; `muninn/internal/initcost/probe/` holds copies, a test
   checks they match). See docs/DESIGN.md "Script limits".
 
 - Community data (6 December 2026, started before 1.9.0 on Ben's wish): `muninn initcost -alone` (each mod with what
@@ -174,7 +174,7 @@
 
 - Plan mode before engine work. Small steps, Ben compiles and tests, then continue.
 - Start with milestone 1 (offline analyser on existing logs), see `docs/DESIGN.md`.
-- Analyser: Go, standard library only, in `analyser/`. Check with `gofmt -l .`, `go vet ./...`, `go test ./...`;
+- Analyser: Go, standard library only, in `muninn/`. Check with `gofmt -l .`, `go vet ./...`, `go test ./...`;
   build with `go build -o muninn ./cmd/muninn` (Windows: `GOOS=windows GOARCH=amd64`). Binaries are git-ignored.
   Shared report code lives in `internal/report` (reads `io.Reader` only, no `os`); `cmd/muninn-web` is the
   WebAssembly build for the page in `web/`. Also run `GOOS=js GOARCH=wasm go vet ./...` and `tools/web-parity.sh`.

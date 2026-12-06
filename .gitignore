@@ -15,18 +15,18 @@ testdata/
 __pycache__/
 
 # Analyser build output
-/analyser/muninn
-/analyser/muninn.exe
+/muninn/muninn
+/muninn/muninn.exe
 /dist/
 
 # Muninn's output when run inside the repo
 /report.txt
 /findings.json
-/analyser/report.txt
-/analyser/findings.json
+/muninn/report.txt
+/muninn/findings.json
 
 # RavensProbe: the probe scripts muninn writes for a measurement
 /RavensProbe/Scripts/
-# ...but the probe's database is needed: Muninn embeds it (analyser/internal/initcost/limits.go)
+# ...but the probe's database is needed: Muninn embeds it (muninn/internal/initcost/limits.go)
 !/RavensProbe/resourceDatabase.rdb
-!/analyser/internal/initcost/probe/resourceDatabase.rdb
+!/muninn/internal/initcost/probe/resourceDatabase.rdb
