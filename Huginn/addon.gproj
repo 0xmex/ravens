@@ -9,48 +9,63 @@ GameProject {
   GameProjectConfig PC {
    WidgetManagerSettings WidgetManagerSettings "{AC4BE58770485E02}" {
     StringTables {
-     StringTableDefinition "{518AE2E5A9361F76}" {
+     StringTableDefinition "{623861A11F9E63BE}" {
+      StringTableSource "{6B52600F5E1C75EF}Language/hgn_localization.st"
       Languages {
-       LanguageDefinition "{516CA5DA9BCB536C}" {
-        StringTableRuntime "{BE3268F101F80907}Language/hgn_localization.fr_fr.conf"
-       }
-       LanguageDefinition "{516CAC1F2A647028}" {
-        StringTableRuntime "{3E2EE7C5ACDA8AFE}Language/hgn_localization.it_it.conf"
-       }
-       LanguageDefinition "{516CAC1F2697C5EC}" {
-        StringTableRuntime "{9E265A04638A841B}Language/hgn_localization.de_de.conf"
-       }
-       LanguageDefinition "{516CAC1F1DFCCC41}" {
-        StringTableRuntime "{059A9DC6E77BEA05}Language/hgn_localization.es_es.conf"
-       }
-       LanguageDefinition "{5174991952800A5A}" {
-        StringTableRuntime "{4B5840377029953B}Language/hgn_localization.cs_cz.conf"
-       }
-       LanguageDefinition "{5174991952C380AF}" {
-        StringTableRuntime "{D2FAD401BF692516}Language/hgn_localization.pl_pl.conf"
-       }
-       LanguageDefinition "{51749919510B618E}" {
-        StringTableRuntime "{52CC5A6519EE8ADA}Language/hgn_localization.ru_ru.conf"
-       }
-       LanguageDefinition "{5174991950282E55}" {
-        StringTableRuntime "{2E355A5792ABBA55}Language/hgn_localization.ja_jp.conf"
-       }
-       LanguageDefinition "{517499195068397A}" {
-        StringTableRuntime "{8E8B72FB0186B96A}Language/hgn_localization.ko_kr.conf"
-       }
-       LanguageDefinition "{5174991ABCBF3C54}" {
-        StringTableRuntime "{078D4ECD8497EFAC}Language/hgn_localization.pt_br.conf"
-       }
-       LanguageDefinition "{5174991ABC825E60}" {
-        StringTableRuntime "{022461AE4C60E492}Language/hgn_localization.zh_cn.conf"
-       }
-       LanguageDefinition "{605EFD17BB8C9F0F}" {
-        StringTableRuntime "{D8940F9375C0348F}Language/hgn_localization.uk_ua.conf"
-       }
-       LanguageDefinition "{5174991ACFFBD1F3}" {
+       LanguageDefinition "{623861A11AA5AD20}" {
         StringTableRuntime "{C0D6D04F0979811A}Language/hgn_localization.en_us.conf"
        }
+       LanguageDefinition "{6B0D230558226E06}" {
+        Code "fr_fr"
+        StringTableRuntime "{BE3268F101F80907}Language/hgn_localization.fr_fr.conf"
+       }
+       LanguageDefinition "{6B0D2305587B64DF}" {
+        Code "it_it"
+        StringTableRuntime "{3E2EE7C5ACDA8AFE}Language/hgn_localization.it_it.conf"
+       }
+       LanguageDefinition "{6B0D230558920E84}" {
+        Code "de_de"
+        StringTableRuntime "{9E265A04638A841B}Language/hgn_localization.de_de.conf"
+       }
+       LanguageDefinition "{6B0D2305588FEA6E}" {
+        Code "es_es"
+        StringTableRuntime "{059A9DC6E77BEA05}Language/hgn_localization.es_es.conf"
+       }
+       LanguageDefinition "{6B0D230558A956BF}" {
+        Code "cs_cz"
+        StringTableRuntime "{4B5840377029953B}Language/hgn_localization.cs_cz.conf"
+       }
+       LanguageDefinition "{6B0D230558C23F8D}" {
+        Code "pl_pl"
+        StringTableRuntime "{D2FAD401BF692516}Language/hgn_localization.pl_pl.conf"
+       }
+       LanguageDefinition "{6B0D230558FEB462}" {
+        Code "ru_ru"
+        StringTableRuntime "{52CC5A6519EE8ADA}Language/hgn_localization.ru_ru.conf"
+       }
+       LanguageDefinition "{6B0D2305591DCE25}" {
+        Code "ja_jp"
+        StringTableRuntime "{2E355A5792ABBA55}Language/hgn_localization.ja_jp.conf"
+       }
+       LanguageDefinition "{6B0D230559597E75}" {
+        Code "ko_kr"
+        StringTableRuntime "{8E8B72FB0186B96A}Language/hgn_localization.ko_kr.conf"
+       }
+       LanguageDefinition "{6B0D23055975F22D}" {
+        Code "pt_br"
+        StringTableRuntime "{078D4ECD8497EFAC}Language/hgn_localization.pt_br.conf"
+       }
+       LanguageDefinition "{6B0D230559910371}" {
+        Code "zh_cn"
+        StringTableRuntime "{022461AE4C60E492}Language/hgn_localization.zh_cn.conf"
+       }
+       LanguageDefinition "{6B0D230559D3DE9E}" {
+        Code "uk_ua"
+        StringTableRuntime "{D8940F9375C0348F}Language/hgn_localization.uk_ua.conf"
+       }
       }
+     }
+     StringTableDefinition "{518AE2E5A9361F76}" {
      }
     }
    }
