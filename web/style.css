@@ -212,3 +212,21 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 }
 .limits-body code { white-space: nowrap; }
 .server-name { font-weight: 600; margin: 0 .5rem; max-width: 40ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Script budget (budget.js): one stacked bar per limit, colors follow the mod (chart.css series colors) */
+.bg-bar { display: flex; gap: 2px; height: 22px; margin-top: .6rem; border-radius: 6px; overflow: hidden; background: var(--panel); }
+.bg-seg { display: block; height: 100%; min-width: 2px; flex: none; }
+.bg-seg:hover { filter: brightness(1.15); }
+.bg-s1 { background: var(--s1); } .bg-s2 { background: var(--s2); } .bg-s3 { background: var(--s3); }
+.bg-s4 { background: var(--s4); } .bg-s5 { background: var(--s5); } .bg-s6 { background: var(--s6); }
+.bg-s7 { background: var(--s7); }
+.bg-other { background: var(--rv-base); }
+.bg-free { background: repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 10px); border: 1px solid var(--line); box-sizing: border-box; }
+.bg-legend { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: 0; margin: 1rem 0 .4rem; font-size: .88rem; }
+.bg-legend li { display: flex; align-items: center; gap: .4rem; }
+.bg-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; margin-right: .35rem; vertical-align: -1px; }
+.bg-legend .bg-swatch { margin-right: 0; }
+.bg-notes p { margin: .3rem 0; }
+.bg-all { margin-top: 1rem; }
+.bg-all summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
+#budget.rv-chart { font: inherit; } /* rv-chart only for the series colors of chart.css */

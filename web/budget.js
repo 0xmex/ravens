@@ -1,0 +1,220 @@
+// Muninn web page: the script budget of a session's modset. The modset comes from findings.json (Muninn's analysis
+// of the log, in the browser); what each mod takes comes from the community data (ravens-data, measured with
+// muninn initcost -alone -limits). Only the public index is downloaded, nothing is uploaded.
+"use strict";
+
+const RavensBudget = (() => {
+  const INDEX = "https://0xmex.github.io/ravens-data/data/index.json";
+  const DATA = "https://0xmex.github.io/ravens-data/";
+  const LIMITS = [
+    { key: "functions_types", title: "Functions and generic types",
+      explain: "Every script function and every generic type use (array<…>, map<…>) of all mods shares one budget." },
+    { key: "static_initializers", title: "Static initializers",
+      explain: "Static variables with an initial value (and static arrays) of all mods share a second, smaller budget; " +
+        "when it runs out, the server crashes in #InitGlobals." },
+  ];
+  const COLORED = 7; // series colors --s1..--s7; the rest is "other mods"
+
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  };
+  const fmt = (n) => (n === undefined || n === null ? "–" : Number(n).toLocaleString("en-US"));
+  const count = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
+  const cmpVersion = (a, b) => {
+    const x = a.split(".").map(Number), y = b.split(".").map(Number);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+    return 0;
+  };
+
+  let index = null; // the community index, fetched once per page
+  function loadIndex() {
+    // a time stamp instead of cache: "no-cache", whose request headers would need a CORS preflight GitHub Pages
+    // does not answer; Pages lets browsers keep the file 10 minutes
+    if (!index) index = fetch(`${INDEX}?t=${Math.floor(Date.now() / 60000)}`).then((r) => {
+      if (!r.ok) throw new Error(`community data: ${r.status}`);
+      return r.json();
+    }).catch((e) => { index = null; throw e; });
+    return index;
+  }
+
+  // share is what a mod adds to the mods it needs (own), or its values when it needs none.
+  const share = (e) => e.own || ((e.needs || []).length ? null : e.values);
+
+  // match finds each mod of the modset in the index for game: the same mod version first, else the newest other
+  // version of that game. Entries that were withdrawn do not count.
+  function match(modset, idx, game) {
+    const byGUID = new Map();
+    for (const e of idx) {
+      if (e.game_version !== game || e.status === "withdrawn" || e.guid === "vanilla") continue;
+      if (!byGUID.has(e.guid)) byGUID.set(e.guid, []);
+      byGUID.get(e.guid).push(e);
+    }
+    return modset.map((m) => {
+      const all = (byGUID.get(m.guid) || []).filter((e) => share(e));
+      const same = all.find((e) => e.mod_version === m.version);
+      const other = all.sort((a, b) => cmpVersion(b.mod_version || "0", a.mod_version || "0"))[0];
+      const e = same || other;
+      return { mod: m, entry: e, values: e ? share(e) : null, exact: !!same };
+    });
+  }
+
+  function render(target, findings) {
+    target.textContent = "";
+    const modset = findings.modset || [];
+    const game = findings.session && findings.session.game_version;
+    const head = el("div", "ic-head");
+    head.append(el("h2", "", "Script budget"));
+    const intro = el("p", "ic-muted");
+    intro.append("What the mods of this session take under the two script limits all scripts of a server share, from the ",
+      link(DATA, "community data"), " (each mod measured with muninn initcost -alone -limits). Only that public table is downloaded.");
+    head.append(intro);
+    target.append(head);
+    if (!modset.length) {
+      target.append(el("p", "ic-muted", "No modset in this log (no \"Loaded addons\" list)."));
+      return;
+    }
+    const wait = el("p", "ic-muted", "Loading the community data …");
+    target.append(wait);
+    loadIndex().then((idx) => {
+      wait.remove();
+      draw(target, modset, game, idx);
+    }).catch((e) => {
+      wait.className = "ic-bad";
+      wait.textContent = `The community data could not be loaded (${e.message || e}). It needs a connection to ${INDEX}.`;
+    });
+  }
+
+  function link(href, text) {
+    const a = el("a", "", text);
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener";
+    return a;
+  }
+
+  function draw(target, modset, game, idx) {
+    const games = [...new Set(idx.filter((e) => e.guid === "vanilla" && e.status !== "withdrawn").map((e) => e.game_version))].sort(cmpVersion);
+    let used = game;
+    const note = el("p", "ic-muted ic-small");
+    if (!games.length) {
+      target.append(el("p", "ic-bad", "The community data has no measurement without mods yet."));
+      return;
+    }
+    if (!game || !games.includes(game)) {
+      used = games[games.length - 1];
+      note.textContent = game
+        ? `This server runs game ${game}; the community data has no values for it yet, so the values of ${used} are shown.`
+        : `The log does not say the game version; the values of game ${used} are shown.`;
+    } else {
+      note.textContent = `Game ${game}.`;
+    }
+    const vanilla = idx.find((e) => e.guid === "vanilla" && e.game_version === used).values;
+    const rows = match(modset, idx, used);
+    const measured = rows.filter((r) => r.values);
+    // colors follow the mod: the mods that take the most functions/types get one each, the same in both bars
+    const top = measured.filter((r) => r.values.functions_types > 0 || r.values.static_initializers > 0)
+      .sort((a, b) => b.values.functions_types - a.values.functions_types || b.values.static_initializers - a.values.static_initializers)
+      .slice(0, COLORED);
+    const color = new Map(top.map((r, i) => [r.mod.guid, i + 1]));
+
+    const meters = el("div", "ic-meters");
+    for (const l of LIMITS) meters.append(meter(l, vanilla[l.key], measured, color));
+    target.append(note, meters);
+
+    const legend = el("ul", "bg-legend");
+    for (const r of top) legend.append(legendItem(`s${color.get(r.mod.guid)}`, r.mod.name));
+    if (measured.length > top.length) legend.append(legendItem("other", count(measured.length - top.length, "other measured mod", "other measured mods")));
+    legend.append(legendItem("free", "free"));
+    target.append(legend);
+
+    const missing = rows.filter((r) => !r.values);
+    const other = rows.filter((r) => r.values && !r.exact && r.mod.version);
+    const unknown = rows.filter((r) => r.values && !r.mod.version);
+    const notes = el("div", "ic-muted ic-small bg-notes");
+    const p1 = el("p", "", `${count(measured.length, "mod", "mods")} of ${fmt(rows.length)} found in the community data.`);
+    if (missing.length) {
+      p1.append(` ${count(missing.length, "mod is", "mods are")} not measured yet and not in the bars, so the free room is less than shown. `,
+        link(`${DATA}#help`, "Measure and submit them"), " (muninn initcost -alone -limits -skip-known).");
+    }
+    notes.append(p1);
+    if (other.length) notes.append(el("p", "", `${count(other.length, "mod uses", "mods use")} the values of another version of that mod (marked ≈ in the table).`));
+    if (unknown.length) notes.append(el("p", "", `The log does not name the versions of ${count(unknown.length, "mod", "mods")}, so the newest measured version is used (marked ≈). Pick the server's mod folder above for the exact versions.`));
+    notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs). Mods that use the same generic types pay for them once on the server, so the sum is a little high; a mod with a negative share replaces vanilla scripts and frees room. For the exact room run muninn initcost -limits on the modset."));
+    target.append(notes, table(rows, color));
+  }
+
+  function legendItem(cls, text) {
+    const li = el("li");
+    li.append(el("span", `bg-swatch bg-${cls}`), text);
+    return li;
+  }
+
+  // meter: one limit as a bar, vanilla's room split into the colored mods, the other mods and what is free.
+  function meter(l, room, measured, color) {
+    const box = el("div", "ic-meter");
+    box.append(el("h3", "", l.title), el("p", "ic-muted", l.explain));
+    const take = measured.map((r) => ({ r, v: r.values[l.key] || 0 }));
+    const sum = take.reduce((a, t) => a + t.v, 0);
+    const free = room - sum;
+    const line = el("p", "ic-figure");
+    line.append(el("strong", "", fmt(free)), ` free of ${fmt(room)} that the game leaves; the measured mods take ${fmt(sum)} (${Math.round((100 * sum) / room)} %)`);
+    box.append(line);
+    const bar = el("div", "bg-bar");
+    bar.setAttribute("role", "img");
+    bar.setAttribute("aria-label", `${l.title}: mods take ${fmt(sum)} of ${fmt(room)}, ${fmt(free)} free`);
+    const scale = Math.max(room, take.reduce((a, t) => a + Math.max(0, t.v), 0));
+    let other = 0;
+    for (const t of take.filter((t) => t.v > 0).sort((a, b) => b.v - a.v)) {
+      const c = color.get(t.r.mod.guid);
+      if (!c) { other += t.v; continue; }
+      bar.append(segment(`bg-s${c}`, (100 * t.v) / scale, `${t.r.mod.name}: ${fmt(t.v)} (${pct(t.v, room)})`));
+    }
+    if (other) bar.append(segment("bg-other", (100 * other) / scale, `other measured mods: ${fmt(other)} (${pct(other, room)})`));
+    if (free > 0) bar.append(segment("bg-free", (100 * free) / scale, `free: ${fmt(free)} (${pct(free, room)})`));
+    box.append(bar);
+    if (free < 0) box.append(el("p", "ic-bad", `By this sum the modset is ${fmt(-free)} over the limit.`));
+    return box;
+  }
+
+  const pct = (v, room) => `${((100 * v) / room).toFixed(1)} %`;
+
+  function segment(cls, width, tip) {
+    const s = el("span", `bg-seg ${cls}`);
+    s.style.width = `${width}%`;
+    s.title = tip;
+    return s;
+  }
+
+  function table(rows, color) {
+    const wrap = el("details", "bg-all");
+    wrap.append(el("summary", "", `All ${fmt(rows.length)} mods`));
+    const box = el("div", "ic-table-wrap");
+    const t = el("table", "ic-table");
+    const head = el("tr");
+    for (const [h, num] of [["Mod", false], ["Version", false], ["Functions/types", true], ["Static init.", true], ["Data", false]]) head.append(el("th", num ? "num" : "", h));
+    const thead = el("thead");
+    thead.append(head);
+    const body = el("tbody");
+    const sorted = [...rows].sort((a, b) => (b.values ? b.values.functions_types : -1e9) - (a.values ? a.values.functions_types : -1e9) || a.mod.name.localeCompare(b.mod.name));
+    for (const r of sorted) {
+      const tr = el("tr");
+      const name = el("td", "ic-name");
+      const c = color.get(r.mod.guid);
+      if (c) name.append(el("span", `bg-swatch bg-s${c}`));
+      name.append(link(`https://reforger.armaplatform.com/workshop/${r.mod.guid}`, r.mod.name));
+      tr.append(name, el("td", "", r.mod.version || "–"));
+      for (const k of ["functions_types", "static_initializers"]) tr.append(el("td", "num", r.values ? (r.exact ? "" : "≈ ") + fmt(r.values[k]) : "–"));
+      tr.append(el("td", "ic-muted", !r.values ? "not measured" : r.exact ? r.entry.status : `${r.entry.status}, values of ${r.entry.mod_version}`));
+      body.append(tr);
+    }
+    t.append(thead, body);
+    box.append(t);
+    wrap.append(box);
+    return wrap;
+  }
+
+  return { render };
+})();

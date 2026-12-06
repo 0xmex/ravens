@@ -9,6 +9,12 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Muninn-Seite: Reiter **Script budget** für eine Sitzung. Er nimmt das Modset aus dem Log und den Verbrauch jeder
+  Mod aus den Community-Daten (ravens-data) und zeigt beide Script-Limits als Balken: die sieben größten Mods
+  farbig, die übrigen gemessenen Mods und den freien Rest; noch nicht gemessene Mods werden aufgeführt (Idee: Ben).
+- findings.json: `session.game_version`, die Spielversion aus dem Log.
+
 ## [0.11.5] - 2026-12-07 (Mess-Workflow)
 
 ### Hinzugefügt

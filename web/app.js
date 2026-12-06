@@ -8,8 +8,9 @@ let sessions = []; // [{name, file}]
 let initcosts = []; // initcost.json files, [{name, file}]
 let mods = []; // files of the picked mod folder, [{path, file}]
 let cache = new Map(); // view key -> {report, findings, timeline}; findings and timeline only for single sessions
-let tab = "report"; // "report" or "charts"
+let tab = "report"; // "report", "charts" or "budget"
 let drawn = null; // the result whose charts are in #charts
+let budgeted = null; // the result whose script budget is in #budget
 
 async function sha256(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -106,6 +107,7 @@ async function showInitcost(key) {
   $("report").hidden = true;
   $("charts").hidden = true;
   $("tabs").hidden = true;
+  $("budget").hidden = true;
   $("findings-tools").hidden = true;
   $("report-tools").hidden = true;
   $("server").hidden = true;
@@ -132,6 +134,7 @@ async function show(key) {
   $("findings-tools").hidden = true;
   $("tabs").hidden = true;
   $("charts").hidden = true;
+  $("budget").hidden = true;
   $("report").hidden = false;
   try {
     await ready;
@@ -147,8 +150,10 @@ async function show(key) {
     showServer(result);
     $("findings-tools").hidden = !result.findings;
     $("limits").hidden = key === "compare"; // the lengths are for a single session's lists
-    $("tabs").hidden = !result.timeline;
-    showTab(result.timeline ? tab : "report", result);
+    $("tab-charts").hidden = !result.timeline;
+    $("tab-budget").hidden = !result.findings; // single sessions only
+    $("tabs").hidden = !result.timeline && !result.findings;
+    showTab(tab, result);
     status("");
   } catch (err) {
     status(String(err.message || err), true);
@@ -158,10 +163,16 @@ async function show(key) {
 // showTab shows the report or the charts of result; the charts are drawn when first shown.
 function showTab(which, result) {
   if (which === "charts" && !result.timeline) which = "report";
-  $("report").hidden = which !== "report";
-  $("charts").hidden = which !== "charts";
-  $("tab-report").setAttribute("aria-selected", String(which === "report"));
-  $("tab-charts").setAttribute("aria-selected", String(which === "charts"));
+  if (which === "budget" && !result.findings) which = "report";
+  for (const t of ["report", "charts", "budget"]) {
+    $(t).hidden = which !== t;
+    $(`tab-${t}`).setAttribute("aria-selected", String(which === t));
+  }
+  $("report-tools").hidden = which === "budget";
+  if (which === "budget" && budgeted !== result) {
+    RavensBudget.render($("budget"), JSON.parse(result.findings));
+    budgeted = result;
+  }
   if (which === "charts" && drawn !== result) {
     RavensChart.render($("charts"), JSON.parse(result.timeline));
     drawn = result;
@@ -186,7 +197,7 @@ function init() {
   $("pick-files").addEventListener("change", (e) => start(fromInput(e.target)));
   $("pick-folder").addEventListener("change", (e) => start(fromInput(e.target)));
   $("view").addEventListener("change", (e) => show(e.target.value));
-  for (const which of ["report", "charts"]) {
+  for (const which of ["report", "charts", "budget"]) {
     $(`tab-${which}`).addEventListener("click", () => {
       tab = which;
       const result = cache.get($("view").value);

@@ -9,6 +9,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Muninn page: tab **Script budget** for a session. It takes the modset from the log and what each mod takes from
+  the community data (ravens-data) and shows both script limits as bars: the seven largest mods in colour, the
+  other measured mods, and what is free; mods not measured yet are listed (idea: Ben).
+- findings.json: `session.game_version`, the game's version from the log.
+
 ## [0.11.5] - 2026-12-07 (measuring workflow)
 
 ### Added

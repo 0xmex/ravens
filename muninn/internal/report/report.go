@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -43,12 +44,16 @@ const (
 	loadTolerance = 0.25
 )
 
+// gameVersionRe: the game's version at start-up (INIT channel).
+var gameVersionRe = regexp.MustCompile(`^Creating game instance\(.*\), version (\S+) built`)
+
 type session struct {
 	path    string // name shown in the report
 	header  logfile.Header
 	format  logfile.TimeFormat
 	params  cliparams.Params
 	hasCLI  bool
+	game    string // the game's version, from "Creating game instance(...), version X built"
 	samples []logstats.Sample
 	addons  addons.Set
 	huginn  []huginn.Line
@@ -98,6 +103,10 @@ func read(in Input) (*session, error) {
 				inLoaded = true
 			} else if e.Text == "Available addons:" {
 				inLoaded = false
+			}
+		case "INIT":
+			if m := gameVersionRe.FindStringSubmatch(e.Text); m != nil && s.game == "" {
+				s.game = m[1]
 			}
 		case "SCRIPT":
 			if l, ok := huginn.Parse(e.Text); ok {

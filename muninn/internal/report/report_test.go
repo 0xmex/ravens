@@ -902,3 +902,22 @@ func TestAboutFirst(t *testing.T) {
 		t.Errorf("about is not right after the header: %.80s", b)
 	}
 }
+
+func TestGameVersion(t *testing.T) {
+	log := "2026-12-06 05:00:29.005 INIT         : Creating game instance(ArmaReforgerScripted), version 1.9.0.42 built 2026-11-12 19:48:40 UTC.\n"
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(log)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := a.JSON(&out); err != nil {
+		t.Fatal(err)
+	}
+	var f Findings
+	if err := json.Unmarshal(out.Bytes(), &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.Session.Game != "1.9.0.42" {
+		t.Errorf("game version %q", f.Session.Game)
+	}
+}

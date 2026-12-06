@@ -51,6 +51,7 @@ type Findings struct {
 
 type jsonSession struct {
 	Log        string `json:"log"`
+	Game       string `json:"game_version,omitempty"` // the game's version, as the community data keys it
 	Start      string `json:"start,omitempty"`
 	UTCOffset  string `json:"utc_offset,omitempty"`
 	End        string `json:"end,omitempty"`
@@ -212,7 +213,7 @@ func (a *Analysis) Findings() Findings {
 	s, sum := a.s, a.sum
 	f := Findings{Tool: "muninn", Version: Version, Schema: SchemaVersion, About: about(false), Limits: a.opts}
 
-	f.Session = jsonSession{Log: shortName(s.path), Timestamps: s.format.String(), LogLines: s.lines}
+	f.Session = jsonSession{Log: shortName(s.path), Game: s.game, Timestamps: s.format.String(), LogLines: s.lines}
 	if s.header.Found {
 		f.Session.Start = s.header.Start.Format(time.RFC3339)
 		f.Session.UTCOffset = offset(s.header.Offset())
