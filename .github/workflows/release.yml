@@ -59,8 +59,14 @@ jobs:
             echo "warn on first start. \`muninn-$v.wasm\` is the file the web page runs, built with $(go version | cut -d' ' -f3)."
             echo
             echo "Admin guide: [docs/ADMIN.md](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/docs/ADMIN.md) ·"
-            echo "German changelog: [CHANGELOG.de.md](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.de.md)"
+            echo "Changelog: [English](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.md) ·"
+            echo "[Deutsch](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.de.md)"
+            echo
+            echo "## Changes"
             awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md
+            echo
+            echo "## Änderungen (Deutsch)"
+            awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.de.md
           } > dist/notes.md
           cat dist/notes.md
       - uses: actions/upload-artifact@v7

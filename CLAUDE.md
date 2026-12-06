@@ -17,7 +17,8 @@
   until then. Huginn and Muninn share one
   number (`HGN_VERSION` in `HGN_FrameSamplerSystem.c`, `version` in `analyser/cmd/muninn/main.go`). Update
   `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at the
-  latest; tag `v<version>`, no tag without the German section.
+  latest; tag `v<version>`, no tag without the German section. Release notes and announcements carry both changelogs, English
+  and German (Ben, 6 December 2026); the release workflow puts both sections into the GitHub release.
 - Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo. Hosting decided 5 December 2026: GitHub
   under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens`, public. Ravens is open for
   everyone, Huginn included as a public Workshop mod (Ben, 5 December 2026).
