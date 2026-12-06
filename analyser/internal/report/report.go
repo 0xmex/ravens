@@ -703,8 +703,10 @@ func quietLevel(v string) bool {
 func Compare(ins []Input, w io.Writer) error {
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
 	type row struct {
-		s   *session
-		sum logstats.Summary
+		s    *session
+		sum  logstats.Summary
+		mods modperf.Summary  // other mods' lines
+		cx   logstats.Summary // CryneX's values as samples
 	}
 	var rows []row
 	for _, in := range ins {
@@ -712,7 +714,8 @@ func Compare(ins []Input, w io.Writer) error {
 		if err != nil {
 			return fmt.Errorf("%s: %w", in.Name, err)
 		}
-		rows = append(rows, row{s, logstats.Summarize(s.samples, 0)})
+		m := s.mods.Summary()
+		rows = append(rows, row{s, logstats.Summarize(s.samples, 0), m, logstats.Summarize(crynexSamples(m.Health), 0)})
 	}
 
 	p("Muninn (Ravens) - compare %d sessions, baseline is #1", len(rows))
@@ -723,11 +726,16 @@ func Compare(ins []Input, w io.Writer) error {
 		if r.s.header.Found {
 			start = r.s.header.Start.Format("2006-01-02 15:04")
 		}
-		dur := "--"
+		dur, values := "--", fmt.Sprintf("%d samples", r.sum.Count)
 		if !r.sum.First.IsZero() {
 			dur = r.sum.Last.Sub(r.sum.First).Round(time.Minute).String()
+		} else if r.sum.Count == 0 && r.cx.Count > 0 {
+			values = fmt.Sprintf("0 samples, %d %s values", r.cx.Count, modperf.CryneX)
+			if !r.cx.First.IsZero() {
+				dur = r.cx.Last.Sub(r.cx.First).Round(time.Minute).String()
+			}
 		}
-		p("  #%d  %s  %s, %d samples, %d addons  %s", i+1, start, dur, r.sum.Count, len(r.s.addons), r.s.path)
+		p("  #%d  %s  %s, %s, %d addons  %s", i+1, start, dur, values, len(r.s.addons), r.s.path)
 	}
 
 	p("")
@@ -747,6 +755,16 @@ func Compare(ins []Input, w io.Writer) error {
 		p("  #%-3d %9.1f %9.1f %9.1f %9.1f %8.1f %8.1f %7d %6d %9d %12s %+11.1f",
 			i+1, m.FrameMaxP50, m.FrameMaxP95, m.FrameMaxP99, m.FrameMaxWorst, pct(m.Spikes, m.Count), m.FPSMedian,
 			m.MaxPlayers, m.MaxAI, m.EntitiesMax, load, m.MemGrowthKBPerHour/1024)
+	}
+
+	anyCX := false
+	mods, cxs := make([]modperf.Summary, len(rows)), make([]logstats.Summary, len(rows))
+	for i, r := range rows {
+		mods[i], cxs[i] = r.mods, r.cx
+		anyCX = anyCX || r.cx.Count > 0
+	}
+	if anyCX {
+		printCompareCryneX(p, mods, cxs)
 	}
 
 	starts := make([]startup.Summary, len(rows))
@@ -802,7 +820,13 @@ func Compare(ins []Input, w io.Writer) error {
 	p("CHANGES AGAINST #1")
 	for i, r := range rows[1:] {
 		n := i + 2
-		if base.sum.Count == 0 || r.sum.Count == 0 {
+		cxLines := cryneXChange(base.mods, r.mods, base.cx, r.cx)
+		if (base.sum.Count == 0 || r.sum.Count == 0) && len(cxLines) > 0 {
+			p("  #%d  %s", n, cxLines[0])
+			for _, l := range cxLines[1:] {
+				p("       %s", l)
+			}
+		} else if base.sum.Count == 0 || r.sum.Count == 0 {
 			p("  #%d  no stats lines on one side, frame times not comparable", n)
 		} else {
 			p("  #%d  max p95 %s, max p99 %s, hitch share %+.1f points", n,

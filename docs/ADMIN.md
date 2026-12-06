@@ -255,6 +255,10 @@ messages as they are, player names included.
 Compare: one row per session with frame time, hitches and load, a start-up row (time, compile time, script files,
 classes, static memory), the largest addons by entities (with Huginn), the
 changes against the first session, the addons added or removed, and a warning when the load differs by more than 25 % or a session has fewer than 30 samples.
+With ServerPerformanceByCryneX loaded, compare also lists its FPS estimates per session (median, 10th percentile,
+minimum, and "at load": the median while at least 75 % of the session's peak players were on, since the FPS falls
+with players), the dynamic entities, its alerts and the mods' over-budget reports; without `-logStats` the changes
+against the first session are taken from them.
 
 ### Finding a heavy mod
 

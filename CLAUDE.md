@@ -142,7 +142,8 @@
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Third-party perf lines (`internal/modperf`, after 0.8.0): CryneX health lines as fallback FPS timeline, CryneX
   alerts, Kova x ATAK over-budget reports, BVD without network limit (sections SERVER PERFORMANCE (CryneX) and
-  OTHER MODS' REPORTS, `other_mods` in findings.json). Not yet in `muninn compare`.
+  OTHER MODS' REPORTS, `other_mods` in findings.json), and in `muninn compare` (FPS ESTIMATES table, changes without -logStats).
+  Checked on Ben's live log in `testdata/server/console.log` (11.5 h, 139 CryneX values, 52 ATAK reports).
 
 ## Workflow
 

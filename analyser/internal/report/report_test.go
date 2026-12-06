@@ -644,3 +644,30 @@ func TestOtherMods(t *testing.T) {
 		}
 	}
 }
+
+func TestCompareCryneX(t *testing.T) {
+	ins := []Input{
+		{Name: "a/console.log", R: strings.NewReader(otherModsLog())},
+		{Name: "b/console.log", R: strings.NewReader(strings.ReplaceAll(otherModsLog(), "lastFPS~", "lastFPS~1"))}, // 1xx FPS
+		{Name: "c/console.log", R: strings.NewReader(logText([]string{"Keep_AAAA"}, []float64{20, 20, 20, 20}))},
+	}
+	var out bytes.Buffer
+	if err := Compare(ins, &out); err != nil {
+		t.Fatal(err)
+	}
+	txt := out.String()
+	for _, want := range []string{
+		"FPS ESTIMATES (ServerPerformanceByCryneX",
+		"  #1        25     73.6",
+		"  #3   no ServerPerformanceByCryneX values",
+		"  #2  FPS (ServerPerformanceByCryneX) median 73.6 -> 173.6 (+136%), p10 ",
+		", at load ",
+		"entities max 38200 -> 38200",
+		"  #3  no stats lines on one side, frame times not comparable",
+		"fewer than 30 ServerPerformanceByCryneX values",
+	} {
+		if !strings.Contains(txt, want) {
+			t.Errorf("missing %q in:\n%s", want, txt)
+		}
+	}
+}

@@ -329,3 +329,89 @@ func (a *Analysis) otherModFindings() []Finding {
 	}
 	return out
 }
+
+// peakShare is the share of the session's peak player count from which a CryneX value counts as "at load".
+const peakShare = 0.75
+
+// cxFigures are CryneX figures for compare: the 10th percentile of the FPS and the median FPS while at least
+// peakShare of the session's peak players were on (FPS falls with players, so evenings compare at their busy time).
+type cxFigures struct {
+	P10, AtLoad float64
+	AtLoadN     int
+	Alerts      int
+	OverBudget  int // over-budget reports of all mods
+}
+
+func crynexFigures(m modperf.Summary, cx logstats.Summary) cxFigures {
+	var f cxFigures
+	f.Alerts = len(m.Alerts)
+	for _, b := range m.Budgets {
+		f.OverBudget += b.Count
+	}
+	var all, busy []float64
+	for _, h := range m.Health {
+		all = append(all, h.FPS)
+		if cx.MaxPlayers > 0 && float64(h.Players) >= peakShare*float64(cx.MaxPlayers) {
+			busy = append(busy, h.FPS)
+		}
+	}
+	sort.Float64s(all)
+	sort.Float64s(busy)
+	f.P10 = logstats.Percentile(all, 10)
+	f.AtLoad, f.AtLoadN = logstats.Percentile(busy, 50), len(busy)
+	return f
+}
+
+// fpsChange is like change, for FPS (higher is better, no unit).
+func fpsChange(a, b float64) string {
+	if a == 0 {
+		return fmt.Sprintf("%.1f -> %.1f", a, b)
+	}
+	return fmt.Sprintf("%.1f -> %.1f (%+.0f%%)", a, b, (b-a)/a*100)
+}
+
+// printCompareCryneX prints the CryneX table of compare; rows without CryneX values get a dash line.
+func printCompareCryneX(p func(string, ...any), mods []modperf.Summary, cxs []logstats.Summary) {
+	p("")
+	p("FPS ESTIMATES (%s: FPS over a few seconds, one value every few minutes)", modperf.CryneX)
+	p("  %-4s %7s %8s %8s %8s %8s %7s %9s %12s %7s %12s", "", "values", "FPS med", "FPS p10", "FPS min",
+		"at load", "players", "entities", "ms/1000 ent", "alerts", "over budget")
+	for i, cx := range cxs {
+		if cx.Count == 0 {
+			p("  #%-3d no %s values", i+1, modperf.CryneX)
+			continue
+		}
+		f := crynexFigures(mods[i], cx)
+		load := "--"
+		if cx.Load.Valid {
+			load = fmt.Sprintf("%+.2f", cx.Load.MsPer1000)
+		}
+		atLoad := "--"
+		if f.AtLoadN > 0 {
+			atLoad = fmt.Sprintf("%.1f", f.AtLoad)
+		}
+		p("  #%-3d %7d %8.1f %8.1f %8.1f %8s %7d %9d %12s %7d %12d", i+1, cx.Count, cx.FPSMedian, f.P10, cx.FPSMin,
+			atLoad, cx.MaxPlayers, cx.EntitiesMax, load, f.Alerts, f.OverBudget)
+	}
+	p("  at load: median FPS while at least %.0f%% of the session's peak players were on", peakShare*100)
+}
+
+// cryneXChange describes the change of the CryneX figures against the baseline, "" if one side has none.
+func cryneXChange(baseM, m modperf.Summary, base, cx logstats.Summary) []string {
+	if base.Count == 0 || cx.Count == 0 {
+		return nil
+	}
+	fb, f := crynexFigures(baseM, base), crynexFigures(m, cx)
+	out := []string{fmt.Sprintf("FPS (%s) median %s, p10 %s", modperf.CryneX, fpsChange(base.FPSMedian, cx.FPSMedian), fpsChange(fb.P10, f.P10))}
+	if fb.AtLoadN > 0 && f.AtLoadN > 0 {
+		out[0] += ", at load " + fpsChange(fb.AtLoad, f.AtLoad)
+	}
+	out = append(out, fmt.Sprintf("entities max %d -> %d", base.EntitiesMax, cx.EntitiesMax))
+	if differs(base.MaxPlayers, cx.MaxPlayers) {
+		out = append(out, fmt.Sprintf("! load differs (players %d vs %d), compare with care", base.MaxPlayers, cx.MaxPlayers))
+	}
+	if base.Count < 30 || cx.Count < 30 {
+		out = append(out, fmt.Sprintf("! fewer than 30 %s values on one side, the figures are rough", modperf.CryneX))
+	}
+	return out
+}

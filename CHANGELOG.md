@@ -16,6 +16,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   ATAK) and BetterViewDistance without a network limit get their own section. `findings.json` has them under
   `other_mods`, with the findings `fps_from_other_mod`, `other_mod_alerts`, `mod_over_budget` and
   `bvd_no_network_limit`.
+- `muninn compare` shows the CryneX figures per session (FPS median, 10th percentile, at peak load, entities,
+  alerts, over-budget reports) and compares sessions by them when they have no `-logStats` lines.
 
 ## [0.8.0] - 2026-12-06 (start-up costs)
 
