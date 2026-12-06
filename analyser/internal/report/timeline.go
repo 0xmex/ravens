@@ -54,7 +54,7 @@ type TSeries struct {
 // TEvent is one thing that happened: a hitch, an alert, a minute with messages or spawns.
 type TEvent struct {
 	T    int64   `json:"t"`
-	Kind string  `json:"kind"` // hitch, alert, budget, error, warning, exception, spawn, death, join, left, pspawn, edit
+	Kind string  `json:"kind"` // hitch, alert, budget, error, warning, exception, spawn, death, join, left, pspawn, edit, client
 	Mod  string  `json:"mod,omitempty"`
 	N    int     `json:"n,omitempty"`  // count in the minute (messages, spawns, ...)
 	Ms   float64 `json:"ms,omitempty"` // hitch or over-budget time
@@ -64,6 +64,7 @@ type TEvent struct {
 
 var timelineCharts = []TChart{
 	{"fps", "Server FPS", "FPS"},
+	{"clients", "Client FPS (Huginn, opt-in)", "FPS"},
 	{"frame", "Frame time", "ms"},
 	{"players", "Players", "players"},
 	{"ai", "AI and vehicles", "count"},
@@ -206,6 +207,7 @@ func (a *Analysis) Timeline() *Timeline {
 
 	// log messages per minute, and one event per minute, level and mod
 	a.messageTimeline(tl)
+	a.clientTimeline(tl)
 
 	sort.SliceStable(tl.Events, func(i, j int) bool { return tl.Events[i].T < tl.Events[j].T })
 	span := func(t int64) {

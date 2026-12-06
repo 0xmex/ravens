@@ -23,7 +23,7 @@ Messages and Huginn's counts are one event per minute (and per mod), with the co
 `
 
 // eventKinds are the kinds in the order of the list; the first four are the default, as on the page.
-var eventKinds = []string{"hitch", "alert", "budget", "exception", "error", "warning", "spawn", "death", "edit", "pspawn", "join", "left"}
+var eventKinds = []string{"hitch", "alert", "budget", "exception", "error", "warning", "spawn", "death", "edit", "pspawn", "join", "left", "client"}
 
 // runEvents parses the events arguments and prints the list.
 func runEvents(args []string, w io.Writer) error {

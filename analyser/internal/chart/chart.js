@@ -21,6 +21,8 @@
     ev_spawn: 1, ev_left: 2, ev_pspawn: 3, ev_edit: 7, ev_join: 6, ev_death: 8,
     msg_warning: 4, msg_exception: 7, msg_error: 8,
     memory: 1,
+    // client FPS: one colour per pseudonym in report order, the shared line of the rest last
+    client_A: 1, client_B: 2, client_C: 3, client_D: 4, client_E: 5, client_F: 6, client_G: 7, client_other: 8,
   };
   const KINDS = [
     ["hitch", "Huginn hitch", 8],
@@ -35,6 +37,7 @@
     ["pspawn", "player spawns", 3],
     ["join", "joins", 6],
     ["left", "leaves", 2],
+    ["client", "client stutter", 5],
   ];
   const KIND = Object.fromEntries(KINDS.map(([id, label, slot]) => [id, { label, slot }]));
 

@@ -162,6 +162,7 @@ type Analysis struct {
 	missing  []string         // modset GUIDs without a package (only with Input.Mods)
 	mods     modperf.Summary  // other mods' performance lines
 	cx       logstats.Summary // CryneX's health values as samples
+	cl       clientSummary    // Huginn's client probe
 }
 
 // Options set the length of the lists in findings.json. The text report does not change with them.
@@ -209,6 +210,7 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 	a.start = s.start.Summary()
 	a.mods = s.mods.Summary()
 	a.cx = logstats.Summarize(crynexSamples(a.mods.Health), 0)
+	a.cl = summarizeClients(s)
 	return a, nil
 }
 
@@ -259,6 +261,7 @@ func (a *Analysis) Text(w io.Writer) error {
 
 	p("")
 	printHuginn(p, s)
+	a.printClients(p)
 
 	a.printMessages(p)
 

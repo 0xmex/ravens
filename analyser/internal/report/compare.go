@@ -402,6 +402,17 @@ var trendRows = []struct {
 		return float64(r.cx.EntitiesMax), r.cx.Count > 0
 	}},
 	{"errors/hour", func(r compRow) (float64, bool) { return errorsPerHour(r.msgs) }},
+	{"clients", func(r compRow) (float64, bool) {
+		n := len(summarizeClients(r.s).Rows)
+		return float64(n), n > 0
+	}},
+	{"client FPS", func(r compRow) (float64, bool) {
+		var v []float64
+		for _, c := range r.s.hgn.Clients {
+			v = append(v, c.FPS())
+		}
+		return median(v), len(v) > 0
+	}},
 }
 
 // maxTrend is the number of sessions the TREND section shows: the last ones.

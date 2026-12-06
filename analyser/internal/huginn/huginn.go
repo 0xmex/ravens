@@ -6,6 +6,8 @@
 //	HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,312,... frames=60,60,41,...
 //	    evh=spawn:6,edit:1 ev10=join:1 evmods=DCOAI:1
 //	HGN 1 ents why=timer total=23537 vanilla=1928 noprefab=20890 unknown=57 mods=ArmaTerrainCore:658,DCOAI:3 more=0 moresum=0 s=17 maxms=1
+//	HGN 1 player id=3 plat=STEAM
+//	HGN 1 client id=3 plat=STEAM s=60 frames=3540 worst=48 n50=0 n100=0 low=52 [mem=6120] [drop=1]
 //	HGN 1 stop s=180 frames=10790 worst=124
 //
 // Each line is "HGN <format version> <kind>" followed by key=value fields. Unknown kinds and keys are kept, so newer
@@ -74,7 +76,8 @@ type Summary struct {
 	SelfMs           int // Huginn's own time over all min lines
 	UnknownVersion   int // lines with a format version newer than Version
 	// Config holds the settings from huginn.json in effect (the config line, Huginn 0.7.0 and later): file=created|
-	// read|completed|broken|unwritable, hitches, census, censusMinutes, events, eventMods. Nil for older versions.
+	// read|completed|broken|unwritable, hitches, census, censusMinutes, events, eventMods, clients (1.9.0). Nil for
+	// older versions.
 	Config map[string]string
 
 	Addons   []Addon  // from the addon lines, in load order
@@ -83,6 +86,9 @@ type Summary struct {
 	EventTotals    map[string]int // events of the min lines (ev=) by kind; nil without ev fields
 	BusiestSpawns  int            // most character spawns in one minute
 	BusiestSpawnAt time.Time      // end of that minute
+
+	Players []Player       // joins, in time order (Huginn 1.9.0 and later)
+	Clients []ClientMinute // opt-in client summaries, in time order
 
 	Hitches    []Hitch // from the hitch lines, worst first
 	Events     int     // hitch events counted by the min lines (hitches=), printed or not
@@ -268,6 +274,14 @@ func Summarize(lines []Line) Summary {
 			if c, ok := ParseCensus(l); ok {
 				s.Censuses = append(s.Censuses, c)
 			}
+		case "player":
+			if p, ok := ParsePlayer(l); ok {
+				s.Players = append(s.Players, p)
+			}
+		case "client":
+			if c, ok := ParseClient(l); ok {
+				s.Clients = append(s.Clients, c)
+			}
 		}
 	}
 	sort.SliceStable(s.Hitches, func(i, j int) bool { return s.Hitches[i].Ms > s.Hitches[j].Ms })
@@ -388,7 +402,7 @@ func Nearest(cs []Census, t time.Time, limit time.Duration) int {
 // Off lists the switches of huginn.json that are off ("census", ...), nil when all are on or no config line was seen.
 func (s Summary) Off() []string {
 	var off []string
-	for _, k := range []string{"hitches", "census", "events", "eventMods"} {
+	for _, k := range []string{"hitches", "census", "events", "eventMods", "clients"} {
 		if s.Config[k] == "0" {
 			off = append(off, k)
 		}

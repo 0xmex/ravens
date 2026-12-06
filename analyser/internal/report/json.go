@@ -41,6 +41,7 @@ type Findings struct {
 	Modset      []jsonAddon    `json:"modset,omitempty"`
 	Performance *jsonPerf      `json:"performance,omitempty"`
 	Huginn      *jsonHuginn    `json:"huginn,omitempty"`
+	Clients     *jsonClients   `json:"clients,omitempty"`
 	Startup     *jsonStartup   `json:"startup,omitempty"`
 	Messages    *jsonMsgs      `json:"messages,omitempty"`
 	OtherMods   *jsonOtherMods `json:"other_mods,omitempty"`
@@ -264,6 +265,8 @@ func (a *Analysis) Findings() Findings {
 	f.Findings = append(f.Findings, a.messageFindings(red)...)
 	f.OtherMods = a.jsonOtherMods()
 	f.Findings = append(f.Findings, a.otherModFindings()...)
+	f.Clients = a.jsonClients()
+	f.Findings = append(f.Findings, a.clientFindings()...)
 	for i := range f.Findings {
 		if f.Findings[i].Evidence == nil && strings.HasPrefix(f.Findings[i].ID, "log") && s.hasCLI {
 			f.Findings[i].Evidence = []string{"command line: " + short(s.params.Shareable().String())}
