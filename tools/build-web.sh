@@ -10,13 +10,15 @@ COMMIT="${COMMIT:-$(git -C "$REPO" rev-parse HEAD)}"
 rm -rf "$OUT"
 mkdir -p "$OUT"
 cp "$REPO"/web/* "$OUT/"
+cp "$REPO"/analyser/internal/chart/chart.js "$REPO"/analyser/internal/chart/chart.css "$OUT/"
 cd "$REPO/analyser"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$OUT/"
 V="${COMMIT:0:12}"
 sed -i -e "s|href=\"style.css\"|href=\"style.css?v=$V\"|" -e "s|src=\"wasm_exec.js\"|src=\"wasm_exec.js?v=$V\"|" \
-  -e "s|src=\"app.js\"|src=\"app.js?v=$V\"|" "$OUT/index.html"
+  -e "s|src=\"app.js\"|src=\"app.js?v=$V\"|" -e "s|href=\"chart.css\"|href=\"chart.css?v=$V\"|" \
+  -e "s|src=\"chart.js\"|src=\"chart.js?v=$V\"|" "$OUT/index.html"
 sed -i "s|fetch(\"muninn.wasm\")|fetch(\"muninn.wasm?v=$V\")|" "$OUT/app.js"
-for ref in "style.css?v=$V" "wasm_exec.js?v=$V" "app.js?v=$V"; do
+for ref in "style.css?v=$V" "wasm_exec.js?v=$V" "app.js?v=$V" "chart.css?v=$V" "chart.js?v=$V"; do
   grep -qF "$ref" "$OUT/index.html" || { echo "build-web: $ref not set in index.html" >&2; exit 1; }
 done
 grep -qF "muninn.wasm?v=$V" "$OUT/app.js" || { echo "build-web: muninn.wasm?v= not set in app.js" >&2; exit 1; }

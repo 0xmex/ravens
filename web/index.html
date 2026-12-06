@@ -11,7 +11,9 @@
 <title>Muninn – Arma Reforger server log analyser (Ravens)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chart.css">
 <script src="wasm_exec.js" defer></script>
+<script src="chart.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -19,7 +21,8 @@
   <h1>Muninn <span class="sub">Arma Reforger server log analyser</span></h1>
   <p class="lead">Part of <a href="https://github.com/0xmex/ravens">Ravens</a>. Pick a session's
     <code>console.log</code> or a logs folder, and Muninn reports frame times, hitches, load and start parameter
-    problems. Several sessions are compared, the first one is the baseline. For a single session you can also save
+    problems, and draws FPS, players, AI, entities and log messages on one time axis with the events filtered by
+    kind and mod. Several sessions are compared, the first one is the baseline. For a single session you can also save
     <code>findings.json</code>, a compact summary to hand to an AI assistant (no player names, paths shortened,
     passwords and addresses removed).</p>
   <p class="trust"><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads
@@ -56,6 +59,10 @@
     <div class="toolbar">
       <label for="view">Show</label>
       <select id="view"></select>
+      <span id="tabs" class="tabs" role="tablist" hidden>
+        <button id="tab-report" type="button" role="tab" aria-selected="true">Report</button>
+        <button id="tab-charts" type="button" role="tab" aria-selected="false">Charts</button>
+      </span>
       <button id="copy" type="button">Copy</button>
       <button id="save" type="button">Save as report.txt</button>
       <span id="findings-tools" hidden>
@@ -67,6 +74,7 @@
     </div>
     <p id="status" role="status"></p>
     <pre id="report" tabindex="0"></pre>
+    <div id="charts" hidden></div>
   </section>
 </main>
 

@@ -6,7 +6,9 @@ const $ = (id) => document.getElementById(id);
 let ready = null; // Promise resolved when muninn is loaded
 let sessions = []; // [{name, file}]
 let mods = []; // files of the picked mod folder, [{path, file}]
-let cache = new Map(); // view key -> {report, findings}; findings only for single sessions
+let cache = new Map(); // view key -> {report, findings, timeline}; findings and timeline only for single sessions
+let tab = "report"; // "report" or "charts"
+let drawn = null; // the result whose charts are in #charts
 
 async function sha256(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -94,6 +96,9 @@ async function show(key) {
   status(`Reading ${(size / 1048576).toFixed(1)} MB…`);
   $("report").textContent = "";
   $("findings-tools").hidden = true;
+  $("tabs").hidden = true;
+  $("charts").hidden = true;
+  $("report").hidden = false;
   try {
     await ready;
     let result = cache.get(key);
@@ -106,9 +111,24 @@ async function show(key) {
     }
     $("report").textContent = result.report;
     $("findings-tools").hidden = !result.findings;
+    $("tabs").hidden = !result.timeline;
+    showTab(result.timeline ? tab : "report", result);
     status("");
   } catch (err) {
     status(String(err.message || err), true);
+  }
+}
+
+// showTab shows the report or the charts of result; the charts are drawn when first shown.
+function showTab(which, result) {
+  if (which === "charts" && !result.timeline) which = "report";
+  $("report").hidden = which !== "report";
+  $("charts").hidden = which !== "charts";
+  $("tab-report").setAttribute("aria-selected", String(which === "report"));
+  $("tab-charts").setAttribute("aria-selected", String(which === "charts"));
+  if (which === "charts" && drawn !== result) {
+    RavensChart.render($("charts"), JSON.parse(result.timeline));
+    drawn = result;
   }
 }
 
@@ -130,6 +150,13 @@ function init() {
   $("pick-files").addEventListener("change", (e) => start(fromInput(e.target)));
   $("pick-folder").addEventListener("change", (e) => start(fromInput(e.target)));
   $("view").addEventListener("change", (e) => show(e.target.value));
+  for (const which of ["report", "charts"]) {
+    $(`tab-${which}`).addEventListener("click", () => {
+      tab = which;
+      const result = cache.get($("view").value);
+      if (result) showTab(tab, result);
+    });
+  }
   $("pick-mods").addEventListener("change", async (e) => {
     mods = Array.from(e.target.files, (f) => ({ path: f.webkitRelativePath || f.name, file: f }));
     const packages = mods.filter((m) => m.path.endsWith("/addon.gproj") || m.path === "addon.gproj").length;

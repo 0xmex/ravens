@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	muninn [-addons <folder>]... [-o <folder>] [-n] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
+//	muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
 //	muninn compare <session> <session> [<session> ...]
 //	muninn initcost -config <server config.json> | -mods <GUID>,... [options]
 //	muninn version
@@ -10,7 +10,9 @@
 // A single session is printed and written to report.txt (the same text) and findings.json (compact, for AI tools)
 // in the current folder, or in the folder given with -o; -n writes no files. Existing files are overwritten.
 // -intervals, -hitches and -messages set how many worst intervals, hitches and message kinds findings.json lists
-// (default 10, 0 to 100); the printed report and report.txt do not change.
+// (default 10, 0 to 100); the printed report and report.txt do not change. -chart also writes chart.html: the
+// session's charts on one time axis with event filters, one file that opens offline in any browser (with -n it is
+// the only file written).
 //
 // -addons names a folder with the mod packages: the server's addons folder or the game's Workshop download folder
 // (one subfolder <Name>_<GUID> per mod). Muninn then lists each mod's version and dependencies and maps log messages
@@ -34,11 +36,12 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/0xmex/ravens/analyser/internal/chart"
 	"github.com/0xmex/ravens/analyser/internal/modpkg"
 	"github.com/0xmex/ravens/analyser/internal/report"
 )
 
-const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-intervals N] [-hitches N] [-messages N]
+const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N]
               <session log folder | console.log>
        muninn compare <session> <session> [<session> ...]
        muninn initcost -config <server config.json> | -mods <GUID>,... [options]
@@ -123,6 +126,7 @@ type options struct {
 	session string
 	outDir  string // where report.txt and findings.json go
 	noFiles bool
+	chart   bool // write chart.html
 	limits  report.Options
 	addons  []string // folders with mod packages (-addons)
 }
@@ -140,6 +144,8 @@ func parseOptions(args []string) (options, error) {
 			o.outDir = args[i]
 		case a == "-n":
 			o.noFiles = true
+		case a == "-chart":
+			o.chart = true
 		case a == "-addons":
 			if i+1 >= len(args) {
 				return o, fmt.Errorf("-addons needs a folder")
@@ -195,11 +201,21 @@ func run(path string, o options) error {
 	if err := a.Text(os.Stdout); err != nil {
 		return err
 	}
-	if o.noFiles {
+	if o.noFiles && !o.chart {
 		return nil
 	}
 	if err := os.MkdirAll(o.outDir, 0o755); err != nil {
 		return err
+	}
+	if o.chart {
+		html := filepath.Join(o.outDir, "chart.html")
+		if err := writeFile(html, func(w io.Writer) error { return chart.Write(w, a) }); err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "muninn: wrote %s (open it in a browser)\n", html)
+		if o.noFiles {
+			return nil
+		}
 	}
 	txt := filepath.Join(o.outDir, "report.txt")
 	js := filepath.Join(o.outDir, "findings.json")
