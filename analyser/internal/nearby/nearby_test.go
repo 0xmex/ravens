@@ -67,10 +67,13 @@ func TestFloodCut(t *testing.T) {
 		b.WriteString("2026-12-06 20:01:24.000 SCRIPT    (E): flood\n")
 	}
 	c := NewCollector()
-	for _, e := range entries(t, b.String()) {
+	es := entries(t, b.String())
+	for _, e := range es {
 		c.Add(e)
 	}
-	c.Hitch(1, time.Date(2026, 12, 6, 20, 1, 30, 0, time.Local), 5*time.Second)
+	// in the log's zone (UTC+1 by its header), not the machine's: CI runs in UTC
+	at := es[0].Time.Add(6 * time.Second)
+	c.Hitch(1, at, 5*time.Second)
 	if n := c.By[1]; !n.Cut || n.Total != bufSize || len(n.Lines) != 1 {
 		t.Errorf("flood: %+v", n)
 	}
