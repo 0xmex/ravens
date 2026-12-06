@@ -203,14 +203,14 @@ What it tells you: per mod the extra compile time, script files, classes and sta
 load the world. Files, classes and memory are exact on any computer; the times depend on the CPU, so compare them
 with the noise line. The noise comes from the mods without scripts: their compile and world load differences are
 chance, so anything in that range means nothing. The drift line says how much faster or slower the starts without
-one mod loaded the world than the full starts on the whole (disk cache, CPU clock); it is subtracted from every
-world load. A mod list (a mod that only pulls in other mods, like a modpack) is measured as its mods, one by one;
+one mod compiled and loaded the world than the full starts on the whole (disk cache, CPU clock); it is subtracted
+from every row. A mod list (a mod that only pulls in other mods, like a modpack) is measured as its mods, one by one;
 the `mod lists` line is what the list adds itself (its own overrides).
 
 If your scenario comes from a mod, the server cannot load it without that mod. initcost then measures that mod and
 the mods it needs on vanilla Game Master Everon, against the full modset started on Game Master Everon as well. Their
 script costs (compile, files, classes, memory) compare with all the others; their world load only among them, marked
-`[GM Everon]`, since it is another map. The start without mods runs on Game Master Everon too. What it does not tell you: what a mod costs while players are on the
+`[GM Everon]`, since it is another map. Their noise is taken from the other mods, since it depends on the computer. The start without mods runs on Game Master Everon too. What it does not tell you: what a mod costs while players are on the
 server. That is what the session logs, Huginn and `muninn compare` are for.
 
 If the full modset does not start (a mod does not compile with the current versions of the others, for example),

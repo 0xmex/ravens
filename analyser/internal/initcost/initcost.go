@@ -724,40 +724,61 @@ func sizeText(b int64) string {
 type group struct {
 	base      run
 	full      []run
-	drift     float64 // world load: median difference of the starts without one mod, subtracted from each
+	cDrift    float64 // compile: median difference of the mods without scripts, subtracted from each
+	lDrift    float64 // world load: median difference of all starts without one mod, subtracted from each
 	noiseFrom string
-	cLo, cHi  float64 // compile difference that means nothing
+	ownNoise  bool    // the noise comes from this group's mods without scripts
+	cLo, cHi  float64 // compile difference (after drift) that means nothing
 	lLo, lHi  float64 // world load difference (after drift) that means nothing
 }
 
-// minSamples is the least number of starts that drift and noise are taken from.
-const minSamples = 5
+// minSamples is the least number of starts that the noise and the world load drift are taken from; minDrift the
+// least number of mods without scripts that the compile drift is taken from.
+const (
+	minSamples = 5
+	minDrift   = 3
+)
 
-// newGroup works out the base, drift and noise of the starts on one scenario. Drift: the starts without one mod
-// often load the world faster or slower than the full starts as a whole (disk cache, CPU clock); the median over
-// all of them is taken as that offset, which assumes the typical mod adds no measurable world load. Noise: the
-// mods without scripts change nothing in the script module, so their compile and world load differences are the
-// noise (10th to 90th percentile); with too few of them, the spread of the full starts.
-func newGroup(full []run, mods []*run) *group {
+// newGroup works out the base, drift and noise of the starts on one scenario.
+//
+// Drift: the starts without one mod are often faster or slower than the full starts as a whole (disk cache, CPU
+// clock). For the compile time the mods without scripts show it, since they change nothing in the script module:
+// their median is the offset. For the world load every mod can change something, so the median over all starts
+// is taken, which assumes the typical mod adds no measurable world load.
+//
+// Noise: the 10th to 90th percentile of the mods without scripts after the drift. A group with too few of them
+// (the scenario mod's group on the fallback scenario) borrows the main group's noise, since the noise is the
+// machine's; without that, the spread of the full starts.
+func newGroup(full []run, mods []*run, main *group) *group {
 	g := &group{full: full, base: average(full)}
 	var loads, cs, ls []float64
 	for _, r := range mods {
 		loads = append(loads, g.base.loadMs-r.loadMs)
 	}
 	if len(loads) >= minSamples {
-		g.drift = percentile(loads, 50)
+		g.lDrift = percentile(loads, 50)
 	}
 	for _, r := range mods {
 		if r.game.Files == g.base.game.Files && r.game.Classes == g.base.game.Classes {
 			cs = append(cs, g.base.game.CompileMs-r.game.CompileMs)
-			ls = append(ls, g.base.loadMs-r.loadMs-g.drift)
+			ls = append(ls, g.base.loadMs-r.loadMs-g.lDrift)
 		}
 	}
-	if len(cs) >= minSamples {
-		g.noiseFrom = fmt.Sprintf("%d mods without scripts", len(cs))
+	if len(cs) >= minDrift {
+		g.cDrift = percentile(cs, 50)
+		for i := range cs {
+			cs[i] -= g.cDrift
+		}
+	}
+	switch {
+	case len(cs) >= minSamples:
+		g.noiseFrom, g.ownNoise = fmt.Sprintf("%d mods without scripts", len(cs)), true
 		g.cLo, g.cHi = percentile(cs, 10), percentile(cs, 90)
 		g.lLo, g.lHi = percentile(ls, 10), percentile(ls, 90)
-	} else if len(full) > 1 {
+	case main != nil && main.ownNoise:
+		g.noiseFrom = "the main scenario's " + main.noiseFrom
+		g.cLo, g.cHi, g.lLo, g.lHi = main.cLo, main.cHi, main.lLo, main.lHi
+	case len(full) > 1:
 		g.noiseFrom = fmt.Sprintf("%d starts of the full modset", len(full))
 		lo, hi := spread(full, func(r run) float64 { return r.game.CompileMs })
 		g.cLo, g.cHi = lo-hi, hi-lo
@@ -767,9 +788,11 @@ func newGroup(full []run, mods []*run) *group {
 	return g
 }
 
-// cost is what the full modset has more than run r, the world load without the drift.
+// cost is what the full modset has more than run r, compile time and world load without the drift.
 func (g *group) cost(r run) string {
-	return fmt.Sprintf("%s, world load %+.0f ms", scriptCost(g.base, r), g.base.loadMs-r.loadMs-g.drift)
+	return fmt.Sprintf("compile %+.0f ms, files %+d, classes %+d, static %+d K, world load %+.0f ms",
+		g.base.game.CompileMs-r.game.CompileMs-g.cDrift, g.base.game.Files-r.game.Files, g.base.game.Classes-r.game.Classes,
+		g.base.game.StaticKB-r.game.StaticKB, g.base.loadMs-r.loadMs-g.lDrift)
 }
 
 func (g *group) describe(p func(string, ...any), name string) {
@@ -779,10 +802,22 @@ func (g *group) describe(p func(string, ...any), name string) {
 		p("  noise         %sfrom %s: compile %+.0f to %+.0f ms, world load %+.0f to %+.0f ms (smaller differences mean nothing)",
 			name, g.noiseFrom, g.cLo, g.cHi, g.lLo, g.lHi)
 	}
-	if g.drift != 0 {
-		p("  drift         %sthe starts without one mod loaded the world %.0f ms %s than the full starts (median);",
-			name, abs(g.drift), map[bool]string{true: "faster", false: "slower"}[g.drift > 0])
-		p("                that is subtracted from each world load below")
+	faster := func(d float64) string {
+		if d > 0 {
+			return "faster"
+		}
+		return "slower"
+	}
+	var drift []string
+	if g.cDrift != 0 {
+		drift = append(drift, fmt.Sprintf("compiled %.0f ms %s", abs(g.cDrift), faster(g.cDrift)))
+	}
+	if g.lDrift != 0 {
+		drift = append(drift, fmt.Sprintf("loaded the world %.0f ms %s", abs(g.lDrift), faster(g.lDrift)))
+	}
+	if len(drift) > 0 {
+		p("  drift         %sthe starts without one mod %s than the full starts (median);", name, strings.Join(drift, " and "))
+		p("                that is subtracted from each row below")
 	}
 }
 
@@ -819,11 +854,13 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 		}
 		return
 	}
-	groups := map[string]*group{}
+	main := newGroup(full[""], measured[""], nil)
+	groups := map[string]*group{"": main}
 	for world, fs := range full {
-		groups[world] = newGroup(fs, measured[world])
+		if world != "" {
+			groups[world] = newGroup(fs, measured[world], main)
+		}
 	}
-	main := groups[""]
 	p("  mods          %d", len(mods))
 	main.describe(p, "")
 	if alt := groups[FallbackScenario]; alt != nil {

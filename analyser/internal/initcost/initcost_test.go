@@ -131,27 +131,33 @@ func TestNewGroup(t *testing.T) {
 	}
 	full := []run{mk(100, 1000, 7000), mk(100, 1010, 7400)} // base: compile 1005, load 7200
 	var mods []*run
-	// six mods without scripts: compile around the base, world load about 300 ms faster (drift)
-	for _, d := range []float64{-20, -10, 0, 5, 10, 20} {
-		r := mk(100, 1005+d, 6900+d*2)
+	// six mods without scripts: compiled about 25 ms and loaded the world about 300 ms faster (drift)
+	for _, d := range []float64{-20, -10, 0, 0, 10, 20} {
+		r := mk(100, 980+d, 6900+d*2)
 		mods = append(mods, &r)
 	}
-	heavy := mk(60, 900, 6800) // 40 files, 105 ms compile, 400 ms world load (100 after drift)
+	heavy := mk(60, 900, 6800) // 40 files, 105 ms compile (80 after drift), 400 ms world load (100 after drift)
 	mods = append(mods, &heavy)
-	g := newGroup(full, mods)
-	if g.drift != 300 {
-		t.Errorf("drift %v, want 300", g.drift)
+	g := newGroup(full, mods, nil)
+	if g.cDrift != 25 || g.lDrift != 300 {
+		t.Errorf("drift: compile %v, world load %v; want 25, 300", g.cDrift, g.lDrift)
 	}
-	if !strings.HasPrefix(g.noiseFrom, "6 mods without scripts") || g.cLo >= 0 || g.cHi <= 0 || g.cHi > 20 {
+	if !g.ownNoise || !strings.HasPrefix(g.noiseFrom, "6 mods without scripts") || g.cLo >= 0 || g.cHi <= 0 || g.cHi > 20 {
 		t.Errorf("noise %q %v..%v", g.noiseFrom, g.cLo, g.cHi)
 	}
-	if got := g.cost(heavy); got != "compile +105 ms, files +40, classes +40, static +0 K, world load +100 ms" {
+	if got := g.cost(heavy); got != "compile +80 ms, files +40, classes +40, static +0 K, world load +100 ms" {
 		t.Errorf("cost: %s", got)
 	}
-	// too few mods: the full starts give the noise, no drift
-	g = newGroup(full, []*run{&heavy})
-	if g.drift != 0 || !strings.HasPrefix(g.noiseFrom, "2 starts") || g.cHi != 10 || g.lHi != 400 {
-		t.Errorf("small group: %+v", g)
+	// the fallback scenario's group with too few mods without scripts borrows the main group's noise
+	few := mk(100, 990, 7200)
+	alt := newGroup(full, []*run{&few, &heavy}, g)
+	if alt.cDrift != 0 || alt.lDrift != 0 || alt.ownNoise || alt.cHi != g.cHi || !strings.HasPrefix(alt.noiseFrom, "the main scenario's") {
+		t.Errorf("borrowed noise: %+v", alt)
+	}
+	// nothing to borrow: the full starts give the noise
+	alt = newGroup(full, []*run{&heavy}, nil)
+	if alt.lDrift != 0 || !strings.HasPrefix(alt.noiseFrom, "2 starts") || alt.cHi != 10 || alt.lHi != 400 {
+		t.Errorf("small group: %+v", alt)
 	}
 }
 
