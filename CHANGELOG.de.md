@@ -9,6 +9,23 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Neu
+- Muninn zählt die Warnungen, Fehler und Script-Exceptions im Log, beim Start (bis die Welt geladen ist) und im
+  Betrieb, fasst wiederholte Meldungen zusammen und nennt die lautesten mit ihrer Rate pro Minute (neuer Abschnitt
+  MESSAGES). Neue Befunde: `script_exceptions`, `log_flood`, `startup_errors`, `mods_unknown`; `-messages` (und ein
+  Feld auf der Seite) legt fest, wie viele Meldungsgruppen `findings.json` aufführt.
+- `-addons <Ordner>` (auf der Seite: „Optional: choose a mod folder“) liest die Pakete des Modsets aus dem
+  addons-Ordner des Servers oder dem Workshop-Download-Ordner des Spiels: Der Bericht führt jede Mod mit Version,
+  Skriptdateien und den Mods, die sie brauchen, und ordnet Meldungen der Mod zu, aus der sie kommen (über
+  Skriptpfad, Exception-Stack, `$Mod:`-Pfad oder Ressourcendatei). Gelesen werden nur Köpfe und Dateilisten, wenige
+  KB auch bei Paketen von mehreren GB.
+- Huginns Einstellungsdatei `huginn.json` im Ordner `profile` des Server-Profils, beim ersten Start mit allem
+  eingeschaltet geschrieben: Hänger-Zeilen, Entity-Zählung (oder ihr Abstand), Ereigniszählung oder die beteiligten
+  Mods bei Hängern lassen sich abschalten. Huginn schreibt die wirksamen Einstellungen ins Log, Muninn zeigt sie.
+
+### Geändert
+- `findings.json` schwärzt Spielernamen, IDs und Benutzerordner in Meldungstexten.
+
 ## [0.6.1] - 2026-12-06 (Webseite lädt neue Versionen sofort)
 
 ### Behoben

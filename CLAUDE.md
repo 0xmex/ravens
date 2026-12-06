@@ -104,7 +104,7 @@
 - Muninn reads console.log (both timestamp formats, header, CLI params with redaction, `-logStats` lines, addon list)
   and prints a summary: max frame time percentiles, hitch share, entity load, worst intervals by max frame time, and
   hints checked against the log content. `muninn compare` compares two or more sessions (modset diff, load check).
-  Not yet: script errors per mod, start-up costs, dependencies, trend view, report.txt/findings.json.
+  Not yet: start-up costs, trend view.
 - Huginn 0.1.0 (5 December 2026): project `Huginn/` (GUID `6B0B5C75E278A8F2`, symlinked into the Workbench addons),
   `HGN_FrameSamplerSystem` registered via a `ChimeraSystemsConfig.conf` override, prints `HGN 1 start|min|stop` lines;
   verified on the test server (`LOCALMODS=6B0B5C75E278A8F2 tools/run-server.sh`, the server compiles the unpacked
@@ -124,6 +124,12 @@
 - Muninn 0.6.0 (6 December 2026, released): `report.txt` and `findings.json` (schema 1, `internal/report/
   json.go`), `-o`/`-n`/`-intervals`/`-hitches`, web button with two fields and `muninn.analyse`; `tools/web-parity.sh` compares both files. Huginn only
   changes its version number.
+- 0.7.0 (6 December 2026, not released yet): messages per mod (`internal/logmsg`), mod packages (`internal/pak`,
+  `internal/modpkg`, `muninn -addons`, page mod folder picker), Huginn's `$profile:huginn.json` (on the server
+  `<-profile>/profile/huginn.json`, Ben chose it after `$profile:../` turned out to lack FileExists/OpenFile).
+  Engine lessons: `FileIO.FindFiles` only sees real folders, Huginn cannot list mod scripts; the running phase
+  starts at `PROFILING : Game::LoadEntities took`. Check with a Workshop folder:
+  `ADDONS=<.../ArmaReforger/addons> tools/web-parity.sh <console.log>`.
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.
 - Next ideas from the live log: parse known third-party perf lines (CryneX, BVD) as a fallback FPS source when

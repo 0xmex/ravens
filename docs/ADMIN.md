@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.6.1)
+# Ravens: admin guide (0.7.0)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,14 +36,49 @@ Add Huginn to the server's mod list like any other mod. It runs only on the serv
 and needs no configuration. Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.6.1
+SCRIPT       : HGN 1 start version=0.7.0
+SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1
 ```
+
+### huginn.json
+
+At the first start Huginn writes its settings file `huginn.json` into the `profile` folder inside the server's
+profile folder (`<-profile>/profile/huginn.json`, where other mods keep their settings too), with everything on:
+
+```json
+{
+    "_help": "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#huginnjson",
+    "hitches": true,
+    "census": true,
+    "censusMinutes": 5,
+    "events": true,
+    "eventMods": true
+}
+```
+
+| Key | Default | What it does when off |
+| --- | --- | --- |
+| `hitches` | `true` | no hitch lines (the minute lines still count hitch frames) |
+| `census` | `true` | no entity count per addon (`ents` lines) |
+| `censusMinutes` | `5` | minutes between two entity counts; `0` counts only after a hitch |
+| `events` | `true` | no event counting (joins, spawns, deaths, ...) and no `ev`, `evh`, `ev10`, `evmods` fields |
+| `eventMods` | `true` | events are counted, but the mods involved in a hitch (`evmods`) are not looked up |
+
+Switch something off when you suspect it costs too much or causes trouble; Muninn's report shows which switches were
+off, so a missing section is not mistaken for "nothing found". The basic measurement (minute lines) always runs; to
+stop Huginn completely, remove it from the mod list. Changes take effect at the next server start.
+
+Huginn never overwrites your file. When a newer version brings a new key, it adds that key with its default and
+keeps your values (`file=completed` in the config line). When the file cannot be read (a typo in the JSON), Huginn
+warns in the log, runs with the defaults and leaves the file as it is: fix it, or delete it to get a fresh one. When
+the profile folder is read-only, Huginn warns and runs with the defaults.
 
 Lines Huginn writes (format version `1`, read by Muninn):
 
 | Line | When | Content |
 | --- | --- | --- |
 | `HGN 1 start version=...` | server start | Huginn's version |
+| `HGN 1 config file=... hitches=1 ...` | server start | the settings in effect and what happened to `huginn.json` (`created`, `read`, `completed`, `broken`, `unwritable`) |
 | `HGN 1 addon guid=... id=... vanilla=0` | server start, one per loaded addon | GUID, addon ID (the name the game uses), whether it is part of the game |
 | `HGN 1 ents why=timer total=... vanilla=... noprefab=... mods=ModA:120,... s=17 maxms=1` | every 5 minutes and after a hitch | dynamic entities per addon, see below |
 | `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 ev=spawn:12,death:3` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms, events of the minute (see below); `hsup=` when hitch lines were suppressed |
@@ -76,7 +111,7 @@ spawns from the game's own prefabs (AI soldiers of a mission mod, for example) c
 something else. One count takes about 17 s, one map tile per frame (`s`), and `maxms` is its most expensive frame.
 
 Cost: a few additions and comparisons per frame and one map tile per frame for the entity count (1 ms at most on
-Kunar with 23,500 entities), no files, about 1600 short lines per day plus the hitch lines.
+Kunar with 23,500 entities), no files besides `huginn.json`, about 1600 short lines per day plus the hitch lines.
 Huginn only observes; it never changes, stops or slows other mods.
 
 **Never start a live server with `-scrDefine HGN_TEST`.** That switch compiles Huginn's test stalls, which hold
@@ -89,7 +124,8 @@ Download the session's log folder from the server (`<profile>/logs/logs_<date>_<
 **In the browser:** open https://0xmex.github.io/ravens/ and choose the `console.log`, several of them, or a logs
 folder (or drop them on the page). One session gives its report, several give the comparison plus each session's
 report; copy the text or save it as `report.txt`. For a single session, **Save findings.json** saves the summary
-for AI tools (see below). The logs are read inside your browser and never uploaded: the
+for AI tools (see below). **Optional: choose a mod folder** takes the folder with the mod packages (see `-addons`
+below); the page reads only their headers and file lists, even of multi-GB packages. The logs are read inside your browser and never uploaded: the
 page's content security policy only allows requests to the page's own site, which you can check in the browser's
 developer tools (network tab). The footer shows the version, the commit and the SHA-256 of the WebAssembly file;
 it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
@@ -97,15 +133,22 @@ it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
 **As a program** (same report, character for character):
 
 ```
-muninn [-o <folder>] [-n] [-intervals N] [-hitches N] <session folder or console.log>
+muninn [-o <folder>] [-n] [-addons <folder>]... [-intervals N] [-hitches N] [-messages N] <session folder or console.log>
 muninn compare <session> <session> [<session> ...]
 muninn version
 ```
 
 A single session is printed and written to `report.txt` (the same text) and `findings.json` in the current folder;
 `-o <folder>` writes them elsewhere, `-n` writes no files. Existing files are overwritten. `-intervals` and
-`-hitches` set how many worst intervals and hitches `findings.json` lists (default 10 each, 0 to 100); the
-printed report does not change. On the web page the two fields next to "Save findings.json" do the same. `compare` takes the
+`-hitches` set how many worst intervals and hitches `findings.json` lists, `-messages` how many message groups
+(default 10 each, 0 to 100); the printed report does not change. On the web page the three fields next to "Save
+findings.json" do the same.
+
+`-addons <folder>` (repeatable) points Muninn to the mod packages: the server's `addons` folder, or on your own
+computer the game's Workshop download folder (Windows: `Documents\My Games\ArmaReforger\addons`), or a single mod
+folder. Muninn reads the packages of the session's modset there (other mods in the folder are skipped): name,
+version, dependencies and the list of files. With them the report shows the modset with versions and "required by",
+and maps log messages to the mod they come from. Without `-addons` the messages are still counted, as `unknown`. `compare` takes the
 first session as the baseline. A folder without a `console.log` (such as `<profile>/logs`)
 stands for all sessions in it, in time order, so `muninn compare logs` gives a long-term view.
 
@@ -120,10 +163,16 @@ entities per addon, and a list of findings with an id, a severity (`problem`, `w
 and what should I test next?". The AI can only be as good as the data: with Huginn and `-logStats 10000` it has
 much more to go on.
 
-It is made to be shared: it contains no player names and no raw log, paths are cut to their last folder
-(`…/addons`), and passwords and addresses (`-publicAddress`, `-bindIP` and the like) are replaced by `***`. Look
-at it before you share it anyway; it is plain text. The text report hides passwords and addresses too, but keeps
-the full paths.
+It also holds the log messages (`messages`): counts at start-up and while running, per mod, and the loudest message
+groups with their rate per minute and the mod they come from, plus the findings `script_exceptions`, `log_flood`
+(a message repeated 30 times a minute or more over at least 10 minutes), `startup_errors` and `mods_unknown`.
+
+It is made to be shared: it contains no raw log, paths are cut to their last folder (`…/addons`), and passwords
+and addresses (`-publicAddress`, `-bindIP` and the like) are replaced by `***`. In the message texts, player names
+the log reveals (from the engine's join lines) become `<player>`, IDs become `<id>`, home folders `~`, and quoted
+text that does not look like code (class names, paths, resources) becomes `'…'`. Look at it before you share it
+anyway; it is plain text. The text report hides passwords and addresses too, but keeps the full paths and shows the
+messages as they are, player names included.
 
 ### Reading the report
 
@@ -131,7 +180,9 @@ the full paths.
 | --- | --- |
 | SESSION | start time, timestamp format, start parameters (passwords hidden), number of addons |
 | REQUIREMENTS | missing or weak parameters, checked against the log content (for example "stats lines missing although `-logStats` is set") |
+| MODSET | with `-addons`: each mod with version, addon ID, number of script files and the mods that require it; mods without a package |
 | HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, the ten worst hitch events with time, players, AI, the worst frame in the 30 s before (a high value there means the trouble started earlier), the entities at that time and what happened in the hitch frames and the 10 s before (spawns, deaths, joins, with the mods involved); the mods most often involved in hitches; the events of the session; then the entities per addon, first against last count with the growth per hour (a mod whose entities keep growing is a candidate for a leak) |
+| MESSAGES | warnings, errors and script exceptions at start-up (until the world is loaded; they cost no play time) and while running, per mod, the loudest message groups while running with their rate, and the most frequent errors at start-up. A message is mapped to a mod by a script path it names (for an exception: the topmost stack frame in a mod, marked "stack"), by a `$Mod:` path or by a resource file the mod ships; a script path no mod ships means the game's own code (`vanilla`) |
 | SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals |
 
 Compare: one row per session with frame time, hitches and load, the largest addons by entities (with Huginn), the
@@ -147,10 +198,14 @@ changes against the first session, the addons added or removed, and a warning wh
    composition, a join? Which mods do those prefabs come from?
 4. Look at the entities per addon: a mod whose entities keep growing over hours (corpses, dropped gear, spawned
    objects never cleaned up) makes every frame slower.
+5. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
+   minute costs frame time for every line.
 
-## Known limits of 0.6.1
+## Known limits of 0.7.0
 
-- Script errors per mod and start-up costs are planned, not built.
+- Start-up costs per mod are planned, not built.
+- Messages without a script path, `$Mod:` path or a mod's resource stay `unknown`; Muninn does not guess from
+  names. The game's own packages are not read, so a path no mod ships counts as the game's.
 - The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays
   invisible.
 - Entities per addon go by prefab, not by the script that spawned them (see above).

@@ -9,6 +9,22 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Muninn counts the log's warnings, errors and script exceptions, at start-up (until the world is loaded) and while
+  running, groups repeated messages, and names the loudest ones with their rate per minute (new section MESSAGES).
+  New findings: `script_exceptions`, `log_flood`, `startup_errors`, `mods_unknown`; `-messages` (and a field on the
+  page) sets how many message groups `findings.json` lists.
+- `-addons <folder>` (on the page: "Optional: choose a mod folder") reads the modset's packages from the server's
+  addons folder or the game's Workshop download folder: the report lists each mod with version, script files and
+  the mods that require it, and maps messages to the mod they come from (by script path, exception stack, `$Mod:`
+  path or resource file). Only headers and file lists are read, a few KB even of multi-GB packages.
+- Huginn's settings file `huginn.json` in the server profile's `profile` folder, written at the first start with
+  everything on: switch off hitch lines, the entity count (or set its interval), event counting or the mods
+  involved in hitches. Huginn logs the settings in effect, Muninn shows them.
+
+### Changed
+- `findings.json` redacts player names, IDs and home folders in message texts.
+
 ## [0.6.1] - 2026-12-06 (web page loads new releases at once)
 
 ### Fixed

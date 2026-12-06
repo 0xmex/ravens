@@ -150,8 +150,19 @@ free (entity, AI and vehicle counts, memory, network per client).
 - **Own cost:** Huginn measures its own time per minute with `System.GetTickCount()` and reports it. The mod must
   cost less than it measures.
 - **Output:** log lines only, see "Huginn output" below. No analysis on the server beyond simple thresholds.
-- Config: built-in defaults. `$profile:Huginn/config.json` is read only if the admin creates it; Huginn never writes
-  it (to verify with Ben: whether a config file is wanted at all).
+- **Config (built in 0.7.0, Ben, 6 December 2026):** `$profile:huginn.json`, on the dedicated server
+  `<-profile>/profile/huginn.json`, next to the settings of other mods. Huginn writes it at the first start with every
+  switch on (admins should not have to create it), adds keys a newer version brings, and never overwrites a file it
+  cannot read (warning, defaults). Switches `hitches`, `census`, `censusMinutes` (0: only after hitches), `events`,
+  `eventMods`; the minute lines always run. The settings in effect go into `HGN 1 config ...`, so Muninn tells
+  "switched off" from "nothing found". The only file Huginn writes; measurements stay in the log.
+  Checked on the test server (6 December 2026): `$profile:` is `<-profile>/profile/`; the profile root above it
+  (`$profile:../`, Ben's first wish) can be written and read, but `FileExists` and `OpenFile` fail there, so a
+  missing file could not be told from a broken one; Ben then chose `$profile:`.
+- **Script files of the mods: not from Huginn.** Checked on the test server (6 December 2026): `FileIO.FindFiles`
+  finds files only in real folders (`$profile:`); for `$<AddonID>:scripts`, `scripts/` and the like it returns
+  nothing, also for vanilla, and `FileExists("$Huginn:scripts/...c")` is false. Muninn reads the file lists from the
+  packages instead (see Modset).
 
 #### Huginn output (decided 5 December 2026)
 
@@ -226,13 +237,28 @@ Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's
   version and `dependencies` [{assetId, assetName, version}], verified on 5 December 2026), then a Workshop lookup
   for anything missing (optional, needs network, API still to verify). The result is the full modset with the
   dependency tree, so findings can name the mod a dependency was pulled in by.
+  Built in 0.7.0 from the packages (`-addons <folder>`, on the page a mod folder picker): `addon.gproj` (addon ID,
+  GUID, dependencies), `ServerData.json` (name, version, dependencies with versions) and the file tree of `data.pak`
+  (`internal/pak`, format after enfusion_tools, MIT: chunks FORM/HEAD/DATA/FILE, the FILE chunk a depth-first tree;
+  only the headers and the tree are read, a few KB of multi-GB packages; checked on 244 Workshop packages against
+  the enfusion CLI, 6 December 2026). Unpacked projects (Huginn from `-addonsDir`) give their folder's file list.
+  The Workshop lookup is not built.
 
 - **Server performance**: timeline from `-logStats` and the mod. Max frame time per interval is the main measure
   (median, p95, p99, worst; share of intervals with a frame of 100 ms or more), FPS only next to it and relative to
   the `-maxFPS` cap. Worst intervals are ranked by max frame time. The average frame time per 1000 dynamic entities
   (first live log: about +0.3 ms) relates load to frame time. The real stats interval comes from the timestamps.
-- **Script errors and warnings per mod**: counts and rate per minute, the noisiest paths, mapped to the addon.
-  Error floods are a common real cause of drops.
+- **Script errors and warnings per mod** (built in 0.7.0, `internal/logmsg`): every line with a channel is counted
+  and grouped by channel, level and normalized text (numbers to N, UUIDs to `<id>`, resource GUIDs kept);
+  continuation lines without a channel belong to the entry before (script exception blocks: reason, class,
+  function, stack). Start-up (until `PROFILING : Game::LoadEntities took`, the world loaded; else the first stats or
+  Huginn line) is counted apart from the running phase. Mapping to a mod, strongest first: a script path the message
+  or the exception stack names (topmost frame in a mod, "stack"), a `$Addon:` file system prefix, a resource file
+  a mod ships; a script path no mod ships is vanilla, the rest `unknown` (no guessing by names). When several
+  mods ship the same path (modded classes, same file name), the last in load order wins. Findings
+  `script_exceptions`, `log_flood` (30/min over 10 min, at least 300), `startup_errors`, `mods_unknown`.
+  Checked on a Kunar test run (loading screen errors to KunarProvince) and with test exceptions under HGN_TEST
+  (all 5 to Huginn). Error floods are a common real cause of drops.
 - **Start-up costs**: total static script memory, files and classes; the slow start-up phases.
 - **Correlation**: log lines in the seconds around each drop.
 - **Hints**: plain-language findings ranked by impact ("Mod X logs 400 errors per minute, starting with ...").
@@ -260,12 +286,16 @@ are cut to their last element and passwords and addresses removed. Findings carr
 the start parameter hints: `hitch_share` (5 % of the stats intervals or more), `entity_load` (r ≥ 0.5),
 `hitches_with_spawns`, `entity_growth` (a mod's entities +500 per hour or more over 30 minutes or more),
 `no_huginn`. The list lengths are options (`-intervals`, `-hitches`, 0 to 100, default 10, written as `limits`);
-thresholds, evidence length and redaction stay fixed so findings mean the same in every file. Still open: versions and dependencies in the modset, findings.json for `compare`.
+thresholds, evidence length and redaction stay fixed so findings mean the same in every file. 0.7.0 adds versions,
+dependencies, required-by and script counts to the modset, `huginn.settings`, and a `messages` block (`-messages`,
+default 10). Message texts are redacted: player names collected from the engine's `### Creating/Updating player`
+lines become `<player>`, UUIDs `<id>`, home folders `~`, quoted text that does not look like code `'…'`.
+Still open: findings.json for `compare`.
 
 ## Milestones (proposal)
 
 1. **Analyser first**, on existing logs only: log reader (both timestamp formats), CLI params, `-logStats`, warnings
-   and errors per mod, start-up costs, modset with dependencies, report.
+   and errors per mod (0.7.0), start-up costs, modset with dependencies (0.7.0), report (0.6.0).
    Gives value with zero risk and no mod needed. Test data: QM dev server logs.
 2. **Compare sessions** (`muninn compare`, first version done 5 December 2026), then the trend view.
 3. **Mod**: frame sampler (0.1.0), hitch detection with context (0.2.0), entities per mod and modset from script
