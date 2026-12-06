@@ -671,3 +671,64 @@ func TestCompareCryneX(t *testing.T) {
 		}
 	}
 }
+
+func TestTimeline(t *testing.T) {
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(otherModsLog())})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tl := a.Timeline()
+	if tl == nil {
+		t.Fatal("no timeline")
+	}
+	ids := map[string]int{}
+	for _, s := range tl.Series {
+		ids[s.ID] = len(s.Points)
+	}
+	if ids["cx_fps"] != 25 || ids["cx_entities"] != 25 || ids["cx_players"] != 25 || ids["msg_warning"] == 0 {
+		t.Errorf("series: %v", ids)
+	}
+	// 19:00 server clock, whatever the zone
+	if tl.Start != time.Date(2026, 12, 5, 19, 0, 0, 0, time.UTC).UnixMilli() || tl.End != time.Date(2026, 12, 5, 21, 0, 0, 0, time.UTC).UnixMilli() {
+		t.Errorf("range %d - %d", tl.Start, tl.End)
+	}
+	kinds := map[string]int{}
+	for _, e := range tl.Events {
+		kinds[e.Kind]++
+	}
+	if kinds["alert"] != 1 || kinds["budget"] != 2 || kinds["warning"] == 0 {
+		t.Errorf("events: %v", kinds)
+	}
+	charts := ""
+	for _, c := range tl.Charts {
+		charts += c.ID + ","
+	}
+	if charts != "fps,players,entities,messages," {
+		t.Errorf("charts: %s", charts)
+	}
+}
+
+func TestThin(t *testing.T) {
+	var pts [][2]float64
+	for i := 0; i < 10000; i++ {
+		v := 10.0
+		if i == 5001 {
+			v = 500 // a spike must survive
+		}
+		pts = append(pts, [2]float64{float64(i), v})
+	}
+	out := thin(pts)
+	if len(out) > maxPoints {
+		t.Errorf("%d points", len(out))
+	}
+	spike := false
+	for i, p := range out {
+		spike = spike || p[1] == 500
+		if i > 0 && p[0] <= out[i-1][0] {
+			t.Fatalf("not in time order at %d", i)
+		}
+	}
+	if !spike {
+		t.Error("spike lost")
+	}
+}

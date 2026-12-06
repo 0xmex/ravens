@@ -30,6 +30,9 @@ type Group struct {
 	Running   int // count after it
 	FirstRun  time.Time
 	LastRun   time.Time
+	// Minutes counts the messages per minute of the server's clock (minutes since 1970 as if the clock were UTC),
+	// start-up included; nil without timestamps.
+	Minutes map[int64]int
 
 	Exception bool
 	Reason    string
@@ -218,6 +221,12 @@ func (c *Collector) group(channel string, level byte, key, example string, line 
 }
 
 func (c *Collector) count(g *Group, hasTime bool, t time.Time) {
+	if hasTime {
+		if g.Minutes == nil {
+			g.Minutes = map[int64]int{}
+		}
+		g.Minutes[clockMinute(t)]++
+	}
 	if !c.running {
 		g.Startup++
 		return
@@ -414,4 +423,11 @@ func (s Summary) PerMinute(n int) float64 {
 		return 0
 	}
 	return float64(n) / s.RunningFor.Minutes()
+}
+
+// clockMinute is the minute of t's clock reading, counted from 1970 as if the clock were UTC.
+func clockMinute(t time.Time) int64 {
+	y, mo, d := t.Date()
+	h, mi, _ := t.Clock()
+	return time.Date(y, mo, d, h, mi, 0, 0, time.UTC).Unix() / 60
 }

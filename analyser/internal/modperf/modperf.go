@@ -67,9 +67,20 @@ type Budget struct {
 	Count    int     //
 	MaxMs    float64 // 0 if the line has no time (bytes, job counts)
 	BudgetMs float64
-	First    int    // line of the first report
-	Example  string // the first report's text
+	First    int      // line of the first report
+	Example  string   // the first report's text
+	Reports  []Report // each report, up to maxReports
 }
+
+// Report is one over-budget line.
+type Report struct {
+	Time   time.Time // zero without timestamps
+	LineNo int
+	Ms     float64 // 0 if the line has no time
+}
+
+// maxReports is the most reports kept per kind of work (for the timeline); Count goes on.
+const maxReports = 2000
 
 // Summary is what a log held.
 type Summary struct {
@@ -138,7 +149,7 @@ func (c *Collector) Add(e logfile.Entry) {
 		c.sum.Alerts[len(c.sum.Alerts)-1].Cause = fields(t)["cause"]
 		c.alertTail = 0
 	case strings.HasPrefix(t, "[GAZ_ATAK][health] "):
-		c.budget(ATAK, atakRe.FindStringSubmatch(t)[1], e.LineNo)
+		c.budget(ATAK, atakRe.FindStringSubmatch(t)[1], e.LineNo, at)
 	case strings.Contains(t, "unlimited BVD character holds"):
 		if c.sum.BVDUnlimited == 0 {
 			c.sum.BVDLine = e.LineNo
@@ -148,7 +159,7 @@ func (c *Collector) Add(e logfile.Entry) {
 }
 
 // budget records one over-budget report: what is the text before the first number.
-func (c *Collector) budget(mod, text string, line int) {
+func (c *Collector) budget(mod, text string, line int, at time.Time) {
 	what := text
 	if loc := firstNum.FindStringIndex(text); loc != nil {
 		what = text[:loc[0]]
@@ -163,9 +174,14 @@ func (c *Collector) budget(mod, text string, line int) {
 	}
 	b := &c.sum.Budgets[i]
 	b.Count++
+	r := Report{Time: at, LineNo: line}
 	if m := atakMsRe.FindStringSubmatch(text); m != nil {
-		b.MaxMs = max(b.MaxMs, atof(m[1]))
+		r.Ms = atof(m[1])
+		b.MaxMs = max(b.MaxMs, r.Ms)
 		b.BudgetMs = atof(m[2])
+	}
+	if len(b.Reports) < maxReports {
+		b.Reports = append(b.Reports, r)
 	}
 }
 
