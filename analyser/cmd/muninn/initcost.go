@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,7 +29,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.SetOutput(w)
 	var o initcost.Options
 	var mods, readDir string
-	var submit, noSubmit bool
+	var submit, noSubmit, skipKnown bool
 	fs.StringVar(&o.Config, "config", "", "the server config (JSON) with the modset in game.mods and the scenario in game.scenarioId")
 	fs.StringVar(&mods, "mods", "", "comma-separated mod GUIDs, instead of -config")
 	fs.StringVar(&o.Scenario, "scenario", "", "scenario resource, overrides the config (default without config: Conflict Arland)")
@@ -42,6 +43,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.BoolVar(&o.Alone, "alone", false, "measure each mod with only the mods it needs against a start without mods, instead of leaving it out of the full modset (the value for community data; -runs is not used)")
 	fs.BoolVar(&o.KeepMods, "keep-mods", false, "keep the mods the server downloaded during the measurement (they are removed at the end; mods already in -cache always stay)")
 	fs.BoolVar(&submit, "submit", false, "with -alone -limits: submit the measurement to the community data without asking (opens the form in the browser)")
+	fs.BoolVar(&skipKnown, "skip-known", false, "with -alone: do not measure mods the community data already holds for this game version, mod version and versions of the mods they need (downloads its public index)")
 	fs.BoolVar(&noSubmit, "no-submit", false, "with -alone: do not ask whether to submit the measurement")
 	fs.StringVar(&readDir, "read", "", "evaluate the starts of an earlier measurement in this folder, start nothing")
 	fs.Usage = func() {
@@ -77,6 +79,14 @@ func runInitcost(args []string, w io.Writer) error {
 		}
 		if _, err := os.Stat(filepath.Join(o.ServerDir, exe)); err != nil {
 			return fmt.Errorf("no dedicated server in %s (install \"Arma Reforger Server\" from Steam's tools, or give -server)", o.ServerDir)
+		}
+	}
+	if skipKnown && o.Alone && !o.Read {
+		if idx, err := fetchIndex(); err != nil {
+			fmt.Fprintf(w, "community data not available (%v): measuring every mod\n", err)
+		} else {
+			fmt.Fprintf(w, "community data: %d measurements known, those mods are skipped\n", len(idx))
+			o.Known = community.Known(idx)
 		}
 	}
 	if err := initcost.Measure(o, w); err != nil {
@@ -154,4 +164,18 @@ func defaultServerDir() string {
 	}
 	home, _ := os.UserHomeDir()
 	return filepath.Join(home, ".local/share/Steam/steamapps/common/Arma Reforger Server")
+}
+
+// fetchIndex downloads the community data's public index (no data is sent).
+func fetchIndex() ([]community.IndexEntry, error) {
+	c := &http.Client{Timeout: 30 * time.Second}
+	resp, err := c.Get(community.IndexURL)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s: %s", community.IndexURL, resp.Status)
+	}
+	return community.ReadIndex(resp.Body)
 }

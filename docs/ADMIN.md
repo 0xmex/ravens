@@ -312,7 +312,10 @@ At the end Muninn asks whether to share the measurement with the community data
 ([0xmex/ravens-data](https://github.com/0xmex/ravens-data), table at https://0xmex.github.io/ravens-data/). If you
 answer yes, it opens the repo's issue form in your browser, filled in with a readable summary and the measurement; you
 check it and submit it under your GitHub account. Muninn itself sends nothing. `-submit` opens the form without
-asking, `-no-submit` does not ask; `-read <folder> -submit` submits an earlier measurement. A measurement holds
+asking, `-no-submit` does not ask; `-read <folder> -submit` submits an earlier measurement. `-skip-known` skips
+the mods the community data already holds for the same game version, mod version and versions of the mods they
+need (Muninn downloads the public index for that, nothing is sent); mods whose measurements differ are measured
+again. A measurement holds
 only mod GUIDs, names and versions, the game version, the server's OS, Muninn's version and the numbers. Only
 measurements with `-alone -limits` are taken.
 

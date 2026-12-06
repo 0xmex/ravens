@@ -61,6 +61,10 @@ type Options struct {
 	// Alone measures each mod with only the mods it needs against the start without mods, instead of leaving it out
 	// of the full modset: the value that does not depend on the modset (community data, docs/DESIGN.md).
 	Alone bool
+	// Known, with Alone: whether the community data already holds a mod's measurement for this game version, mod
+	// version and versions of the mods it needs; it returns the entry's status, "" when unknown. Such mods are not
+	// measured (-skip-known).
+	Known func(game, guid, version string, needs []Dep) string
 }
 
 // run is one server start.
@@ -204,10 +208,25 @@ func Measure(o Options, w io.Writer) error {
 			}
 			if o.Alone {
 				// each mod with the mods it needs, on the vanilla start's scenario
+				version := map[string]string{}
+				for _, p := range pkgs {
+					version[p.GUID] = p.Version
+				}
 				for _, g := range mods {
 					keep := needs(g, mods, pkgs)
-					plan = append(plan, &run{label: "alone-" + g, target: g, alone: true, removed: without(mods, keep),
-						world: v.world})
+					ar := &run{label: "alone-" + g, target: g, alone: true, removed: without(mods, keep), world: v.world}
+					if o.Known != nil && r.game1 != "" && version[g] != "" {
+						var ds []Dep
+						for _, k := range keep {
+							if k != g {
+								ds = append(ds, Dep{GUID: k, Name: names[k], Version: version[k]})
+							}
+						}
+						if st := o.Known(r.game1, g, version[g], ds); st != "" {
+							ar.skipped = "already in the community data (" + st + ")"
+						}
+					}
+					plan = append(plan, ar)
 				}
 			} else {
 				for i := from; i <= o.Runs; i++ {

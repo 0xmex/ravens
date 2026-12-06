@@ -9,6 +9,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `muninn initcost -alone -skip-known` überspringt Mods, die die Gemeinschaftsdaten schon für dieselbe Spielversion,
+  Mod-Version und Versionen der benötigten Mods haben (Idee: Ben). Muninn lädt dafür den öffentlichen Index herunter;
+  es sendet nichts.
+
 ## [0.11.1] - 2026-12-06 (Servername, Zeilenumbruch)
 
 ### Hinzugefügt

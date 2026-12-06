@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- `muninn initcost -alone -skip-known` skips mods the community data already holds for the same game version, mod
+  version and versions of the mods they need (idea: Ben). Muninn downloads the public index for that; it sends
+  nothing.
+
 ## [0.11.1] - 2026-12-06 (server name, wrap lines)
 
 ### Added

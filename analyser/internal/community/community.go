@@ -545,3 +545,30 @@ func measuredCount(r *initcost.Report) int {
 	}
 	return n
 }
+
+// IndexURL is the community data's index, as GitHub Pages serves it.
+const IndexURL = "https://0xmex.github.io/ravens-data/data/index.json"
+
+// ReadIndex reads data/index.json.
+func ReadIndex(r io.Reader) ([]IndexEntry, error) {
+	var idx []IndexEntry
+	if err := json.NewDecoder(io.LimitReader(r, 64<<20)).Decode(&idx); err != nil {
+		return nil, fmt.Errorf("community data index: %w", err)
+	}
+	return idx, nil
+}
+
+// Known returns a lookup for initcost.Options.Known: the status of the entry with the same key, "" when there is
+// none or its measurements differ (another measurement helps there).
+func Known(idx []IndexEntry) func(game, guid, version string, needs []initcost.Dep) string {
+	return func(game, guid, version string, needs []initcost.Dep) string {
+		key := Entry{Game: game, Version: version, Needs: append([]initcost.Dep{}, needs...)}
+		sort.Slice(key.Needs, func(i, j int) bool { return key.Needs[i].GUID < key.Needs[j].GUID })
+		for _, e := range idx {
+			if e.GUID == guid && sameKey(Entry{Game: e.Game, Version: e.Version, Needs: e.Needs}, key) && e.Status != Differs {
+				return e.Status
+			}
+		}
+		return ""
+	}
+}

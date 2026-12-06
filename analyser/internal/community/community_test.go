@@ -158,3 +158,31 @@ func TestSubmitURL(t *testing.T) {
 		t.Errorf("large modset in the link: %d characters", len(link))
 	}
 }
+
+func TestKnown(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Add(dir, measurement(), 1, "alice", "2026-12-07"); err != nil {
+		t.Fatal(err)
+	}
+	f, _ := os.Open(filepath.Join(dir, "index.json"))
+	defer f.Close()
+	idx, err := ReadIndex(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	known := Known(idx)
+	core := []initcost.Dep{{GUID: "CCCC00000000000C", Name: "Core", Version: "1.0"}}
+	if st := known("1.9.0.42", "AAAA00000000000A", "2.1", core); st != Submitted {
+		t.Errorf("known mod: %q", st)
+	}
+	for name, st := range map[string]string{
+		"other game":    known("1.9.1.10", "AAAA00000000000A", "2.1", core),
+		"other version": known("1.9.0.42", "AAAA00000000000A", "2.2", core),
+		"other needs":   known("1.9.0.42", "AAAA00000000000A", "2.1", nil),
+		"other mod":     known("1.9.0.42", "BBBB00000000000B", "1", nil),
+	} {
+		if st != "" {
+			t.Errorf("%s: %q", name, st)
+		}
+	}
+}
