@@ -256,7 +256,8 @@ page saves it for a single session. Shareable by design: evidence comes only fro
 are cut to their last element and passwords and addresses removed. Findings carry an id and a severity; besides
 the start parameter hints: `hitch_share` (5 % of the stats intervals or more), `entity_load` (r ≥ 0.5),
 `hitches_with_spawns`, `entity_growth` (a mod's entities +500 per hour or more over 30 minutes or more),
-`no_huginn`. Still open: versions and dependencies in the modset, findings.json for `compare`.
+`no_huginn`. The list lengths are options (`-intervals`, `-hitches`, 0 to 100, default 10, written as `limits`);
+thresholds, evidence length and redaction stay fixed so findings mean the same in every file. Still open: versions and dependencies in the modset, findings.json for `compare`.
 
 ## Milestones (proposal)
 

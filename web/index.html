@@ -48,7 +48,11 @@
       <select id="view"></select>
       <button id="copy" type="button">Copy</button>
       <button id="save" type="button">Save as report.txt</button>
-      <button id="save-findings" type="button" hidden>Save findings.json</button>
+      <span id="findings-tools" hidden>
+        <button id="save-findings" type="button">Save findings.json</button>
+        <label title="worst -logStats intervals in findings.json">intervals <input id="lim-intervals" type="number" min="0" max="100" value="10"></label>
+        <label title="Huginn hitches in findings.json">hitches <input id="lim-hitches" type="number" min="0" max="100" value="10"></label>
+      </span>
     </div>
     <p id="status" role="status"></p>
     <pre id="report" tabindex="0"></pre>

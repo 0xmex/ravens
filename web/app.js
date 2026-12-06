@@ -92,7 +92,7 @@ async function show(key) {
   const size = chosen.reduce((n, s) => n + s.file.size, 0);
   status(`Reading ${(size / 1048576).toFixed(1)} MB…`);
   $("report").textContent = "";
-  $("save-findings").hidden = true;
+  $("findings-tools").hidden = true;
   try {
     await ready;
     let result = cache.get(key);
@@ -104,7 +104,7 @@ async function show(key) {
       cache.set(key, result);
     }
     $("report").textContent = result.report;
-    $("save-findings").hidden = !result.findings;
+    $("findings-tools").hidden = !result.findings;
     status("");
   } catch (err) {
     status(String(err.message || err), true);
@@ -151,9 +151,23 @@ function init() {
     status("Copied.");
   });
   $("save").addEventListener("click", () => download("report.txt", $("report").textContent, "text/plain"));
-  $("save-findings").addEventListener("click", () => {
-    const result = cache.get($("view").value);
-    if (result && result.findings) download("findings.json", result.findings, "application/json");
+  $("save-findings").addEventListener("click", async () => {
+    const key = $("view").value;
+    const result = cache.get(key);
+    if (!result || !result.findings) return;
+    const limits = { intervals: Number($("lim-intervals").value), hitches: Number($("lim-hitches").value) };
+    if (limits.intervals === 10 && limits.hitches === 10) {
+      download("findings.json", result.findings, "application/json");
+      return;
+    }
+    try {
+      status("Writing findings.json …");
+      const custom = await muninn.analyse(sessions[Number(key)], limits); // reads the log again
+      download("findings.json", custom.findings, "application/json");
+      status("");
+    } catch (e) {
+      status(String(e.message || e), true);
+    }
   });
 }
 

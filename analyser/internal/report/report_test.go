@@ -338,7 +338,7 @@ func TestFindingsJSON(t *testing.T) {
 		t.Errorf("modset %+v", f.Modset)
 	}
 	p := f.Performance
-	if p == nil || p.Samples != 12 || len(p.WorstIntervals) != jsonWorstN || p.WorstIntervals[0].FrameMaxMs != 350 || p.WorstIntervals[0].Line == 0 {
+	if p == nil || p.Samples != 12 || len(p.WorstIntervals) != DefaultOptions.Intervals || p.WorstIntervals[0].FrameMaxMs != 350 || p.WorstIntervals[0].Line == 0 {
 		t.Fatalf("performance %+v", p)
 	}
 	h := f.Huginn
@@ -358,5 +358,32 @@ func TestFindingsJSON(t *testing.T) {
 	}
 	if ids["no_huginn"] {
 		t.Error("no_huginn with Huginn lines")
+	}
+}
+
+func TestFindingsOptions(t *testing.T) {
+	txt := logText([]string{"Keep_AAAA"}, []float64{40, 300, 50, 60, 70})
+	a, err := AnalyseWith(Input{"console.log", strings.NewReader(txt)}, Options{Intervals: 2, Hitches: 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := a.Findings()
+	if len(f.Performance.WorstIntervals) != 2 || f.Performance.WorstIntervals[0].FrameMaxMs != 300 || f.Limits.Intervals != 2 {
+		t.Errorf("intervals %+v limits %+v", f.Performance.WorstIntervals, f.Limits)
+	}
+	d, err := Analyse(Input{"console.log", strings.NewReader(txt)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var text, want bytes.Buffer
+	a.Text(&text)
+	d.Text(&want)
+	if text.String() != want.String() {
+		t.Errorf("options changed the text report:\n%s\nwant:\n%s", text.String(), want.String())
+	}
+	for _, bad := range []Options{{Intervals: -1}, {Hitches: MaxList + 1}} {
+		if _, err := AnalyseWith(Input{"console.log", strings.NewReader(txt)}, bad); err == nil {
+			t.Errorf("%+v accepted", bad)
+		}
 	}
 }

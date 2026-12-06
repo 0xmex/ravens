@@ -83,3 +83,6 @@ pre {
 }
 footer { margin-top: 2.5rem; color: var(--muted); font-size: .85rem; }
 footer p { margin: .25rem 0; word-break: break-all; }
+#findings-tools { display: inline-flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+#findings-tools[hidden] { display: none; }
+#findings-tools input { width: 4.5em; }

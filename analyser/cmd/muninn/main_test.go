@@ -1,6 +1,7 @@
 package main
 
 import (
+	"github.com/0xmex/ravens/analyser/internal/report"
 	"os"
 	"path/filepath"
 	"strings"
@@ -40,6 +41,21 @@ func TestParseOptions(t *testing.T) {
 		t.Errorf("defaults %+v %v", o, err)
 	}
 	for _, bad := range [][]string{{"-o"}, {"-x", "a"}, {"a", "b"}, {"-n"}} {
+		if _, err := parseOptions(bad); err == nil {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+func TestParseLimits(t *testing.T) {
+	o, err := parseOptions([]string{"-intervals", "3", "-hitches", "0", "logs_x"})
+	if err != nil || o.limits.Intervals != 3 || o.limits.Hitches != 0 {
+		t.Errorf("%+v %v", o.limits, err)
+	}
+	if o, _ := parseOptions([]string{"logs_x"}); o.limits != report.DefaultOptions {
+		t.Errorf("defaults %+v", o.limits)
+	}
+	for _, bad := range [][]string{{"-intervals", "x", "a"}, {"-hitches", "101", "a"}, {"-intervals", "-1", "a"}, {"a", "-hitches"}} {
 		if _, err := parseOptions(bad); err == nil {
 			t.Errorf("%q accepted", bad)
 		}

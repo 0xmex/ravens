@@ -120,7 +120,7 @@
   the group (squad: hitch frame `edit:1`, members later `spawn:6`). Join test with Ben (6 December 2026): join,
   pspawn, death and left all counted. Events before the 30 s warm-up are dropped (world load: 667 edit).
 - Muninn 0.6.0 (6 December 2026, not released yet): `report.txt` and `findings.json` (schema 1, `internal/report/
-  json.go`), `-o`/`-n`, web button and `muninn.analyse`; `tools/web-parity.sh` compares both files. Huginn only
+  json.go`), `-o`/`-n`/`-intervals`/`-hitches`, web button with two fields and `muninn.analyse`; `tools/web-parity.sh` compares both files. Huginn only
   changes its version number.
 - Concept 0.2 (5 December 2026): attribution order, frame sampler via `GameSystem`, entities per mod, client probe
   moved back. Huginn's output: log lines only (`HGN 1 ...`), decided 5 December 2026.

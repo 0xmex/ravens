@@ -11,7 +11,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ### Neu
 - Muninn schreibt `report.txt` (den ausgegebenen Bericht) und `findings.json` in den aktuellen Ordner oder in den
   mit `-o` angegebenen; `-n` schreibt keine Dateien. Auf der Webseite speichert „Save findings.json“ die Datei für
-  eine einzelne Sitzung.
+  eine einzelne Sitzung. `-intervals` und `-hitches` (auf der Seite: zwei Felder neben dem Knopf) legen fest, wie
+  viele schlechteste Intervalle und Hänger sie auflistet, standardmäßig 10.
 - `findings.json` ist eine kompakte Zusammenfassung für KI-Assistenten: Zeitraum, Startparameter, Modset,
   Frame-Zeiten mit den schlechtesten Intervallen und ihren Zeilennummern, Huginns Hänger mit Ereignissen und Mods,
   Entities pro Addon und Befunde mit ID, Schweregrad, Text und Belegen. Zum Teilen gedacht: keine Spielernamen,

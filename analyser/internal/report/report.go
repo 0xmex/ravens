@@ -30,8 +30,7 @@ const (
 	recommendedLogStats = 10000
 	// bareLogStats is the interval of -logStats without a value: "logs every seconds" (BI wiki, Startup Parameters).
 	bareLogStats = 1000
-	worstN       = 5  // worst intervals in the text report
-	jsonWorstN   = 10 // and in findings.json
+	worstN       = 5 // worst intervals in the text report
 	// loadTolerance is the relative difference in peak players or AI above which two sessions are not comparable
 	// without care.
 	loadTolerance = 0.25
@@ -134,18 +133,45 @@ func (s *session) maxFPS() float64 {
 // Analysis is one session, read once and evaluated, for the text report and findings.json.
 type Analysis struct {
 	s        *session
-	sum      logstats.Summary // Worst holds up to jsonWorstN samples
+	sum      logstats.Summary // Worst holds up to max(worstN, opts.Intervals) samples
 	findings []Finding        // the requirement hints
+	opts     Options
 }
 
-// Analyse reads and evaluates one session.
-func Analyse(in Input) (*Analysis, error) {
+// Options set the length of the lists in findings.json. The text report does not change with them.
+type Options struct {
+	Intervals int `json:"worst_intervals"` // worst -logStats intervals
+	Hitches   int `json:"hitches"`         // Huginn hitches, worst first
+}
+
+// MaxList is the longest list Options allow, so findings.json stays small enough for a chat.
+const MaxList = 100
+
+// DefaultOptions are the list lengths used when none are given.
+var DefaultOptions = Options{Intervals: 10, Hitches: 10}
+
+// Check returns an error when a list length is outside 0..MaxList (0 leaves the list out).
+func (o Options) Check() error {
+	if o.Intervals < 0 || o.Intervals > MaxList || o.Hitches < 0 || o.Hitches > MaxList {
+		return fmt.Errorf("list lengths must be between 0 and %d (intervals %d, hitches %d)", MaxList, o.Intervals, o.Hitches)
+	}
+	return nil
+}
+
+// Analyse reads and evaluates one session with the default options.
+func Analyse(in Input) (*Analysis, error) { return AnalyseWith(in, DefaultOptions) }
+
+// AnalyseWith reads and evaluates one session.
+func AnalyseWith(in Input, opts Options) (*Analysis, error) {
+	if err := opts.Check(); err != nil {
+		return nil, err
+	}
 	s, err := read(in)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", in.Name, err)
 	}
-	sum := logstats.Summarize(s.samples, jsonWorstN)
-	return &Analysis{s: s, sum: sum, findings: hints(s, sum)}, nil
+	sum := logstats.Summarize(s.samples, max(worstN, opts.Intervals))
+	return &Analysis{s: s, sum: sum, findings: hints(s, sum), opts: opts}, nil
 }
 
 // Run prints the report of one session.

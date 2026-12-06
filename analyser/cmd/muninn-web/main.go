@@ -5,7 +5,9 @@
 //
 //	muninn.version, muninn.commit, muninn.go  strings (go: the Go version it was built with)
 //	muninn.report({name, file})          Promise<string>, the report of one session
-//	muninn.analyse({name, file})         Promise<{report, findings}>, the report and findings.json of one session
+//	muninn.analyse({name, file}[, {intervals, hitches}])
+//	                                     Promise<{report, findings}>, the report and findings.json of one session;
+//	                                     the optional numbers set the list lengths of findings.json (default 10)
 //	muninn.compare([{name, file}, ...])  Promise<string>, the comparison of two or more sessions
 //
 // file is a Blob (a File from a file picker or drag and drop); name is the path shown in the report.
@@ -41,10 +43,19 @@ func main() {
 	}))
 	api.Set("analyse", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return promiseValue(func() (any, error) {
-			if len(args) != 1 {
-				return nil, errors.New("analyse takes one session")
+			if len(args) < 1 || len(args) > 2 {
+				return nil, errors.New("analyse takes one session and optional limits")
 			}
-			a, err := report.Analyse(input(args[0]))
+			opts := report.DefaultOptions
+			if len(args) == 2 && args[1].Type() == js.TypeObject {
+				if v := args[1].Get("intervals"); v.Type() == js.TypeNumber {
+					opts.Intervals = v.Int()
+				}
+				if v := args[1].Get("hitches"); v.Type() == js.TypeNumber {
+					opts.Hitches = v.Int()
+				}
+			}
+			a, err := report.AnalyseWith(input(args[0]), opts)
 			if err != nil {
 				return nil, err
 			}

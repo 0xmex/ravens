@@ -69,6 +69,9 @@ check() {
   same "$name" "$WORK/cli.txt" "$WORK/web.txt"
   node "$REPO/tools/web-check.mjs" --findings "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.json"
   same "${name/report/findings}" "$WORK/out/findings.json" "$WORK/web.json"
+  "$WORK/muninn" -o "$WORK/out" -intervals 3 -hitches 1 "$1" >/dev/null 2>&1
+  node "$REPO/tools/web-check.mjs" --findings --limits 3,1 "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.json"
+  same "${name/report/findings 3,1}" "$WORK/out/findings.json" "$WORK/web.json"
 }
 for l in "${logs[@]}"; do check "report $(basename "$(dirname "$l")")" "$l"; done
 if [ ${#logs[@]} -ge 2 ]; then check "compare ${#logs[@]} sessions" compare "${logs[@]}"; fi

@@ -97,13 +97,15 @@ it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
 **As a program** (same report, character for character):
 
 ```
-muninn [-o <folder>] [-n] <session folder or console.log>
+muninn [-o <folder>] [-n] [-intervals N] [-hitches N] <session folder or console.log>
 muninn compare <session> <session> [<session> ...]
 muninn version
 ```
 
 A single session is printed and written to `report.txt` (the same text) and `findings.json` in the current folder;
-`-o <folder>` writes them elsewhere, `-n` writes no files. Existing files are overwritten. `compare` takes the
+`-o <folder>` writes them elsewhere, `-n` writes no files. Existing files are overwritten. `-intervals` and
+`-hitches` set how many worst intervals and hitches `findings.json` lists (default 10 each, 0 to 100); the
+printed report does not change. On the web page the two fields next to "Save findings.json" do the same. `compare` takes the
 first session as the baseline. A folder without a `console.log` (such as `<profile>/logs`)
 stands for all sessions in it, in time order, so `muninn compare logs` gives a long-term view.
 
@@ -112,7 +114,8 @@ stands for all sessions in it, in time order, so `muninn compare logs` gives a l
 `findings.json` is a compact summary of one session for AI assistants: a few KB even for a day-long session, so it
 fits into a chat. It holds the session's time range, the start parameters, the modset with GUIDs, the frame time
 figures with the ten worst intervals (with their line numbers in `console.log`), Huginn's hitches with their events
-and the mods involved, the entities per addon, and a list of findings with an id, a severity (`problem`, `warning`,
+and the mods involved (both lists 10 long unless you choose otherwise; `limits` in the file says how long), the
+entities per addon, and a list of findings with an id, a severity (`problem`, `warning`,
 `info`), a text and evidence lines. Paste it with a question such as "Which mod most likely causes the hitches,
 and what should I test next?". The AI can only be as good as the data: with Huginn and `-logStats 10000` it has
 much more to go on.

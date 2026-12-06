@@ -18,8 +18,7 @@ import (
 const SchemaVersion = 1
 
 const (
-	jsonHitches    = 10  // hitches in findings.json
-	jsonAddons     = 15  // addons in entities_per_addon
+	jsonAddons     = 10  // mods in entities_per_addon: Huginn's census lines name the 10 largest
 	evidenceLen    = 240 // longest evidence line
 	growthPerHour  = 500 // entities per hour from which a mod's growth is a finding
 	growthMinSpan  = 30 * time.Minute
@@ -34,6 +33,7 @@ type Findings struct {
 	Version     string      `json:"version"`
 	Schema      int         `json:"schema"`
 	Session     jsonSession `json:"session"`
+	Limits      Options     `json:"limits"` // list lengths, so a reader knows the lists are cut
 	Parameters  []string    `json:"parameters,omitempty"`
 	Modset      []jsonAddon `json:"modset,omitempty"`
 	Performance *jsonPerf   `json:"performance,omitempty"`
@@ -135,7 +135,7 @@ func (a *Analysis) JSON(w io.Writer) error {
 // Findings builds the content of findings.json.
 func (a *Analysis) Findings() Findings {
 	s, sum := a.s, a.sum
-	f := Findings{Tool: "muninn", Version: Version, Schema: SchemaVersion}
+	f := Findings{Tool: "muninn", Version: Version, Schema: SchemaVersion, Limits: a.opts}
 
 	f.Session = jsonSession{Log: shortName(s.path), Timestamps: s.format.String(), LogLines: s.lines}
 	if s.header.Found {
@@ -200,7 +200,7 @@ func (a *Analysis) jsonPerformance() *jsonPerf {
 	}
 	p.MemMBPerHour = r1(sum.MemGrowthKBPerHour / 1024)
 	p.WorstIntervals = []jsonInterval{}
-	for _, sm := range sum.Worst {
+	for _, sm := range sum.Worst[:min(a.opts.Intervals, len(sum.Worst))] {
 		p.WorstIntervals = append(p.WorstIntervals, jsonInterval{
 			Time: a.jsonTime(sm.Time), Line: sm.LineNo, FrameMaxMs: r1(sm.FrameMax), FrameAvgMs: r1(sm.FrameAvg),
 			FPS: r1(sm.FPS), Players: sm.Players, AI: sm.AI, Entities: sm.StreamDynamic,
@@ -214,7 +214,7 @@ func (a *Analysis) jsonHuginn() *jsonHuginn {
 	j := &jsonHuginn{Version: h.ModVersion, Minutes: h.Minutes, WorstMs: r1(h.WorstMs), SelfMs: h.SelfMs,
 		HitchEvents: max(h.Events, len(h.Hitches)), Events: h.EventTotals}
 	for i, x := range h.Hitches {
-		if i == jsonHitches {
+		if i == a.opts.Hitches {
 			break
 		}
 		jh := jsonHitch{Time: a.jsonTime(x.Time), Ms: x.Ms, Frames: x.Frames, BaseMs: x.BaseMs, BeforeMs: x.BeforeMs,
@@ -270,7 +270,7 @@ func (a *Analysis) growth() []jsonGrowth {
 	}
 	out := []jsonGrowth{row("vanilla", first.Vanilla, true, last.Vanilla)}
 	for i, m := range last.Mods {
-		if i == jsonAddons-1 {
+		if i == jsonAddons {
 			break
 		}
 		f, known := first.Count(m.ID)

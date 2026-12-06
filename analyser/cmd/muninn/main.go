@@ -2,12 +2,14 @@
 //
 // Usage:
 //
-//	muninn [-o <folder>] [-n] <session log folder | console.log>
+//	muninn [-o <folder>] [-n] [-intervals N] [-hitches N] <session log folder | console.log>
 //	muninn compare <session> <session> [<session> ...]
 //	muninn version
 //
 // A single session is printed and written to report.txt (the same text) and findings.json (compact, for AI tools)
 // in the current folder, or in the folder given with -o; -n writes no files. Existing files are overwritten.
+// -intervals and -hitches set how many worst intervals and hitches findings.json lists (default 10, 0 to 100); the
+// printed report and report.txt do not change.
 //
 // compare takes two or more sessions (log folders or console.log files) in the given order, the first one is the
 // baseline. A folder without a console.log (such as <profile>/logs) stands for all session folders in it, sorted by
@@ -20,12 +22,13 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/0xmex/ravens/analyser/internal/report"
 )
 
-const usage = `usage: muninn [-o <folder>] [-n] <session log folder | console.log>
+const usage = `usage: muninn [-o <folder>] [-n] [-intervals N] [-hitches N] <session log folder | console.log>
        muninn compare <session> <session> [<session> ...]
        muninn version`
 
@@ -106,11 +109,12 @@ type options struct {
 	session string
 	outDir  string // where report.txt and findings.json go
 	noFiles bool
+	limits  report.Options
 }
 
-// parseOptions reads [-o <folder>] [-n] <session>.
+// parseOptions reads [-o <folder>] [-n] [-intervals N] [-hitches N] <session>.
 func parseOptions(args []string) (options, error) {
-	o := options{outDir: "."}
+	o := options{outDir: ".", limits: report.DefaultOptions}
 	for i := 0; i < len(args); i++ {
 		switch a := args[i]; {
 		case a == "-o":
@@ -121,6 +125,20 @@ func parseOptions(args []string) (options, error) {
 			o.outDir = args[i]
 		case a == "-n":
 			o.noFiles = true
+		case a == "-intervals" || a == "-hitches":
+			if i+1 >= len(args) {
+				return o, fmt.Errorf("%s needs a number", a)
+			}
+			i++
+			n, err := strconv.Atoi(args[i])
+			if err != nil {
+				return o, fmt.Errorf("%s needs a number, not %q", a, args[i])
+			}
+			if a == "-intervals" {
+				o.limits.Intervals = n
+			} else {
+				o.limits.Hitches = n
+			}
 		case strings.HasPrefix(a, "-") && a != "-":
 			return o, fmt.Errorf("unknown option %s", a)
 		case o.session != "":
@@ -132,7 +150,7 @@ func parseOptions(args []string) (options, error) {
 	if o.session == "" {
 		return o, fmt.Errorf("no session given")
 	}
-	return o, nil
+	return o, o.limits.Check()
 }
 
 // run prints the report of one console.log and writes report.txt and findings.json.
@@ -142,7 +160,7 @@ func run(path string, o options) error {
 		return err
 	}
 	defer f.Close()
-	a, err := report.Analyse(report.Input{Name: path, R: f})
+	a, err := report.AnalyseWith(report.Input{Name: path, R: f}, o.limits)
 	if err != nil {
 		return err
 	}

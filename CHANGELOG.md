@@ -11,6 +11,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ### Added
 - Muninn writes `report.txt` (the printed report) and `findings.json` into the current folder, or into the folder
   given with `-o`; `-n` writes no files. On the web page, "Save findings.json" saves it for a single session.
+  `-intervals` and `-hitches` (on the page: two fields next to the button) set how many worst intervals and
+  hitches it lists, 10 by default.
 - `findings.json` is a compact summary for AI assistants: time range, start parameters, modset, frame time figures
   with the worst intervals and their line numbers, Huginn's hitches with events and mods, entities per addon, and
   findings with id, severity, text and evidence. Made to be shared: no player names, no raw log, paths cut to the
