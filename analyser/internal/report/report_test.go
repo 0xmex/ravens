@@ -481,3 +481,19 @@ func TestMessages(t *testing.T) {
 		t.Errorf("modset %+v", f.Modset)
 	}
 }
+
+func TestHuginnSettings(t *testing.T) {
+	txt := censusLog() + "2026-12-06 21:00:00.000 SCRIPT       : HGN 1 config file=broken hitches=1 census=1 censusMinutes=0 events=0 eventMods=1\n"
+	var out bytes.Buffer
+	if err := Run(Input{Name: "console.log", R: strings.NewReader(txt)}, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"settings     huginn.json broken, switched off: events, entities counted only after hitches",
+		"! huginn.json could not be read, Huginn ran with the defaults",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q:\n%s", want, out.String())
+		}
+	}
+}

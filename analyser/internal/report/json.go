@@ -126,15 +126,16 @@ type jsonInterval struct {
 }
 
 type jsonHuginn struct {
-	Version          string         `json:"version,omitempty"`
-	Minutes          int            `json:"minutes"`
-	WorstMs          float64        `json:"worst_ms"`
-	SelfMs           int            `json:"self_ms"`
-	HitchEvents      int            `json:"hitch_events"`
-	Events           map[string]int `json:"events,omitempty"`
-	Hitches          []jsonHitch    `json:"hitches,omitempty"`
-	ModsInHitches    map[string]int `json:"mods_in_hitches,omitempty"`
-	EntitiesPerAddon []jsonGrowth   `json:"entities_per_addon,omitempty"`
+	Version          string            `json:"version,omitempty"`
+	Settings         map[string]string `json:"settings,omitempty"` // huginn.json in effect
+	Minutes          int               `json:"minutes"`
+	WorstMs          float64           `json:"worst_ms"`
+	SelfMs           int               `json:"self_ms"`
+	HitchEvents      int               `json:"hitch_events"`
+	Events           map[string]int    `json:"events,omitempty"`
+	Hitches          []jsonHitch       `json:"hitches,omitempty"`
+	ModsInHitches    map[string]int    `json:"mods_in_hitches,omitempty"`
+	EntitiesPerAddon []jsonGrowth      `json:"entities_per_addon,omitempty"`
 }
 
 type jsonHitch struct {
@@ -275,7 +276,7 @@ func (a *Analysis) jsonPerformance() *jsonPerf {
 
 func (a *Analysis) jsonHuginn() *jsonHuginn {
 	h := a.s.hgn
-	j := &jsonHuginn{Version: h.ModVersion, Minutes: h.Minutes, WorstMs: r1(h.WorstMs), SelfMs: h.SelfMs,
+	j := &jsonHuginn{Version: h.ModVersion, Settings: h.Config, Minutes: h.Minutes, WorstMs: r1(h.WorstMs), SelfMs: h.SelfMs,
 		HitchEvents: max(h.Events, len(h.Hitches)), Events: h.EventTotals}
 	for i, x := range h.Hitches {
 		if i == a.opts.Hitches {

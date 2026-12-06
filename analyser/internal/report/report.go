@@ -286,6 +286,24 @@ func (a *Analysis) Text(w io.Writer) error {
 	return nil
 }
 
+// settingsText describes the huginn.json settings in effect.
+func settingsText(h huginn.Summary) string {
+	text := "all switches on"
+	if off := h.Off(); len(off) > 0 {
+		text = "switched off: " + strings.Join(off, ", ")
+	}
+	if h.Config["census"] != "0" {
+		switch m := h.Config["censusMinutes"]; m {
+		case "", "5":
+		case "0":
+			text += ", entities counted only after hitches"
+		default:
+			text += ", entities counted every " + m + " minutes"
+		}
+	}
+	return text
+}
+
 // printHuginn prints the section for the Huginn mod's lines.
 func printHuginn(p func(string, ...any), s *session) {
 	p("HUGINN (mod)")
@@ -296,6 +314,15 @@ func printHuginn(p func(string, ...any), s *session) {
 	h := s.hgn
 	if h.ModVersion != "" {
 		p("  version      %s", h.ModVersion)
+	}
+	if h.Config != nil {
+		p("  settings     huginn.json %s, %s", h.Config["file"], settingsText(h))
+		switch h.Config["file"] {
+		case "broken":
+			p("  ! huginn.json could not be read, Huginn ran with the defaults")
+		case "unwritable":
+			p("  ! huginn.json could not be written, Huginn ran with the defaults")
+		}
 	}
 	if h.Minutes > 0 {
 		fps := 0.0

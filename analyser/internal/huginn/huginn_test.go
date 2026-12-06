@@ -1,6 +1,7 @@
 package huginn
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -193,5 +194,19 @@ func TestSummarizeEvents(t *testing.T) {
 	l, _ := Parse("HGN 1 min s=60 frames=3600 worst=20")
 	if s := Summarize([]Line{l}); s.EventTotals != nil {
 		t.Error("no ev field, no totals")
+	}
+}
+
+func TestConfig(t *testing.T) {
+	l, ok := Parse("HGN 1 config file=completed hitches=1 census=0 censusMinutes=5 events=1 eventMods=0")
+	if !ok {
+		t.Fatal("config line not parsed")
+	}
+	s := Summarize([]Line{l})
+	if s.Config["file"] != "completed" || strings.Join(s.Off(), ",") != "census,eventMods" {
+		t.Errorf("config %v off %v", s.Config, s.Off())
+	}
+	if (Summary{}).Off() != nil {
+		t.Error("Off without config line")
 	}
 }

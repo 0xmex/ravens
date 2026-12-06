@@ -73,6 +73,9 @@ type Summary struct {
 	N50, N100        int // frames of 50 / 100 ms or more
 	SelfMs           int // Huginn's own time over all min lines
 	UnknownVersion   int // lines with a format version newer than Version
+	// Config holds the settings from huginn.json in effect (the config line, Huginn 0.7.0 and later): file=created|
+	// read|completed|broken|unwritable, hitches, census, censusMinutes, events, eventMods. Nil for older versions.
+	Config map[string]string
 
 	Addons   []Addon  // from the addon lines, in load order
 	Censuses []Census // from the ents lines, in time order
@@ -227,6 +230,8 @@ func Summarize(lines []Line) Summary {
 			s.ModVersion = l.Fields["version"]
 		case "stop":
 			s.Stopped = true
+		case "config":
+			s.Config = l.Fields
 		case "min":
 			s.Minutes++
 			s.Seconds += intField(l, "s")
@@ -378,4 +383,15 @@ func Nearest(cs []Census, t time.Time, limit time.Duration) int {
 		}
 	}
 	return best
+}
+
+// Off lists the switches of huginn.json that are off ("census", ...), nil when all are on or no config line was seen.
+func (s Summary) Off() []string {
+	var off []string
+	for _, k := range []string{"hitches", "census", "events", "eventMods"} {
+		if s.Config[k] == "0" {
+			off = append(off, k)
+		}
+	}
+	return off
 }
