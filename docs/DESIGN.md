@@ -379,15 +379,31 @@ it after `#InitGlobals`, a crash or compile failure comes before it. About 2-5 s
 - The number of `Too many instructions` lines says how much did not fit, but not in a fixed unit.
 - A start whose mods are missing still runs, with vanilla only: check the `Loaded addons:` list.
 
-Plan (Ben, 6 December 2026, for 1.9.0):
+Plan (Ben, 6 December 2026):
 1. Muninn recognizes both in a log (done): findings `script_limit_crash` and `init_budget_exceeded`, and the
    warning that the files named are not the cause.
-2. Headroom measurement: `muninn initcost` (or a sibling command) adds a generated probe addon and binary-searches
-   the largest probe that still starts, for each limit; units: the probes above.
-3. Share per mod: headroom without the mod minus headroom with the full modset, as a table (mod, units, share of
-   what vanilla leaves free), plus the free space left.
-4. Optional fast estimate without a server: count functions, generic types and static initializers in the mods'
-   packed scripts, calibrated against 2.
+2. Headroom measurement and share per mod (done): `muninn initcost -limits`, table SCRIPT LIMITS.
+3. For 1.9.0: `initcost.json` next to `initcost.txt` (game and engine version, per mod GUID, name, version, the start-up
+   costs and both shares) and a view of it on the web page (upload, table, bars; nothing leaves the browser).
+4. After 1.9.0: community data in a separate repo (`0xmex/ravens-data`): an issue form "submit a measurement" takes
+   an `initcost.json`; a GitHub Action checks it against the schema and against impossible values, files the values
+   per mod version and game version, commits and closes the issue; GitHub Pages shows the table (search by mod,
+   history over versions), and Muninn and the page can read it later ("your modset takes about X, Y left").
+   Since the measurement is exact (repeated searches give the same unit), one measurement per mod version and game
+   version is enough: further submissions confirm it, and differing ones are a finding of their own (a mod that
+   behaves differently next to other mods, e.g. because it replaces vanilla scripts). Submissions carry only mod
+   GUIDs, names, versions and numbers, no server names, players or config. A separate upload site with a backend
+   was considered and not needed.
+5. Idea (Ben, 6 December 2026, noted for later): measure the X most popular Workshop mods automatically in GitHub
+   Actions (e.g. weekly), each alone against vanilla with its dependencies, and fill the community data without
+   submissions. To check first: whether steamcmd can fetch the dedicated server anonymously, whether a runner's disk
+   and time suffice (the server, the mods, about a minute per mod), how to find "the most popular" (Workshop API),
+   and whether Bohemia's terms allow downloading Workshop content in CI.
+6. Later, calibrated against the community data: a fast estimate without a server, counting functions, generic
+   types and static initializers in the mods' packed scripts. Expected accuracy without a real Enforce Script parser
+   about ±30-50 % (modded overrides that replace vanilla methods, names used twice, negative shares not visible):
+   enough to rank mods, not to tell whether a modset just fits. Ship it only if it comes within about ±20 % of the
+   measured mods.
 
 ### 3. Report for an AI
 
