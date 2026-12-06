@@ -168,7 +168,7 @@ func Measure(o Options, w io.Writer) error {
 		} else if !o.Read {
 			fmt.Fprintf(w, "skip  %d/%d %s: %s\n", i+1, total, r.label, r.skipped)
 		}
-		if r.label == "full-1" && r.err != nil && !o.Alone {
+		if r.label == "full-1" && r.err != nil && (!o.Alone || errors.Is(r.err, errTimeout)) {
 			for _, rest := range plan[i+1:] {
 				rest.skipped = "the full modset did not start"
 			}
@@ -645,7 +645,9 @@ func start(o Options, cfg map[string]any, profile string, r *run, interrupt chan
 
 	deadline := time.Now().Add(o.Timeout)
 	var logPath string
-	for done := false; !done && time.Now().Before(deadline); {
+	downloads := 0 // "Addon Download started" lines seen: while the server downloads mods, the deadline moves on
+	done := false
+	for !done && time.Now().Before(deadline) {
 		select {
 		case <-exited:
 			done = true
@@ -664,10 +666,19 @@ func start(o Options, cfg map[string]any, profile string, r *run, interrupt chan
 		b, _ := os.ReadFile(logPath)
 		t := string(b)
 		done = strings.Contains(t, "Starting RPL server") || strings.Contains(t, "Unable to initialize the game")
+		if n := strings.Count(t, "Addon Download started"); n > downloads {
+			downloads = n
+			deadline = time.Now().Add(o.Timeout) // a new download: the server is still working
+		}
 	}
+	timedOut := !done
 	stop(cmd, exited)
 	if logPath == "" {
 		return errors.New("no console.log")
+	}
+	if timedOut {
+		r.log = logPath
+		return fmt.Errorf("%w after %s without progress (raise -timeout)", errTimeout, o.Timeout)
 	}
 	r.log = logPath
 	return read(r)
@@ -702,6 +713,9 @@ func stop(cmd *exec.Cmd, exited chan struct{}) {
 		<-exited
 	}
 }
+
+// errTimeout: a start gave no result in time; with -alone the packages may be incomplete, so nothing is measured.
+var errTimeout = errors.New("no result")
 
 // readRun reads the newest log of an earlier run.
 func readRun(profile string, r *run) error {
