@@ -15,6 +15,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   Bericht und Diagramm sagen das; der Wert taugt für den Verlauf.
 
 ### Hinzugefügt
+- Muninn ordnet mehr Logmeldungen einer Mod zu: Eine Zeile, die mit einem Kürzel wie `[MCF]` beginnt, geht an die
+  Mod, deren Skriptdateien es tragen (`MCF_*.c`), und ein Fehler ohne eigene Datei geht an die Datei, die die Engine
+  gerade lud. Die neue Liste **errors while loading files** (und der Befund `load_errors`) zeigt diese Dateien mit
+  den Mods, die sie mitliefern, etwa ein `Unknown class` in `AvailableActions.conf`, das 13 Mods mitliefern. Im
+  Live-Log vom 6. Dezember 2026 waren so die lautesten Zeilen zugeordnet und zwei kaputte Konfigs sichtbar.
 - `muninn initcost -limits` misst, wie viel Platz ein Modset unter beiden Skript-Grenzen noch lässt und welchen
   Anteil jede Mod belegt, mit einer Probe-Mod (RavensProbe), die Muninn nach den Mods lädt und vergrößert, bis der
   Server nicht mehr startet. Vanilla 1.9 lässt Platz für 4557 Probe-Typen, die Zahl aus dem BI-Ticket ARGF-881.
@@ -52,6 +57,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   `client_reports_refused`, ein Block `clients` in `findings.json` (mit `by_platform` und `by_group`), ein Diagramm
   **Client FPS** mit Client-Ruckeln als Ereignisart (`muninn events -kind client`) und Client-Zeilen im Trend von
   `compare` (alle Clients, PC, Konsolen).
+
+### Behoben
+- Liefern mehrere Mods dieselbe Datei mit, ordnet Muninn eine Meldung jetzt wie beschrieben der zuletzt geladenen
+  Mod zu; vorher nahm es die alphabetisch letzte.
 
 ## [0.10.1] - 2026-12-06 (Seitenlayout)
 

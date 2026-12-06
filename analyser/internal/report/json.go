@@ -76,6 +76,7 @@ type jsonMsgs struct {
 	Running        jsonCounts            `json:"running"`
 	ByMod          map[string]jsonCounts `json:"by_mod,omitempty"` // running phase, warnings and up
 	Loudest        []jsonMsg             `json:"loudest"`
+	LoadErrors     []jsonLoadErr         `json:"load_errors,omitempty"` // errors and warnings by the file being loaded
 }
 
 type jsonCounts struct {
@@ -96,6 +97,17 @@ type jsonMsg struct {
 	Startup   int      `json:"startup"`
 	Line      int      `json:"line"`
 	Paths     []string `json:"paths,omitempty"`
+	Loading   string   `json:"loading,omitempty"`    // the file the engine was loading when it came
+	LoadingBy []string `json:"loading_by,omitempty"` // mods that ship it, in load order
+}
+
+type jsonLoadErr struct {
+	File    string   `json:"file"`
+	By      []string `json:"by"` // mods that ship it, in load order (empty: no mod of the modset, or mods unknown)
+	Startup int      `json:"startup"`
+	Running int      `json:"running"`
+	Example string   `json:"example"`
+	Line    int      `json:"line"`
 }
 
 type jsonPerf struct {
@@ -459,7 +471,18 @@ func (a *Analysis) jsonMessages(red *redactor) *jsonMsgs {
 		for _, p := range g.Paths {
 			jm.Paths = append(jm.Paths, red.text(p))
 		}
+		if len(g.Loading) > 0 {
+			jm.Loading, jm.LoadingBy = red.text(g.Loading[0]), g.LoadingBy
+		}
 		j.Loudest = append(j.Loudest, jm)
+	}
+	for i, l := range loadErrors(m, a.ix) {
+		if i == a.opts.Messages {
+			break
+		}
+		j.LoadErrors = append(j.LoadErrors, jsonLoadErr{File: red.text(l.File), By: append([]string{}, l.By...),
+			Startup: l.Startup, Running: l.Running, Example: red.text(shorten(l.Example.Key, evidenceLen)),
+			Line: l.Example.FirstLine})
 	}
 	return j
 }

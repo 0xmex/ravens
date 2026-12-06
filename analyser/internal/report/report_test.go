@@ -815,3 +815,50 @@ func TestInitGlobalsCrash(t *testing.T) {
 		t.Error("finding script_limit_crash missing")
 	}
 }
+
+func TestLoadErrors(t *testing.T) {
+	txt := "Log /p/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n" +
+		"2026-12-06 20:00:00.000 ENGINE       : CLI Params: -server x -logStats 10000 -logTime datetime\n" +
+		"2026-12-06 20:00:00.100  ENGINE       : Loaded addons:\n" +
+		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/A_AAAA000000000001/addon.gproj' guid: 'AAAA000000000001'\n" +
+		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/B_BBBB000000000002/addon.gproj' guid: 'BBBB000000000002'\n" +
+		"2026-12-06 20:00:02.000 PROFILING    : Game::LoadEntities took: 4200.0 ms\n" +
+		"2026-12-06 20:05:00.000  RESOURCES    : GetResourceObject @\"{80CC0413DDBDFCB9}Configs/ControlHints/AvailableActions.conf\"\n" +
+		"2026-12-06 20:05:00.000   DEFAULT   (E): Unknown class 'SCR_AvailableActionContext' at offset 351(0x15f)\n" +
+		"2026-12-06 20:05:00.000   DEFAULT   (E): Unknown class 'SCR_AvailableActionContext' at offset 612(0x264)\n" +
+		"2026-12-06 20:06:00.000 SCRIPT       : [AMod] spawning\n"
+	mods := fakeMods{
+		{GUID: "AAAA000000000001", ID: "AMod", Files: []string{"Configs/ControlHints/AvailableActions.conf", "scripts/Game/AMod_Spawner.c"},
+			Scripts: []string{"scripts/Game/AMod_Spawner.c"}},
+		{GUID: "BBBB000000000002", ID: "BMod", Files: []string{"Configs/ControlHints/AvailableActions.conf"}},
+	}
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(txt), Mods: mods})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var text bytes.Buffer
+	a.Text(&text)
+	for _, want := range []string{
+		"errors while loading files (the file the engine was loading; the mods that ship it, in load order):",
+		"         2  Configs/ControlHints/AvailableActions.conf",
+		"shipped by 2 mods: AMod, BMod (the error is in one of them)",
+		"AMod           [AMod] spawning",
+	} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text report misses %q:\n%s", want, text.String())
+		}
+	}
+	f := a.Findings()
+	if le := f.Messages.LoadErrors; len(le) != 1 || le[0].Running != 2 || len(le[0].By) != 2 {
+		t.Errorf("load_errors %+v", le)
+	}
+	found := false
+	for _, x := range f.Findings {
+		if x.ID == "load_errors" && x.Severity == "warning" && strings.Contains(x.Text, "AvailableActions.conf (2, shipped by 2 mods") {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("load_errors finding missing: %+v", f.Findings)
+	}
+}

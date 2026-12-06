@@ -10,8 +10,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
 	"regexp"
-	"sort"
 	"strings"
 
 	"github.com/0xmex/ravens/analyser/internal/pak"
@@ -176,18 +176,18 @@ type Index struct {
 	pkgs   []Package
 }
 
-// NewIndex builds the index of the packages' files.
+// NewIndex builds the index of the packages' files. Give the packages in load order: Owners keeps it, so the last
+// owner of a file is the mod loaded last (whose file wins).
 func NewIndex(pkgs []Package) *Index {
 	ix := &Index{owners: map[string][]string{}, ids: map[string]bool{}, pkgs: pkgs}
 	for _, p := range pkgs {
 		ix.ids[p.ID] = true
 		for _, s := range p.Files {
 			k := normPath(s)
-			ix.owners[k] = append(ix.owners[k], p.ID)
+			if o := ix.owners[k]; len(o) == 0 || o[len(o)-1] != p.ID {
+				ix.owners[k] = append(o, p.ID)
+			}
 		}
-	}
-	for k := range ix.owners {
-		sort.Strings(ix.owners[k])
 	}
 	return ix
 }
@@ -208,6 +208,67 @@ func (ix *Index) Owners(path string) []string {
 		return nil
 	}
 	return ix.owners[normPath(path)]
+}
+
+// ScriptPrefixOwners returns, in load order, the addon IDs of the mods with a script file named prefix.c or
+// prefix_<anything>.c (case ignored): mods name their classes and files with a short tag, which their log lines
+// often carry too ("[MCF] ..." from MCF_*.c).
+func (ix *Index) ScriptPrefixOwners(prefix string) []string {
+	if ix == nil || prefix == "" {
+		return nil
+	}
+	pre := strings.ToLower(prefix)
+	var out []string
+	for _, p := range ix.pkgs {
+		for _, s := range p.Scripts {
+			base := strings.ToLower(path.Base(strings.ReplaceAll(s, `\`, "/")))
+			base = strings.TrimSuffix(base, ".c")
+			if base == pre || strings.HasPrefix(base, pre+"_") {
+				out = append(out, p.ID)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// Base returns the one mod of ids that all the others depend on directly (a framework and its add-ons sharing a
+// tag, e.g. MCF Core and MCF Intel), "" if there is none.
+func (ix *Index) Base(ids []string) string {
+	if ix == nil || len(ids) == 0 {
+		return ""
+	}
+	byID := map[string]Package{}
+	for _, p := range ix.pkgs {
+		byID[p.ID] = p
+	}
+	for _, cand := range ids {
+		base, ok := byID[cand]
+		if !ok {
+			continue
+		}
+		all := true
+		for _, other := range ids {
+			if other == cand {
+				continue
+			}
+			dep := false
+			for _, d := range byID[other].Deps {
+				if strings.EqualFold(d.GUID, base.GUID) {
+					dep = true
+					break
+				}
+			}
+			if !dep {
+				all = false
+				break
+			}
+		}
+		if all {
+			return cand
+		}
+	}
+	return ""
 }
 
 func normPath(p string) string {

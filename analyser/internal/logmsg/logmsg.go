@@ -41,10 +41,20 @@ type Group struct {
 	Paths     []string // script paths named in the message or its stack, first frame first
 	Resources []string // resource paths named in the message ({GUID}path, '$Addon:path')
 	Addons    []string // addon IDs named as file system prefix ($Addon:)
+	// Loading is the file the engine was loading when the message came (from the context line right before it,
+	// "GetResourceObject @...", "Config load @...", "Prefab load @..."), for messages that name no file of their own.
+	Loading []string
+	// LoadingBy are the mods that ship Loading[0], in load order; set by Summarize with a package index.
+	LoadingBy []string
+	// LoadCounts counts the messages per file being loaded ([0] start-up, [1] running); a group such as "Failed to
+	// open" spans many files.
+	LoadCounts map[string]*[2]int
+	Tag        string // a leading "[Tag]" of the text, as many mods mark their log lines
 
 	Mod string // addon ID, "vanilla" or "unknown"; set by Summarize
 	Via string // "path" (names the script), "stack" (a deeper stack frame), "addon" ($Addon: prefix), "resource"
-	// (a file of the mod), "" otherwise
+	// (a file of the mod), "tag" (its [Tag] matches the mod's script names), "loading" (only that mod ships the file
+	// being loaded), "" otherwise
 }
 
 // Total is the number of messages of the group.
@@ -65,6 +75,11 @@ type Collector struct {
 	excTime  time.Time
 	excHas   bool
 	Overflow int // messages of groups beyond maxGroups
+
+	// the file named by the last engine context line ("GetResourceObject @"{GUID}path""), its line and time
+	ctxFile string
+	ctxLine int
+	ctxTime time.Time
 
 	players map[string]bool // player names from the engine's player lines
 	ids     map[string]bool // identity IDs
@@ -87,6 +102,10 @@ var (
 	addonFSRe      = regexp.MustCompile(`\$([A-Za-z0-9_]+):([^"'\s]+)`)
 	playerRe       = regexp.MustCompile(`### (?:Creating|Updating) player: .*?Name=([^,]*)(?:,|$)`)
 	identityRe     = regexp.MustCompile(`IdentityId=([0-9a-fA-F-]{36})`)
+	// an engine context line naming the file it loads: GetResourceObject, Config load, Prefab load, Entity prefab
+	// load, SpawnEntityPrefab (live log, 6 December 2026)
+	loadingRe = regexp.MustCompile(`^(?:GetResourceObject|Config load|Prefab load|Entity prefab load|SpawnEntityPrefab) @"\{[0-9A-Fa-f]{16}\}([^"]+)"`)
+	tagRe     = regexp.MustCompile(`^\[([A-Za-z][A-Za-z0-9_]{1,31})\]`)
 )
 
 // Add takes the next entry.
@@ -108,6 +127,11 @@ func (c *Collector) Add(e logfile.Entry) {
 			c.ids[strings.ToLower(m[1])] = true
 		}
 	}
+	if e.Level == 0 {
+		if m := loadingRe.FindStringSubmatch(strings.TrimSpace(innerChannelRe.ReplaceAllString(strings.TrimSpace(e.Text), ""))); m != nil {
+			c.ctxFile, c.ctxLine, c.ctxTime = m[1], e.LineNo, e.Time
+		}
+	}
 	if !c.running && isRunStart(e) {
 		c.running = true
 		c.boundary = e.LineNo
@@ -126,19 +150,67 @@ func (c *Collector) Add(e logfile.Entry) {
 	if g == nil {
 		return
 	}
+	own := false
 	for _, m := range atPathRe.FindAllStringSubmatch(e.Text, -1) {
 		g.addPath(m[1])
+		own = true
 	}
 	for _, m := range resourceRe.FindAllStringSubmatch(e.Text, -1) {
 		g.Resources = addUnique(g.Resources, m[1])
+		own = true
 	}
 	for _, m := range addonFSRe.FindAllStringSubmatch(e.Text, -1) {
 		if m[1] != "ArmaReforger" && m[1] != "core" && m[1] != "profile" && m[1] != "logs" {
 			g.Addons = addUnique(g.Addons, m[1])
 		}
 		g.Resources = addUnique(g.Resources, m[2])
+		own = true
+	}
+	loading := ""
+	if !own && e.Level != 0 && !notLoading[e.Channel] && c.loadingFor(e) {
+		loading = c.ctxFile
+		g.Loading = addUnique(g.Loading, loading)
+		// a run of messages about one file can be long: each one keeps the file open for the next
+		c.ctxLine, c.ctxTime = e.LineNo, e.Time
+	}
+	if g.Tag == "" {
+		if m := tagRe.FindStringSubmatch(strings.TrimSpace(e.Text)); m != nil {
+			g.Tag = m[1]
+		}
 	}
 	c.count(g, e.HasTime, e.Time)
+	if loading != "" {
+		if g.LoadCounts == nil {
+			g.LoadCounts = map[string]*[2]int{}
+		}
+		k := strings.ToLower(loading)
+		n := g.LoadCounts[k]
+		if n == nil {
+			n = &[2]int{}
+			g.LoadCounts[k] = n
+		}
+		if c.running {
+			n[1]++
+		} else {
+			n[0]++
+		}
+	}
+}
+
+// notLoading are channels whose messages are not about the file being loaded (script, input, network).
+var notLoading = map[string]bool{"SCRIPT": true, "INPUT": true, "RPL": true, "NETWORK": true, "BACKEND": true,
+	"PLATFORM": true, "GUI": true, "PROFILING": true, "INIT": true, "ENGINE": true, "AI": true}
+
+// loadingFor tells whether the last context line's file belongs to the message e: it came shortly before (at most
+// 40 lines and, with timestamps, a second after it or after the previous message about the file). The context lines are only in the log with some log levels.
+func (c *Collector) loadingFor(e logfile.Entry) bool {
+	if c.ctxFile == "" || e.LineNo-c.ctxLine > 40 {
+		return false
+	}
+	if e.HasTime && !c.ctxTime.IsZero() && e.Time.Sub(c.ctxTime) > time.Second {
+		return false
+	}
+	return true
 }
 
 // continuation handles lines without a channel: the body of an exception block, or text that belongs to the
@@ -355,6 +427,9 @@ func (c *Collector) Summarize(ix *modpkg.Index) Summary {
 	}
 	for _, g := range c.order {
 		g.Mod, g.Via = attribute(g, ix)
+		if len(g.Loading) > 0 {
+			g.LoadingBy = ix.Owners(g.Loading[0])
+		}
 		s.Startup.add(g, g.Startup)
 		s.Running.add(g, g.Running)
 		if g.Running > 0 && (g.Level != 0 || g.Exception) {
@@ -386,8 +461,9 @@ func (c *Collector) Summarize(ix *modpkg.Index) Summary {
 }
 
 // attribute names the mod a group comes from, in this order: the first script path a mod ships; an addon named as
-// file system prefix ($Addon:); a resource file a mod ships. Script paths that no mod ships make it "vanilla"
-// (the code that logged it is the game's); everything else is "unknown". Needs the package index.
+// file system prefix ($Addon:); a resource file a mod ships; a leading [Tag] that only one mod's script names start
+// with (or that all of them depend on); the file being loaded when only one mod ships it. Script paths that no mod ships make it "vanilla" (the code
+// that logged it is the game's); everything else is "unknown". Needs the package index.
 func attribute(g *Group, ix *modpkg.Index) (mod, via string) {
 	if ix.Empty() {
 		return "unknown", ""
@@ -411,10 +487,36 @@ func attribute(g *Group, ix *modpkg.Index) (mod, via string) {
 			return o[len(o)-1], "resource"
 		}
 	}
+	if len(g.Paths) == 0 && g.Tag != "" {
+		o := tagOwners(ix, g.Tag)
+		if len(o) == 1 {
+			return o[0], "tag"
+		}
+		if b := ix.Base(o); b != "" {
+			return b, "tag"
+		}
+	}
+	if len(g.Paths) == 0 && len(g.Loading) > 0 {
+		if o := ix.Owners(g.Loading[0]); len(o) == 1 {
+			return o[0], "loading"
+		}
+	}
 	if len(g.Paths) > 0 {
 		return "vanilla", ""
 	}
 	return "unknown", ""
+}
+
+// tagOwners finds the mods whose script files start with the tag ("MCF" for MCF_*.c); a tag with "_" that matches
+// none (WCS_LoadoutEditor) is tried with its first part (WCS).
+func tagOwners(ix *modpkg.Index, tag string) []string {
+	if o := ix.ScriptPrefixOwners(tag); len(o) > 0 {
+		return o
+	}
+	if i := strings.Index(tag, "_"); i > 0 {
+		return ix.ScriptPrefixOwners(tag[:i])
+	}
+	return nil
 }
 
 // PerMinute is the rate of the group while running, 0 when the running time is unknown or under a minute.

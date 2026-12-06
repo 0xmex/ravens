@@ -15,6 +15,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   chart say so; use it for the trend.
 
 ### Added
+- Muninn maps more log messages to mods: a line starting with a tag such as `[MCF]` goes to the mod whose script
+  files carry it (`MCF_*.c`), and an error without a file of its own goes to the file the engine was loading at the
+  time. The new **errors while loading files** list (and the `load_errors` finding) shows those files with the mods
+  that ship them, e.g. an `Unknown class` in `AvailableActions.conf` that 13 mods ship. On the live log of
+  6 December 2026 this mapped the loudest lines and showed two broken configs.
 - `muninn initcost -limits` measures how much room a modset leaves under both script limits and each mod's share,
   with a probe addon (RavensProbe) that Muninn loads after the mods and grows until the server no longer starts.
   Vanilla 1.9 leaves 4557 probe types, the figure of the BI ticket ARGF-881.
@@ -49,6 +54,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   `client_reports_refused`, a `clients` block in `findings.json` (with `by_platform` and `by_group`),
   a **Client FPS** chart with client stutter as event kind (`muninn events -kind client`), and client rows in the
   `compare` trend (all clients, PC, consoles).
+
+### Fixed
+- When several mods ship the same file, Muninn now gives a message to the mod loaded last, as documented; it took
+  the last by name before.
 
 ## [0.10.1] - 2026-12-06 (page layout)
 

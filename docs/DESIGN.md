@@ -280,9 +280,19 @@ Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's
   function, stack). Start-up (until `PROFILING : Game::LoadEntities took`, the world loaded; else the first stats or
   Huginn line) is counted apart from the running phase. Mapping to a mod, strongest first: a script path the message
   or the exception stack names (topmost frame in a mod, "stack"), a `$Addon:` file system prefix, a resource file
-  a mod ships; a script path no mod ships is vanilla, the rest `unknown` (no guessing by names). When several
-  mods ship the same path (modded classes, same file name), the last in load order wins. Findings
-  `script_exceptions`, `log_flood` (30/min over 10 min, at least 300), `startup_errors`, `mods_unknown`.
+  a mod ships; a script path no mod ships is vanilla, the rest `unknown`. When several mods ship the same path
+  (modded classes, same file name), the last in load order wins (the index keeps load order; before 6 December 2026
+  it sorted the owners by name). Added for 1.9.0 from the live log of 6 December 2026, where about 700 errors and
+  the loudest lines stayed `unknown`: a leading `[Tag]` goes to the mod whose script file names are `Tag.c` or
+  `Tag_*.c` (via `tag`; a tag with `_` and no match is tried with its first part; several candidates go to the one
+  all others depend on, e.g. MCF Core for `[MCF]`, else `unknown`). This is a guess by names, but mods name their
+  classes and files with the tag they print. Errors without a file of their own take the file of the engine
+  context line before them (`GetResourceObject`, `Config load`, `Prefab load`, `Entity prefab load`,
+  `SpawnEntityPrefab @"{GUID}path"`), within 40 lines and a second, a run of errors keeping it; not for the
+  channels SCRIPT, INPUT, RPL, NETWORK, BACKEND, PLATFORM, GUI, PROFILING, INIT, ENGINE, AI. They go to the mod only
+  when one mod ships the file (via `loading`); the report and `findings.json` (`load_errors`) list the files with
+  their owners in load order. Findings `script_exceptions`, `log_flood` (30/min over 10 min, at least 300),
+  `load_errors`, `startup_errors`, `mods_unknown`.
   Checked on a Kunar test run (loading screen errors to KunarProvince) and with test exceptions under HGN_TEST
   (all 5 to Huginn). Error floods are a common real cause of drops.
 - **Start-up costs** (built after 0.7.0, `internal/startup`): time from the first log line to `Starting RPL server`

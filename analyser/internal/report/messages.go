@@ -21,6 +21,7 @@ const (
 	textLoudest     = 10  // loudest message groups in the text report
 	textStartup     = 5   // start-up error groups in the text report
 	exampleTextLen  = 160 // example length in the text report
+	textLoadFiles   = 5   // files with load errors in the text report
 	floodPerMinute  = 30.0
 	floodMinRunning = 10 * time.Minute
 	floodMinCount   = 300
@@ -178,9 +179,98 @@ func (a *Analysis) printMessages(p func(string, ...any)) {
 				shorten(g.Example, exampleTextLen), g.FirstLine)
 		}
 	}
+	if le := loadErrors(m, a.ix); len(le) > 0 {
+		p("  errors while loading files (the file the engine was loading; the mods that ship it, in load order):")
+		for i, l := range le {
+			if i == textLoadFiles {
+				p("    ... %d more files", len(le)-textLoadFiles)
+				break
+			}
+			p("    %6d  %s", l.Count(), l.File)
+			p("            %s", l.byText(m.ModsKnown))
+			p("            e.g. %s %-9s %s (line %d)", levelText(l.Example), l.Example.Channel,
+				shorten(l.Example.Example, exampleTextLen-20), l.Example.FirstLine)
+		}
+	}
 	if m.Overflow > 0 {
 		p("  ! %d messages beyond %d distinct kinds not listed", m.Overflow, 5000)
 	}
+}
+
+// loadError sums the errors and warnings that came while the engine loaded one file.
+type loadError struct {
+	File             string
+	By               []string // mods that ship it, in load order; empty: none (the game's file or missing)
+	Startup, Running int
+	Example          *logmsg.Group // the group with the most messages for this file
+	exampleN         int
+}
+
+func (l loadError) Count() int { return l.Startup + l.Running }
+
+func (l loadError) byText(modsKnown bool) string {
+	switch {
+	case !modsKnown:
+		return "shipped by: unknown (give the mod folder: muninn -addons, or the page's mod folder)"
+	case len(l.By) == 0:
+		return "shipped by no mod of the modset: a game file, or the mod is missing from the mod folder"
+	case len(l.By) == 1:
+		return "shipped by " + l.By[0]
+	case len(l.By) > 6:
+		return fmt.Sprintf("shipped by %d mods: %s, ... (the error is in one of them)", len(l.By), strings.Join(l.By[:6], ", "))
+	}
+	return fmt.Sprintf("shipped by %d mods: %s (the error is in one of them)", len(l.By), strings.Join(l.By, ", "))
+}
+
+// loadErrors groups the errors and warnings by the file being loaded, most messages first.
+func loadErrors(m logmsg.Summary, ix ownerIndex) []loadError {
+	byFile := map[string]*loadError{}
+	var order []*loadError
+	for _, g := range m.Groups {
+		if g.Exception || g.Level == 0 {
+			continue
+		}
+		for k, n := range g.LoadCounts {
+			l := byFile[k]
+			if l == nil {
+				l = &loadError{File: fileName(g, k)}
+				if ix != nil {
+					l.By = ix.Owners(l.File)
+				}
+				byFile[k] = l
+				order = append(order, l)
+			}
+			l.Startup += n[0]
+			l.Running += n[1]
+			if l.Example == nil || n[0]+n[1] > l.exampleN {
+				l.Example, l.exampleN = g, n[0]+n[1]
+			}
+		}
+	}
+	sort.SliceStable(order, func(i, j int) bool {
+		if order[i].Count() != order[j].Count() {
+			return order[i].Count() > order[j].Count()
+		}
+		return order[i].File < order[j].File
+	})
+	out := make([]loadError, len(order))
+	for i, l := range order {
+		out[i] = *l
+	}
+	return out
+}
+
+// ownerIndex is the part of the package index loadErrors needs.
+type ownerIndex interface{ Owners(path string) []string }
+
+// fileName returns the file name as logged (the counts are keyed in lower case).
+func fileName(g *logmsg.Group, key string) string {
+	for _, f := range g.Loading {
+		if strings.ToLower(f) == key {
+			return f
+		}
+	}
+	return key
 }
 
 func sortedMods(pm map[string]logmsg.Counts) []string {
@@ -274,6 +364,24 @@ func (a *Analysis) messageFindings(red *redactor) []Finding {
 		}
 		out = append(out, Finding{ID: "startup_errors", Severity: "info",
 			Text: fmt.Sprintf("%d errors at start-up, e.g. %s", e, strings.Join(parts, "; "))})
+	}
+	if le := loadErrors(m, a.ix); len(le) > 0 {
+		sev, running := "info", 0
+		var parts, ev []string
+		for i, l := range le {
+			running += l.Running
+			if i < 3 {
+				parts = append(parts, fmt.Sprintf("%s (%d, %s): %s", red.text(l.File), l.Count(), l.byText(m.ModsKnown),
+					red.text(shorten(l.Example.Key, 100))))
+				ev = append(ev, fmt.Sprintf("line %d", l.Example.FirstLine))
+			}
+		}
+		if running > 0 {
+			sev = "warning"
+		}
+		out = append(out, Finding{ID: "load_errors", Severity: sev, Evidence: ev,
+			Text: fmt.Sprintf("errors while loading %d files (%d while running), usually a mod written for an older game version or a missing dependency: %s",
+				len(le), running, strings.Join(parts, "; "))})
 	}
 	if !m.ModsKnown && m.Running.Errors+m.Running.Warnings+m.Running.Exceptions > 0 {
 		out = append(out, Finding{ID: "mods_unknown", Severity: "info",

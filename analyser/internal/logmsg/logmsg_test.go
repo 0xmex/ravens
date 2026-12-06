@@ -141,3 +141,52 @@ func TestWithoutIndex(t *testing.T) {
 		}
 	}
 }
+
+func TestLoadingAndTags(t *testing.T) {
+	log := `2026-12-06 20:00:00.000 PROFILING    : Game::LoadEntities took: 10.0 ms
+2026-12-06 20:00:01.000                     RESOURCES    : GetResourceObject @"{80CC0413DDBDFCB9}Configs/ControlHints/AvailableActions.conf"
+2026-12-06 20:00:01.000                      DEFAULT      : Config load @"{80CC0413DDBDFCB9}Configs/ControlHints/AvailableActions.conf"
+2026-12-06 20:00:01.000                       DEFAULT   (E): Unknown class 'SCR_AvailableActionContext' at offset 351(0x15f)
+` + strings.Repeat("2026-12-06 20:00:01.000                       DEFAULT   (E): Unknown class 'SCR_AvailableActionContext' at offset 612(0x264)\n", 45) +
+		`2026-12-06 20:00:01.000 INPUT     (E): InputManager: unknown key ''
+2026-12-06 20:00:02.000 RESOURCES    : GetResourceObject @"{4DB50A34EA3488F8}Assets/Jacket/Fliska.xob"
+2026-12-06 20:00:02.000 RESOURCES (E): Failed to open
+2026-12-06 20:00:02.000 RESOURCES    : GetResourceObject @"{69333C4BF3D461DB}Prefabs/Ochki/Chehol.et"
+2026-12-06 20:00:02.000 RESOURCES (E): Failed to open
+2026-12-06 20:00:09.000 WEAPON    (W): Weapon attachment already set !!!
+2026-12-06 20:00:10.000 SCRIPT       : [MCF] editor target: no MCF_Task_BoardComponent anywhere on ''
+2026-12-06 20:00:11.000 SCRIPT       : [Lone] hello
+`
+	ix := modpkg.NewIndex([]modpkg.Package{
+		{ID: "MCF_Core", GUID: "C000000000000001", Files: []string{"Configs/ControlHints/AvailableActions.conf", "scripts/Game/MCF_Map.c"},
+			Scripts: []string{"scripts/Game/MCF_Map.c"}},
+		{ID: "MCF_Intel", GUID: "C000000000000002", Deps: []modpkg.Dep{{GUID: "C000000000000001"}},
+			Files: []string{"scripts/Game/MCF_Intel_Source.c"}, Scripts: []string{"scripts/Game/MCF_Intel_Source.c"}},
+		{ID: "Other", GUID: "C000000000000003", Files: []string{"Configs/ControlHints/AvailableActions.conf"}},
+	})
+	s := collect(t, log, ix)
+
+	u := find(s, "SCR_AvailableActionContext")
+	if u == nil || u.Running != 46 || u.LoadCounts["configs/controlhints/availableactions.conf"][1] != 46 {
+		t.Fatalf("a run of 46 errors after one context line: %+v", u)
+	}
+	if u.Mod != "unknown" || len(u.LoadingBy) != 2 {
+		t.Errorf("two mods ship the file: mod %q by %q", u.Mod, u.LoadingBy)
+	}
+	if in := find(s, "InputManager"); in == nil || len(in.Loading) != 0 {
+		t.Errorf("INPUT message tied to a file: %+v", in)
+	}
+	f := find(s, "Failed to open")
+	if f == nil || len(f.LoadCounts) != 2 || f.LoadCounts["assets/jacket/fliska.xob"][1] != 1 {
+		t.Errorf("Failed to open per file: %+v", f)
+	}
+	if w := find(s, "Weapon attachment"); w == nil || len(w.Loading) != 0 {
+		t.Errorf("message seconds after the context line tied to it: %+v", w)
+	}
+	if m := find(s, "[MCF] editor target"); m == nil || m.Tag != "MCF" || m.Mod != "MCF_Core" || m.Via != "tag" {
+		t.Errorf("tag of two related mods goes to their base: %+v", m)
+	}
+	if l := find(s, "[Lone]"); l == nil || l.Mod != "unknown" {
+		t.Errorf("tag without a mod: %+v", l)
+	}
+}

@@ -116,3 +116,28 @@ func TestLoadUnpacked(t *testing.T) {
 		t.Errorf("%+v %v", p, err)
 	}
 }
+
+func TestIndexOrderTagsBase(t *testing.T) {
+	core := Package{ID: "MCF_Core", GUID: "C000000000000001", Files: []string{"Configs/X.conf", "scripts/Game/MCF_Map.c"},
+		Scripts: []string{"scripts/Game/MCF_Map.c"}}
+	intel := Package{ID: "MCF_Intel", GUID: "C000000000000002", Deps: []Dep{{GUID: "C000000000000001"}},
+		Files: []string{"Configs/X.conf", "scripts/Game/MCF_Intel_Source.c"}, Scripts: []string{"scripts/Game/MCF_Intel_Source.c"}}
+	other := Package{ID: "Alpha", GUID: "C000000000000003", Files: []string{"Configs/X.conf", "scripts/Game/MCFX.c"},
+		Scripts: []string{"scripts/Game/MCFX.c"}}
+	ix := NewIndex([]Package{core, intel, other}) // load order: Alpha last
+	if o := ix.Owners("configs/x.conf"); !reflect.DeepEqual(o, []string{"MCF_Core", "MCF_Intel", "Alpha"}) {
+		t.Errorf("owners not in load order: %q", o)
+	}
+	if o := ix.ScriptPrefixOwners("mcf"); !reflect.DeepEqual(o, []string{"MCF_Core", "MCF_Intel"}) {
+		t.Errorf("prefix owners %q (MCFX.c must not match)", o)
+	}
+	if o := ix.ScriptPrefixOwners("MCF_Intel"); !reflect.DeepEqual(o, []string{"MCF_Intel"}) {
+		t.Errorf("full tag owners %q", o)
+	}
+	if b := ix.Base([]string{"MCF_Core", "MCF_Intel"}); b != "MCF_Core" {
+		t.Errorf("base %q", b)
+	}
+	if b := ix.Base([]string{"MCF_Intel", "Alpha"}); b != "" {
+		t.Errorf("base of unrelated mods %q", b)
+	}
+}

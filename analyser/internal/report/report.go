@@ -158,6 +158,7 @@ type Analysis struct {
 	opts     Options
 	msgs     logmsg.Summary
 	start    startup.Summary
+	ix       *modpkg.Index    // the packages' files, nil without Input.Mods
 	pkgs     []modpkg.Package // read from Input.Mods, nil without
 	missing  []string         // modset GUIDs without a package (only with Input.Mods)
 	mods     modperf.Summary  // other mods' performance lines
@@ -206,6 +207,7 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 	if a.pkgs != nil {
 		ix = modpkg.NewIndex(loadOrder(a.pkgs, s))
 	}
+	a.ix = ix
 	a.msgs = s.msgs.Summarize(ix)
 	a.start = s.start.Summary()
 	a.mods = s.mods.Summary()
