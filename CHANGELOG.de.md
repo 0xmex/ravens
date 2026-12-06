@@ -15,6 +15,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   Bericht und Diagramm sagen das; der Wert taugt für den Verlauf.
 
 ### Hinzugefügt
+- `muninn initcost -alone` misst jede Mod nur mit den Mods, die sie braucht, gegen einen Start ohne Mods: Werte, die
+  nicht vom Rest des Modsets abhängen. Am Ende fragt Muninn, ob es sie mit den Gemeinschaftsdaten
+  (github.com/0xmex/ravens-data) teilen soll, und öffnet das ausgefüllte Issue-Formular; Muninn selbst sendet nichts.
+  `muninn data` prüft solche Messungen und legt sie ab (für den Workflow der Gemeinschaftsdaten).
 - Muninn ordnet mehr Logmeldungen einer Mod zu: Eine Zeile, die mit einem Kürzel wie `[MCF]` beginnt, geht an die
   Mod, deren Skriptdateien es tragen (`MCF_*.c`), und ein Fehler ohne eigene Datei geht an die Datei, die die Engine
   gerade lud. Die neue Liste **errors while loading files** (und der Befund `load_errors`) zeigt diese Dateien mit

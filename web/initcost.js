@@ -82,7 +82,12 @@ const RavensInitcost = (() => {
     );
     target.append(meters);
 
-    if (data.full) {
+    if (data.mode === "alone" && data.vanilla) {
+      const v = data.vanilla;
+      target.append(el("p", "ic-muted",
+        `Each mod measured alone, with only the mods it needs, against a start without mods (${fmt(v.script_files)} files, ` +
+        `compile ${fmt(v.compile_ms)} ms, world load ${fmt(v.world_load_ms)} ms).`));
+    } else if (data.full) {
       const f = data.full;
       const v = data.vanilla;
       const p = el("p", "ic-muted");
@@ -95,8 +100,10 @@ const RavensInitcost = (() => {
     }
     target.append(table(data));
     const note = el("p", "ic-muted");
-    note.textContent =
-      "Each row is what leaving the mod out saves, together with the mods that need it. The limits are counted in " +
+    note.textContent = (data.mode === "alone"
+      ? "Each row is what the mod costs with the mods it needs, against no mods; these values do not depend on the " +
+        "rest of a modset and are the ones the community data collects. The limits are counted in "
+      : "Each row is what leaving the mod out saves, together with the mods that need it. The limits are counted in ") +
       "probe declarations, a full bar being all the room vanilla leaves; a negative share (green) means the mod frees " +
       "room (it replaces vanilla scripts). Times depend on " +
       "the machine (compile and load in ms); grey ones are within the noise of repeated starts. Static K is the script " +
@@ -172,6 +179,9 @@ const RavensInitcost = (() => {
         if (r.version) name.append(el("span", "ic-muted", ` ${r.version}`));
         if (r.with && r.with.length) {
           name.append(el("div", "ic-muted ic-small", "with " + r.with.map((g) => (byGUID.get(g) || { name: g }).name).join(", ")));
+        }
+        if (r.needs && r.needs.length) {
+          name.append(el("div", "ic-muted ic-small", "with " + r.needs.map((d) => d.name || d.guid).join(", ")));
         }
         if (r.on_fallback) name.append(el("div", "ic-muted ic-small", "measured on the fallback scenario"));
         name.title = r.guid;

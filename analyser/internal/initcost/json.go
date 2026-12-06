@@ -21,8 +21,9 @@ type Report struct {
 	Tool     string `json:"tool"`
 	Version  string `json:"version"`
 	Schema   int    `json:"schema"`
-	Kind     string `json:"kind"` // "initcost"
-	Date     string `json:"date"` // of the measurement, YYYY-MM-DD
+	Kind     string `json:"kind"`           // "initcost"
+	Mode     string `json:"mode,omitempty"` // "alone": each mod with what it needs against no mods; else left out of the full modset
+	Date     string `json:"date"`           // of the measurement, YYYY-MM-DD
 	Game     string `json:"game_version,omitempty"`
 	Engine   string `json:"engine_build,omitempty"`
 	Platform string `json:"platform"` // the server's OS: linux, windows
@@ -34,6 +35,13 @@ type Report struct {
 	Noise   *Noise  `json:"noise,omitempty"`
 	Lists   []Mod   `json:"mod_lists,omitempty"` // mod lists of the config, measured as their mods
 	Mods    []Mod   `json:"mods"`
+}
+
+// Dep is a mod loaded with the measured one.
+type Dep struct {
+	GUID    string `json:"guid"`
+	Name    string `json:"name"`
+	Version string `json:"version,omitempty"`
 }
 
 // Totals are a start's absolute figures.
@@ -64,7 +72,8 @@ type Mod struct {
 	GUID      string   `json:"guid"`
 	Name      string   `json:"name"`
 	Version   string   `json:"version,omitempty"`
-	With      []string `json:"with,omitempty"` // GUIDs of the mods that need it, left out with it
+	With      []string `json:"with,omitempty"`  // GUIDs of the mods that need it, left out with it
+	Needs     []Dep    `json:"needs,omitempty"` // mode alone: the mods it was loaded with, with their versions
 	Fallback  bool     `json:"on_fallback,omitempty"`
 	Skipped   string   `json:"not_measured,omitempty"`
 	Files     int      `json:"script_files"`
@@ -75,8 +84,12 @@ type Mod struct {
 	Limits    *Limits  `json:"limits,omitempty"`
 }
 
-func writeJSON(path, scenario string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string) error {
-	b, err := json.MarshalIndent(buildReport(scenario, runs, names, pkgs, collections), "", " ")
+func writeJSON(path, scenario string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string, alone bool) error {
+	rep := buildReport(scenario, runs, names, pkgs, collections)
+	if alone {
+		rep = buildAlone(rep, runs, names, pkgs)
+	}
+	b, err := json.MarshalIndent(rep, "", " ")
 	if err != nil {
 		return err
 	}
@@ -176,4 +189,42 @@ func r1(x float64) float64 {
 		return -float64(int64(-x*10+0.5)) / 10
 	}
 	return float64(int64(x*10+0.5)) / 10
+}
+
+// buildAlone fills the report of a measurement with Options.Alone: Mods are the mods alone against no mods.
+func buildAlone(rep Report, runs []*run, names map[string]string, pkgs []modpkg.Package) Report {
+	rep.Mode, rep.Mods, rep.Noise = "alone", []Mod{}, nil
+	version := map[string]string{}
+	for _, p := range pkgs {
+		version[p.GUID] = p.Version
+	}
+	v := evaluate(runs).vanilla
+	for _, r := range runs {
+		if !r.alone {
+			continue
+		}
+		m := Mod{GUID: r.target, Name: names[r.target], Version: version[r.target], Fallback: r.world != ""}
+		for _, g := range r.mods {
+			if g != r.target {
+				m.Needs = append(m.Needs, Dep{GUID: g, Name: names[g], Version: version[g]})
+			}
+		}
+		switch {
+		case r.skipped != "":
+			m.Skipped = r.skipped
+		case r.err != nil:
+			m.Skipped = "failed: " + r.err.Error()
+		case v == nil:
+			m.Skipped = "the start without mods failed"
+		default:
+			m.Files = r.game.Files - v.game.Files
+			m.Classes = r.game.Classes - v.game.Classes
+			m.StaticKB = r.game.StaticKB - v.game.StaticKB
+			m.CompileMs = r1(r.game.CompileMs - v.game.CompileMs)
+			m.LoadMs = r1(r.loadMs - v.loadMs)
+			m.Limits = aloneShare(r, v)
+		}
+		rep.Mods = append(rep.Mods, m)
+	}
+	return rep
 }

@@ -58,6 +58,9 @@ type Options struct {
 	Read      bool // evaluate the runs in Out again, start nothing
 	KeepMods  bool // keep the mods the server downloaded into Cache during this measurement
 	Limits    bool // also measure the headroom of the script limits (limits.go), for the full modset and per mod
+	// Alone measures each mod with only the mods it needs against the start without mods, instead of leaving it out
+	// of the full modset: the value that does not depend on the modset (community data, docs/DESIGN.md).
+	Alone bool
 }
 
 // run is one server start.
@@ -69,6 +72,7 @@ type run struct {
 	skipped string   // why the run was not made
 	world   string   // another scenario than the measurement's (the vanilla start when the scenario is a mod's)
 	first   bool     // the first start with the config as given, not a measurement (a mod list was resolved)
+	alone   bool     // target loaded with only the mods it needs (Options.Alone), compared with the vanilla start
 	log     string
 	start   startup.Summary
 	game    startup.Module
@@ -123,7 +127,8 @@ func Measure(o Options, w io.Writer) error {
 	defer signal.Stop(interrupt)
 
 	plan := []*run{{label: "full-1"}}
-	var fullLim *limits // the full modset's headroom, the hint for the other searches
+	var fullLim *limits    // the full modset's headroom, the hint for the other searches
+	var vanillaLim *limits // the headroom without mods, the hint for the mods alone
 	var probe *prober
 	var pkgs []modpkg.Package
 	var collections []string
@@ -159,7 +164,7 @@ func Measure(o Options, w io.Writer) error {
 		} else if !o.Read {
 			fmt.Fprintf(w, "skip  %d/%d %s: %s\n", i+1, total, r.label, r.skipped)
 		}
-		if r.label == "full-1" && r.err != nil {
+		if r.label == "full-1" && r.err != nil && !o.Alone {
 			for _, rest := range plan[i+1:] {
 				rest.skipped = "the full modset did not start"
 			}
@@ -197,28 +202,37 @@ func Measure(o Options, w io.Writer) error {
 			if r.first {
 				from = 1
 			}
-			for i := from; i <= o.Runs; i++ {
-				plan = append(plan, &run{label: fmt.Sprintf(fullLabel, i)})
-			}
-			if owner != "" {
-				// the starts without the scenario's mod load the fallback scenario: the full modset on it too
-				for i := 1; i <= o.Runs; i++ {
-					plan = append(plan, &run{label: fmt.Sprintf("full-gm-%d", i), world: FallbackScenario})
+			if o.Alone {
+				// each mod with the mods it needs, on the vanilla start's scenario
+				for _, g := range mods {
+					keep := needs(g, mods, pkgs)
+					plan = append(plan, &run{label: "alone-" + g, target: g, alone: true, removed: without(mods, keep),
+						world: v.world})
 				}
-			}
-			for _, g := range mods {
-				nr := &run{label: "without-" + g, target: g, removed: withDependents(g, mods, pkgs)}
-				for _, x := range nr.removed {
-					if x == owner {
-						nr.world = FallbackScenario
+			} else {
+				for i := from; i <= o.Runs; i++ {
+					plan = append(plan, &run{label: fmt.Sprintf(fullLabel, i)})
+				}
+				if owner != "" {
+					// the starts without the scenario's mod load the fallback scenario: the full modset on it too
+					for i := 1; i <= o.Runs; i++ {
+						plan = append(plan, &run{label: fmt.Sprintf("full-gm-%d", i), world: FallbackScenario})
 					}
 				}
-				plan = append(plan, nr)
+				for _, g := range mods {
+					nr := &run{label: "without-" + g, target: g, removed: withDependents(g, mods, pkgs)}
+					for _, x := range nr.removed {
+						if x == owner {
+							nr.world = FallbackScenario
+						}
+					}
+					plan = append(plan, nr)
+				}
 			}
 			total = len(plan)
 		}
 		if o.Limits && r.err == nil && r.skipped == "" && !r.first {
-			if err := limitsFor(o, out, r, &fullLim, &probe, interrupt, w); err != nil {
+			if err := limitsFor(o, out, r, &fullLim, &vanillaLim, &probe, interrupt, w); err != nil {
 				return err
 			}
 		}
@@ -230,12 +244,16 @@ func Measure(o Options, w io.Writer) error {
 	}
 
 	var text strings.Builder
-	result(&text, scenario, out, plan, names, pkgs, mods, collections)
-	if o.Limits {
+	if o.Alone {
+		resultAlone(&text, scenario, out, plan, names)
+	} else {
+		result(&text, scenario, out, plan, names, pkgs, mods, collections)
+	}
+	if o.Limits && !o.Alone {
 		limitsTable(&text, plan, names)
 	}
 	io.WriteString(w, "\n"+text.String())
-	if err := writeJSON(filepath.Join(out, "initcost.json"), scenario, plan, names, pkgs, mods, collections); err != nil {
+	if err := writeJSON(filepath.Join(out, "initcost.json"), scenario, plan, names, pkgs, mods, collections, o.Alone); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(out, "initcost.txt"), []byte(text.String()), 0o644)
@@ -243,7 +261,7 @@ func Measure(o Options, w io.Writer) error {
 
 // limitsFor measures (or with Read: reads) the script limits of one run: the first full start, the start without
 // mods and every start without a mod.
-func limitsFor(o Options, out string, r *run, fullLim **limits, probe **prober, interrupt chan os.Signal, w io.Writer) error {
+func limitsFor(o Options, out string, r *run, fullLim, vanillaLim **limits, probe **prober, interrupt chan os.Signal, w io.Writer) error {
 	isFull := r.target == "" && r.label != "vanilla" && r.world == ""
 	if isFull && *fullLim != nil || r.target == "" && r.label != "vanilla" && !isFull {
 		return nil // the full modset is measured once
@@ -263,6 +281,9 @@ func limitsFor(o Options, out string, r *run, fullLim **limits, probe **prober, 
 		if *fullLim != nil {
 			hint = **fullLim
 		}
+		if r.alone && *vanillaLim != nil {
+			hint = **vanillaLim // a mod alone leaves about as much room as no mods
+		}
 		fmt.Fprintf(w, "      script limits ... ")
 		t := time.Now()
 		l := (*probe).measure(r.mods, hint, interrupt)
@@ -281,6 +302,9 @@ func limitsFor(o Options, out string, r *run, fullLim **limits, probe **prober, 
 	}
 	if isFull && r.lim != nil && r.lim.Error == "" {
 		*fullLim = r.lim
+	}
+	if r.label == "vanilla" && r.lim != nil && r.lim.Error == "" {
+		*vanillaLim = r.lim
 	}
 	return nil
 }
@@ -428,6 +452,30 @@ func scenarioOwner(scenario string, pkgs []modpkg.Package) string {
 		}
 	}
 	return ""
+}
+
+// needs returns g and every mod it needs, directly or through others, in the modset's order (mods it needs that are
+// not in the modset are loaded by the server on its own).
+func needs(g string, mods []string, pkgs []modpkg.Package) []string {
+	keep := map[string]bool{g: true}
+	todo := []string{g}
+	for len(todo) > 0 {
+		x := todo[0]
+		todo = todo[1:]
+		for _, d := range depsOf(x, pkgs) {
+			if !keep[d] {
+				keep[d] = true
+				todo = append(todo, d)
+			}
+		}
+	}
+	var out []string
+	for _, m := range mods {
+		if keep[m] {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 // withDependents returns g and every mod of the modset that needs it, directly or through others.
@@ -912,6 +960,7 @@ func evaluate(runs []*run) evaluation {
 		switch {
 		case r.label == "vanilla":
 			e.vanilla = r
+		case r.alone:
 		case r.target != "":
 			measured[r.world] = append(measured[r.world], r)
 		case strings.HasPrefix(r.label, "full-"):
@@ -1102,4 +1151,82 @@ func shorten(s string, n int) string {
 		return s
 	}
 	return s[:n] + "…"
+}
+
+// resultAlone writes the measurement of the mods alone: each mod with the mods it needs against no mods.
+func resultAlone(w io.Writer, scenario, out string, runs []*run, names map[string]string) {
+	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
+	ev := evaluate(runs)
+	v := ev.vanilla
+	p("INIT COST PER MOD, EACH ALONE (muninn initcost -alone)")
+	p("  scenario      %s", scenario)
+	p("  runs          %s", out)
+	for _, r := range runs {
+		if r.label == "full-1" && r.err != nil {
+			p("  ! the full modset did not start (%v): measured anyway, each mod alone", r.err)
+		}
+	}
+	if v == nil {
+		p("  ! nothing to compare, the start without mods failed")
+		return
+	}
+	if v.world != "" {
+		p("  scenario      the scenario is a mod's: every start of this measurement loads %s (%s)", fallbackName, FallbackScenario)
+	}
+	p("  without mods  %d script files, %d classes, %d K static memory, compile %.0f ms, world load %.0f ms",
+		v.game.Files, v.game.Classes, v.game.StaticKB, v.game.CompileMs, v.loadMs)
+	if v.lim != nil && v.lim.Error == "" {
+		p("                room under the script limits: functions/types %d, static initializers %d", v.lim.Types, v.lim.Statics)
+	}
+	p("")
+	p("  mod (with the mods it needs)                         cost against no mods")
+	type line struct {
+		text   string
+		static int
+	}
+	var lines []line
+	for _, r := range runs {
+		if !r.alone {
+			continue
+		}
+		label := names[r.target]
+		var others []string
+		for _, g := range r.mods {
+			if g != r.target {
+				others = append(others, names[g])
+			}
+		}
+		if len(others) > 0 {
+			label += " (+ " + strings.Join(others, ", ") + ")"
+		}
+		switch {
+		case r.skipped != "":
+			lines = append(lines, line{fmt.Sprintf("  %-52s not measured: %s", label, r.skipped), -2})
+		case r.err != nil:
+			lines = append(lines, line{fmt.Sprintf("  %-52s failed: %v", label, r.err), -1})
+		default:
+			text := "  " + fmt.Sprintf("%-52s %s", label, cost(*r, *v))
+			if s := aloneShare(r, v); s != nil {
+				text += fmt.Sprintf(", limits: functions/types %d, static initializers %d", s.Types, s.Statics)
+			}
+			lines = append(lines, line{text, r.game.StaticKB - v.game.StaticKB})
+		}
+	}
+	sort.SliceStable(lines, func(i, j int) bool { return lines[i].static > lines[j].static })
+	for _, l := range lines {
+		p("%s", l.text)
+	}
+	p("")
+	p("  Each row is the mod with the mods it needs against a start without mods. Files, classes, static memory and")
+	p("  the limits are exact and do not depend on the machine or the rest of the modset; compile time and world load")
+	p("  depend on the CPU and are given for information. Next to other mods a mod can cost less (shared code, mods")
+	p("  that replace the same vanilla scripts): measure the modset without -alone for that.")
+}
+
+// aloneShare is what a mod alone takes of the room under the script limits, nil when not measured.
+func aloneShare(r, v *run) *Limits {
+	if r.lim == nil || r.lim.Error != "" || v.lim == nil || v.lim.Error != "" || r.lim.Types < 0 || r.lim.Statics < 0 {
+		return nil
+	}
+	return &Limits{v.lim.Types - r.lim.Types, v.lim.Statics - r.lim.Statics}
 }

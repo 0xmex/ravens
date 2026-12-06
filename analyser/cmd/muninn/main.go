@@ -30,9 +30,12 @@
 //
 // initcost starts the local dedicated server once per mod of a modset and measures what each mod costs at start-up
 // (the only command that starts anything; see internal/initcost).
+//
+// data checks a measurement of initcost -alone and files it into the community data (internal/community).
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -51,6 +54,7 @@ const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [
        muninn compare [-o <folder>] [-n] <session> <session> [<session> ...]
        muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
        muninn initcost -config <server config.json> | -mods <GUID>,... [options]
+       muninn data check|add|index ...   (community data, see muninn data)
        muninn version`
 
 func main() {
@@ -77,6 +81,10 @@ func main() {
 		err = runInitcost(args[1:], os.Stdout)
 	case len(args) >= 1 && args[0] == "events":
 		err = runEvents(args[1:], os.Stdout)
+	case len(args) >= 1 && args[0] == "data":
+		if err = runData(args[1:], os.Stdout); errors.Is(err, errRejected) {
+			os.Exit(3)
+		}
 	case len(args) >= 1 && args[0] != "compare":
 		var o options
 		o, err = parseOptions(args)

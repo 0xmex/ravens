@@ -294,6 +294,32 @@ server. That is what the session logs, Huginn and `muninn compare` are for.
 If the full modset does not start (a mod does not compile with the current versions of the others, for example),
 initcost says so with the script error and stops. That alone is worth knowing before a restart of the live server.
 
+#### Each mod alone, and the community data
+
+With `-alone` initcost measures each mod differently: started with only the mods it needs, against a start without
+mods (instead of left out of your full modset). Its values then do not depend on the rest of your modset, so they
+compare with anyone else's measurement of the same mod and game version. Next to other mods a mod can cost less
+than alone (shared code, mods that replace the same vanilla scripts); for your own modset the measurement without
+`-alone` is the right one. With `-alone` the full modset is started once (it downloads the mods), and the
+measurement goes on even if the full modset does not start: each mod alone may.
+
+```
+muninn initcost -config server.json -alone -limits
+```
+
+At the end Muninn asks whether to share the measurement with the community data
+([0xmex/ravens-data](https://github.com/0xmex/ravens-data), table at https://0xmex.github.io/ravens-data/). If you
+answer yes, it opens the repo's issue form in your browser, filled in with a readable summary and the measurement; you
+check it and submit it under your GitHub account. Muninn itself sends nothing. `-submit` opens the form without
+asking, `-no-submit` does not ask; `-read <folder> -submit` submits an earlier measurement. A measurement holds
+only mod GUIDs, names and versions, the game version, the server's OS, Muninn's version and the numbers. Only
+measurements with `-alone -limits` are taken.
+
+A GitHub Action checks the submission and files it. Since the measurement is exact, every key (game version, the
+mod's version, the versions of the mods it needs) has one right value: values are never changed, only added; one
+measurement is *submitted*, two by different people with the same values *confirmed*, and disagreeing ones are
+marked *differs* and shown separately, never averaged.
+
 ### Script limits: "Too many instructions per function" and crashes in #InitGlobals
 
 All scripts of a modset, vanilla and every mod, share two engine limits. Bohemia publishes no figure for either,

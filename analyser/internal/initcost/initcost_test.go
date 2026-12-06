@@ -209,3 +209,49 @@ func TestRunConfigWithoutConfig(t *testing.T) {
 		t.Errorf("no server name:\n%s", b)
 	}
 }
+
+func TestAlone(t *testing.T) {
+	pkgs := []modpkg.Package{
+		{GUID: "CORE", Version: "1.0"},
+		{GUID: "TOP", Version: "2.1", Deps: []modpkg.Dep{{GUID: "core"}, {GUID: "58D0FB3206B6F859"}}},
+		{GUID: "OTHER", Version: "3"},
+	}
+	mods := []string{"CORE", "TOP", "OTHER"}
+	if got := strings.Join(needs("TOP", mods, pkgs), ","); got != "CORE,TOP" {
+		t.Errorf("needs TOP: %s", got)
+	}
+	if got := strings.Join(needs("CORE", mods, pkgs), ","); got != "CORE" {
+		t.Errorf("needs CORE: %s", got)
+	}
+	names := map[string]string{"CORE": "Core", "TOP": "Top", "OTHER": "Other"}
+	van := &run{label: "vanilla", removed: mods, game: startupModule(100, 200, 1000, 500), loadMs: 3000,
+		lim: &limits{Types: 4557, Statics: 774}}
+	top := &run{label: "alone-TOP", target: "TOP", alone: true, mods: []string{"CORE", "TOP"},
+		game: startupModule(130, 260, 1100, 700), loadMs: 3100, lim: &limits{Types: 4400, Statics: 770}}
+	bad := &run{label: "alone-OTHER", target: "OTHER", alone: true, mods: []string{"OTHER"}, skipped: "not started"}
+	runs := []*run{{label: "full-1", game: startupModule(150, 300, 1200, 900), loadMs: 3500}, van, top, bad}
+
+	rep := buildAlone(buildReport("{X}Missions/A.conf", runs, names, pkgs, nil), runs, names, pkgs)
+	if rep.Mode != "alone" || len(rep.Mods) != 2 {
+		t.Fatalf("%+v", rep)
+	}
+	m := rep.Mods[0]
+	if m.GUID != "TOP" || m.Version != "2.1" || m.Files != 30 || m.Classes != 60 || m.StaticKB != 100 ||
+		m.CompileMs != 200 || m.LoadMs != 100 || m.Limits == nil || *m.Limits != (Limits{157, 4}) {
+		t.Errorf("TOP %+v %+v", m, m.Limits)
+	}
+	if len(m.Needs) != 1 || m.Needs[0] != (Dep{"CORE", "Core", "1.0"}) {
+		t.Errorf("needs %+v", m.Needs)
+	}
+	if rep.Mods[1].Skipped != "not started" {
+		t.Errorf("OTHER %+v", rep.Mods[1])
+	}
+	var text strings.Builder
+	resultAlone(&text, "{X}Missions/A.conf", "out", runs, names)
+	for _, want := range []string{"INIT COST PER MOD, EACH ALONE", "Top (+ Core)", "files +30, classes +60, static +100 K",
+		"limits: functions/types 157, static initializers 4", "Other", "not measured: not started"} {
+		if !strings.Contains(text.String(), want) {
+			t.Errorf("text misses %q:\n%s", want, text.String())
+		}
+	}
+}

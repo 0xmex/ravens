@@ -163,6 +163,13 @@
   server only compiles scripts in folders the rdb knows; `analyser/internal/initcost/probe/` holds copies, a test
   checks they match). See docs/DESIGN.md "Script limits".
 
+- Community data (6 December 2026, started before 1.9.0 on Ben's wish): `muninn initcost -alone` (each mod with what
+  it needs against no mods), `muninn data check|add|index` (`internal/community`), the question at the end of
+  `initcost -alone` that opens the filled issue form. Repo `~/arma/ravens-data` (own Git repo, local only until Ben's
+  OK; ignored by the outer ~/arma repo): issue form, workflow `file.yml` (needs a Muninn release with `data`, i.e.
+  0.11.0), page `index.html`. Hidden pre-release 0.11.0 of Huginn on Ben's live server once the Workshop takes uploads
+  again (about 8/9 December 2026), then public 1.9.0.
+
 ## Workflow
 
 - Plan mode before engine work. Small steps, Ben compiles and tests, then continue.

@@ -405,6 +405,17 @@ Plan (Ben, 6 December 2026):
    behaves differently next to other mods, e.g. because it replaces vanilla scripts). Submissions carry only mod
    GUIDs, names, versions and numbers, no server names, players or config. A separate upload site with a backend
    was considered and not needed.
+   Built 6 December 2026 (Ben: start before 1.9.0): `muninn initcost -alone` (each mod with what it needs against no
+   mods, `mode: "alone"` and `needs` with versions in initcost.json; the full modset is started once to download and
+   may fail), `muninn data check|add|index` (`internal/community`: checks, files, status), and the question at the end
+   of `initcost -alone` that opens the issue form filled through URL parameters (summary plus the measurement as
+   gzip+base64 in a ```ravens-initcost block; above 8000 characters the empty form and a file to paste). Rules that
+   make the values authoritative (Ben asked for values that do not change): the key is game version, mod version and
+   the versions of the mods it needs; append only; status submitted / confirmed (two logins, same values) / differs
+   (never averaged); times are information only. Repo `~/arma/ravens-data` (own Git repo): issue form, workflow
+   `file.yml` (latest Muninn release, checked against SHA256SUMS; the issue body only reaches Muninn as a file),
+   page `index.html` on GitHub Pages from main. Later: a CI run that measures a submitted mod again ("verified"),
+   see 5.
 5. Idea (Ben, 6 December 2026, noted for later): measure the X most popular Workshop mods automatically in GitHub
    Actions (e.g. weekly), each alone against vanilla with its dependencies, and fill the community data without
    submissions. To check first: whether steamcmd can fetch the dedicated server anonymously, whether a runner's disk

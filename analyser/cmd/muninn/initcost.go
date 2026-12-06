@@ -1,16 +1,19 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
+	"github.com/0xmex/ravens/analyser/internal/community"
 	"github.com/0xmex/ravens/analyser/internal/initcost"
 )
 
@@ -25,6 +28,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.SetOutput(w)
 	var o initcost.Options
 	var mods, readDir string
+	var submit, noSubmit bool
 	fs.StringVar(&o.Config, "config", "", "the server config (JSON) with the modset in game.mods and the scenario in game.scenarioId")
 	fs.StringVar(&mods, "mods", "", "comma-separated mod GUIDs, instead of -config")
 	fs.StringVar(&o.Scenario, "scenario", "", "scenario resource, overrides the config (default without config: Conflict Arland)")
@@ -35,7 +39,10 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.IntVar(&o.Port, "port", 2301, "UDP port of the test starts (not the live server's)")
 	fs.DurationVar(&o.Timeout, "timeout", 10*time.Minute, "longest wait for one start (the first one may download mods)")
 	fs.BoolVar(&o.Limits, "limits", false, "also measure how much room the modset leaves under the two script limits all scripts share, and each mod's share (about 1 minute per start of the measurement)")
+	fs.BoolVar(&o.Alone, "alone", false, "measure each mod with only the mods it needs against a start without mods, instead of leaving it out of the full modset (the value for community data; -runs is not used)")
 	fs.BoolVar(&o.KeepMods, "keep-mods", false, "keep the mods the server downloaded during the measurement (they are removed at the end; mods already in -cache always stay)")
+	fs.BoolVar(&submit, "submit", false, "with -alone -limits: submit the measurement to the community data without asking (opens the form in the browser)")
+	fs.BoolVar(&noSubmit, "no-submit", false, "with -alone: do not ask whether to submit the measurement")
 	fs.StringVar(&readDir, "read", "", "evaluate the starts of an earlier measurement in this folder, start nothing")
 	fs.Usage = func() {
 		io.WriteString(w, initcostUsage)
@@ -72,7 +79,73 @@ func runInitcost(args []string, w io.Writer) error {
 			return fmt.Errorf("no dedicated server in %s (install \"Arma Reforger Server\" from Steam's tools, or give -server)", o.ServerDir)
 		}
 	}
-	return initcost.Measure(o, w)
+	if err := initcost.Measure(o, w); err != nil {
+		return err
+	}
+	if o.Alone && !noSubmit {
+		return offerSubmit(filepath.Join(o.Out, "initcost.json"), submit, os.Stdin, w)
+	}
+	return nil
+}
+
+// offerSubmit asks whether to submit the measurement to the community data (or does with yes), and opens the
+// filled issue form in the browser. Nothing is sent by Muninn itself: the admin submits the form.
+func offerSubmit(path string, yes bool, in *os.File, w io.Writer) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	var r initcost.Report
+	if err := json.Unmarshal(raw, &r); err != nil {
+		return err
+	}
+	if bad := community.Check(&r); len(bad) > 0 {
+		fmt.Fprintf(w, "\nNot for the community data: %s\n", strings.Join(bad, "; "))
+		return nil
+	}
+	if !yes {
+		if fi, err := in.Stat(); err != nil || fi.Mode()&os.ModeCharDevice == 0 {
+			fmt.Fprintf(w, "\nTo share this measurement with the community data (github.com/%s), run again with -read %s -submit\n",
+				community.Repo, filepath.Dir(path))
+			return nil
+		}
+		fmt.Fprintf(w, "\nSubmit this measurement to the community data (github.com/%s)?\n", community.Repo)
+		fmt.Fprintf(w, "It holds only mod GUIDs, names, versions, the game version and the numbers above; you submit it\n")
+		fmt.Fprintf(w, "yourself in the browser, under your GitHub account. [y/N] ")
+		var answer string
+		if _, err := fmt.Fscanln(in, &answer); err != nil && answer == "" {
+			fmt.Fprintln(w)
+		}
+		if a := strings.ToLower(strings.TrimSpace(answer)); a != "y" && a != "yes" && a != "j" && a != "ja" {
+			return nil
+		}
+	}
+	link, whole := community.SubmitURL(&r, raw)
+	urlFile := filepath.Join(filepath.Dir(path), "submit-link.txt")
+	os.WriteFile(urlFile, []byte(link+"\n"), 0o644)
+	if !whole {
+		paste := filepath.Join(filepath.Dir(path), "submit-paste.txt")
+		if err := os.WriteFile(paste, []byte(community.Body(raw)+"\n"), 0o644); err != nil {
+			return err
+		}
+		fmt.Fprintf(w, "The measurement is too large for a link: paste the content of %s into the form's Measurement field.\n", paste)
+	}
+	if err := openBrowser(link); err != nil {
+		fmt.Fprintf(w, "Could not open the browser (%v): open the link in %s\n", err, urlFile)
+		return nil
+	}
+	fmt.Fprintf(w, "The form is open in your browser: check it and press Submit new issue (the link is also in %s).\n", urlFile)
+	return nil
+}
+
+func openBrowser(link string) error {
+	switch runtime.GOOS {
+	case "windows":
+		return exec.Command("rundll32", "url.dll,FileProtocolHandler", link).Start()
+	case "darwin":
+		return exec.Command("open", link).Start()
+	}
+	return exec.Command("xdg-open", link).Start()
 }
 
 func defaultServerDir() string {

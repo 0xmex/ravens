@@ -15,6 +15,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   chart say so; use it for the trend.
 
 ### Added
+- `muninn initcost -alone` measures each mod with only the mods it needs against a start without mods: values that
+  do not depend on the rest of the modset. At the end Muninn asks whether to share them with the community data
+  (github.com/0xmex/ravens-data) and opens the filled-in issue form; Muninn itself sends nothing. `muninn data`
+  checks and files such measurements (used by the community data's workflow).
 - Muninn maps more log messages to mods: a line starting with a tag such as `[MCF]` goes to the mod whose script
   files carry it (`MCF_*.c`), and an error without a file of its own goes to the file the engine was loading at the
   time. The new **errors while loading files** list (and the `load_errors` finding) shows those files with the mods
