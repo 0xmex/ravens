@@ -8,6 +8,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06 (report.txt and findings.json)
+
 ### Added
 - Muninn writes `report.txt` (the printed report) and `findings.json` into the current folder, or into the folder
   given with `-o`; `-n` writes no files. On the web page, "Save findings.json" saves it for a single session.

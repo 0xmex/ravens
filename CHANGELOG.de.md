@@ -8,6 +8,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.6.0] - 2026-12-06 (report.txt und findings.json)
+
 ### Neu
 - Muninn schreibt `report.txt` (den ausgegebenen Bericht) und `findings.json` in den aktuellen Ordner oder in den
   mit `-o` angegebenen; `-n` schreibt keine Dateien. Auf der Webseite speichert „Save findings.json“ die Datei für
