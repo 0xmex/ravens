@@ -173,9 +173,28 @@ passwords in its folders.
 The server downloads the mods itself, into `<out>/download`. **At the end initcost removes what it downloaded**, which
 can be many GB. To keep them, for example to measure again soon, add `-keep-mods`. With `-cache <folder>` the
 server uses that folder instead and only downloads what is missing there; at the end initcost removes only the mods
-that were downloaded during this measurement, the ones that were already in the folder stay. Never point `-cache`
-at your live server's addons folder: the server updates mods in it. The mods' dependencies are saved in
-`<out>/packages.json`, so `-read` works after the mods are gone.
+that were downloaded during this measurement, the ones that were already in the folder stay. The mods'
+dependencies are saved in `<out>/packages.json`, so `-read` works after the mods are gone.
+
+**Never point `-cache` at a folder that something else uses:** not at your live server's addons folder, and not at
+the game's Workshop folder (Windows: `Documents\My Games\ArmaReforger\addons`). The test server updates the mods in
+it to the versions your config asks for, which can leave the live server or your game with versions it did not
+expect, and a dependency that was missing there is downloaded and removed again at the end. To save the download
+when the mods are already on your computer, copy that folder and give the copy:
+
+```
+# Linux (on Btrfs or XFS the copy takes almost no extra space)
+mkdir -p ~/initcost-cache
+cp -a --reflink=auto "<Workshop folder>" ~/initcost-cache/addons
+muninn initcost -config server.json -cache ~/initcost-cache
+
+# Windows
+robocopy "%USERPROFILE%\Documents\My Games\ArmaReforger\addons" C:\initcost-cache\addons /E
+muninn initcost -config server.json -cache C:\initcost-cache
+```
+
+The copy must be named `addons` inside the folder you give, because that is where the server looks for downloaded
+mods. Delete the copy yourself when you no longer need it; initcost only removes what it downloaded.
 
 Instead of a config, `-mods <GUID>,<GUID>,...` takes a list (scenario: Conflict Arland). The result
 is printed and written to `initcost.txt`; `-read <folder>` prints an earlier measurement again.
