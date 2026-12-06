@@ -342,10 +342,10 @@ func eventsText(x huginn.Hitch) string {
 	return t + "; 10 s before: " + eventList(x.Before)
 }
 
-// printHitchEvents sums up the events of the hitch lines: the mods involved and whether hitches come with spawns.
-func printHitchEvents(p func(string, ...any), h huginn.Summary) {
-	with, spawning := 0, 0
-	mods := map[string]int{} // hitches a mod was involved in
+// hitchStats sums up the events of the hitch lines: hitches with event fields, those with spawns or new editable
+// entities in the hitch frames, and the mods involved, most hitches first.
+func hitchStats(h huginn.Summary) (with, spawning int, mods []huginn.Count) {
+	tally := map[string]int{} // hitches a mod was involved in
 	for _, x := range h.Hitches {
 		if !x.HasEvents {
 			continue
@@ -356,32 +356,40 @@ func printHitchEvents(p func(string, ...any), h huginn.Summary) {
 		}
 		for _, m := range x.Mods {
 			if m.Name != "vanilla" && m.Name != "more" {
-				mods[m.Name]++
+				tally[m.Name]++
 			}
 		}
 	}
+	for m, n := range tally {
+		mods = append(mods, huginn.Count{Name: m, N: n})
+	}
+	sort.Slice(mods, func(i, j int) bool {
+		if mods[i].N != mods[j].N {
+			return mods[i].N > mods[j].N
+		}
+		return mods[i].Name < mods[j].Name
+	})
+	return with, spawning, mods
+}
+
+// spawnHeavy tells whether most hitches came with spawns (at least two hitches with event fields).
+func spawnHeavy(with, spawning int) bool { return with >= 2 && spawning*2 >= with }
+
+// printHitchEvents sums up the events of the hitch lines: the mods involved and whether hitches come with spawns.
+func printHitchEvents(p func(string, ...any), h huginn.Summary) {
+	with, spawning, mods := hitchStats(h)
 	if with == 0 {
 		return
 	}
 	if len(mods) > 0 {
-		names := make([]string, 0, len(mods))
-		for m := range mods {
-			names = append(names, m)
-		}
-		sort.Slice(names, func(i, j int) bool {
-			if mods[names[i]] != mods[names[j]] {
-				return mods[names[i]] > mods[names[j]]
-			}
-			return names[i] < names[j]
-		})
 		var parts []string
-		for _, m := range names {
-			parts = append(parts, fmt.Sprintf("%s %d", m, mods[m]))
+		for _, m := range mods {
+			parts = append(parts, fmt.Sprintf("%s %d", m.Name, m.N))
 		}
 		p("  mods in hitch frames (hitches whose spawned, killed or registered entities have prefabs from the mod):")
 		p("    %s", strings.Join(parts, ", "))
 	}
-	if with >= 2 && spawning*2 >= with {
+	if spawnHeavy(with, spawning) {
 		p("  ! %d of %d hitches had spawns or new editable entities in the hitch frame: look at what spawns them", spawning, with)
 	}
 }

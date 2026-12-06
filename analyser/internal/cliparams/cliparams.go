@@ -62,8 +62,9 @@ func (ps Params) Get(name string) (string, bool) {
 }
 
 // Redacted returns a copy with the values of secret parameters replaced by "***". A parameter counts as secret if
-// its name contains "password", "passwd", "token" or "secret" (case-insensitive), e.g. -adminPassword,
-// -rconPassword.
+// its name contains "password", "passwd", "token", "secret" or "address", or ends in "ip" (case-insensitive), e.g.
+// -adminPassword, -rconPassword, -publicAddress, -bindIP: passwords and the server's addresses stay out of reports
+// that admins share.
 func (ps Params) Redacted() Params {
 	out := make(Params, len(ps))
 	for i, p := range ps {
@@ -77,12 +78,35 @@ func (ps Params) Redacted() Params {
 
 func isSecret(name string) bool {
 	n := strings.ToLower(name)
-	for _, s := range []string{"password", "passwd", "token", "secret"} {
+	for _, s := range []string{"password", "passwd", "token", "secret", "address"} {
 		if strings.Contains(n, s) {
 			return true
 		}
 	}
-	return false
+	return strings.HasSuffix(n, "ip")
+}
+
+// Shareable returns Redacted with every path shortened to its last element ("…/addons"), so that user and folder
+// names stay out of files meant to be shared (findings.json). A value counts as a path if it contains a slash or a
+// backslash and no resource GUID ({...}).
+func (ps Params) Shareable() Params {
+	out := ps.Redacted()
+	for i, p := range out {
+		v := strings.TrimRight(p.Value, `/\`)
+		if !strings.ContainsAny(v, `/\`) || strings.HasPrefix(v, "{") {
+			continue
+		}
+		var parts []string
+		for _, el := range strings.Split(v, ",") {
+			el = strings.TrimRight(el, `/\`)
+			if j := strings.LastIndexAny(el, `/\`); j >= 0 {
+				el = "…/" + el[j+1:]
+			}
+			parts = append(parts, el)
+		}
+		out[i].Value = strings.Join(parts, ",")
+	}
+	return out
 }
 
 // String formats the parameters back into one command line.

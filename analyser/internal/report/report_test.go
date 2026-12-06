@@ -2,6 +2,7 @@ package report
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -294,5 +295,68 @@ func TestRunEvents(t *testing.T) {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("missing %q in:\n%s", want, out.String())
 		}
+	}
+}
+
+func TestFindingsJSON(t *testing.T) {
+	txt := "Log /home/someone/profile/logs/logs_2026-12-06_20-00-00/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n" +
+		"2026-12-06 20:00:00.000 ENGINE       : CLI Params: -server x -logStats 60000 -logTime datetime -profile /home/someone/profile -publicAddress 1.2.3.4 -rconPassword secret\n" +
+		"2026-12-06 20:00:00.100  ENGINE       : Loaded addons:\n" +
+		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/ModA_AAAA000000000001/addon.gproj' guid: 'AAAA000000000001'\n"
+	for i := 0; i < 12; i++ {
+		txt += fmt.Sprintf("2026-12-06 20:%02d:00.000 DEFAULT      : FPS: 59.0, frame time (avg: 16.9 ms, min: 2.0 ms, max: %d.0 ms, mean: 16.9 ms, median: 16.8 ms), Mem: 1000 kB, Player: 3, AI: 50, AIChar: 40, Veh: 2 (0), Proj (S: 0, M: 0, G: 0 | 0), Streaming(Dynam: 900, Static: 7000, Disabled: 20 | New: 0, Del: 0, Bump: 0)\n", i+1, 20+i*30)
+	}
+	txt += censusLog()[strings.Index(censusLog(), "\n")+1:] // Huginn lines without the header
+	a, err := Analyse(Input{"/home/someone/profile/logs/logs_2026-12-06_20-00-00/console.log", strings.NewReader(txt)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := a.JSON(&out); err != nil {
+		t.Fatal(err)
+	}
+	raw := out.String()
+	for _, secret := range []string{"someone", "1.2.3.4", "secret"} {
+		if strings.Contains(raw, secret) {
+			t.Errorf("findings.json contains %q:\n%s", secret, raw)
+		}
+	}
+	var f Findings
+	if err := json.Unmarshal(out.Bytes(), &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.Tool != "muninn" || f.Schema != SchemaVersion || f.Version != Version {
+		t.Errorf("head %+v", f)
+	}
+	if f.Session.Log != "logs_2026-12-06_20-00-00/console.log" || f.Session.Start != "2026-12-06T20:00:00+01:00" || f.Session.Timestamps != "datetime" {
+		t.Errorf("session %+v", f.Session)
+	}
+	if strings.Join(f.Parameters, " ") != "-server x -logStats 60000 -logTime datetime -profile …/profile -publicAddress *** -rconPassword ***" {
+		t.Errorf("parameters %q", f.Parameters)
+	}
+	if len(f.Modset) != 1 || f.Modset[0] != (jsonAddon{"ModA", "AAAA000000000001"}) {
+		t.Errorf("modset %+v", f.Modset)
+	}
+	p := f.Performance
+	if p == nil || p.Samples != 12 || len(p.WorstIntervals) != jsonWorstN || p.WorstIntervals[0].FrameMaxMs != 350 || p.WorstIntervals[0].Line == 0 {
+		t.Fatalf("performance %+v", p)
+	}
+	h := f.Huginn
+	if h == nil || len(h.Hitches) != 1 || h.Hitches[0].Entities == nil || *h.Hitches[0].Entities != 2100 ||
+		!strings.HasPrefix(h.Hitches[0].Evidence, "line ") || len(h.EntitiesPerAddon) != 3 || h.EntitiesPerAddon[1].Addon != "ModA" ||
+		h.EntitiesPerAddon[1].PerHour == nil || *h.EntitiesPerAddon[1].PerHour != 1000 {
+		t.Fatalf("huginn %+v", h)
+	}
+	ids := map[string]bool{}
+	for _, x := range f.Findings {
+		ids[x.ID] = true
+	}
+	for _, id := range []string{"logstats_coarse", "hitch_share", "entity_growth"} {
+		if !ids[id] {
+			t.Errorf("finding %s missing in %+v", id, f.Findings)
+		}
+	}
+	if ids["no_huginn"] {
+		t.Error("no_huginn with Huginn lines")
 	}
 }

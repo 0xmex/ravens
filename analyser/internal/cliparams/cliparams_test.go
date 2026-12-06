@@ -53,3 +53,21 @@ func TestParseEmpty(t *testing.T) {
 		t.Errorf("got %+v", ps)
 	}
 }
+
+func TestRedactAddresses(t *testing.T) {
+	ps := Parse("CLI Params: -server x -publicAddress 1.2.3.4 -bindIP 0.0.0.0 -a2sAddress 5.6.7.8 -maxFPS 60")
+	got := ps.Redacted().String()
+	want := "-server x -publicAddress *** -bindIP *** -a2sAddress *** -maxFPS 60"
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestShareable(t *testing.T) {
+	ps := Parse(`CLI Params: -server {C41618FD18E9D714}Missions/23_Campaign_Arland.conf -profile /home/someone/profile/ -addonsDir /home/someone/My Games/addons,C:\Users\someone\addons -adminPassword x -maxFPS 60`)
+	got := ps.Shareable().String()
+	want := `-server {C41618FD18E9D714}Missions/23_Campaign_Arland.conf -profile …/profile -addonsDir …/addons,…/addons -adminPassword *** -maxFPS 60`
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
