@@ -9,6 +9,14 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Neu
+- Der Bericht hat einen Abschnitt STARTUP: wie lange der Server brauchte, bis er auf Spieler wartet, das
+  Skriptmodul (Dateien, Klassen, statischer Speicher, Kompilierzeit), die Startphasen der Engine, die längsten
+  Strecken ohne Logzeile und, falls der Start scheiterte, warum. `findings.json` enthält das unter `startup`, mit den
+  Befunden `startup_failed` und `slow_startup`.
+- `muninn compare` zeigt den Start jeder Sitzung und die Änderung gegenüber der ersten. Fügt man eine Mod hinzu oder
+  nimmt sie heraus, zeigt das ihre Startkosten.
+
 ## [0.7.0] - 2026-12-06 (Meldungen pro Mod, Mod-Pakete, huginn.json)
 
 ### Neu

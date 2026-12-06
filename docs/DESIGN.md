@@ -259,7 +259,12 @@ Input: a session log folder (`console.log`, `script.log`, `error.log`, the mod's
   `script_exceptions`, `log_flood` (30/min over 10 min, at least 300), `startup_errors`, `mods_unknown`.
   Checked on a Kunar test run (loading screen errors to KunarProvince) and with test exceptions under HGN_TEST
   (all 5 to Huginn). Error floods are a common real cause of drops.
-- **Start-up costs**: total static script memory, files and classes; the slow start-up phases.
+- **Start-up costs** (built after 0.7.0, `internal/startup`): time from the first log line to `Starting RPL server`
+  (else the world loaded), the script modules (`Module: Game; loaded Nx files; Nx classes; used NK of static
+  memory`) with their compile time, the PROFILING phases with their indentation, the longest silent stretches, and
+  the reason when the start failed (`Unable to initialize the game`, with the error logged before it). The engine
+  names no mod in these lines; per mod the cost shows in `compare` (STARTUP row and the change against the first
+  session, warning when the scenarios differ). Findings `startup_failed`, `slow_startup` (120 s or more).
 - **Correlation**: log lines in the seconds around each drop.
 - **Hints**: plain-language findings ranked by impact ("Mod X logs 400 errors per minute, starting with ...").
 

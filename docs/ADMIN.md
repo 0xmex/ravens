@@ -182,10 +182,12 @@ messages as they are, player names included.
 | REQUIREMENTS | missing or weak parameters, checked against the log content (for example "stats lines missing although `-logStats` is set") |
 | MODSET | with `-addons`: each mod with version, addon ID, number of script files and the mods that require it; mods without a package |
 | HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, the ten worst hitch events with time, players, AI, the worst frame in the 30 s before (a high value there means the trouble started earlier), the entities at that time and what happened in the hitch frames and the 10 s before (spawns, deaths, joins, with the mods involved); the mods most often involved in hitches; the events of the session; then the entities per addon, first against last count with the growth per hour (a mod whose entities keep growing is a candidate for a leak) |
+| STARTUP | how long the server needed until it listens for players, the script module (files, classes, static memory, compile time) and how many script files the mods ship, the engine's start-up phases of 100 ms or more, and the longest stretches without a log line; if the server did not start, the reason it logged |
 | MESSAGES | warnings, errors and script exceptions at start-up (until the world is loaded; they cost no play time) and while running, per mod, the loudest message groups while running with their rate, and the most frequent errors at start-up. A message is mapped to a mod by a script path it names (for an exception: the topmost stack frame in a mod, marked "stack"), by a `$Mod:` path or by a resource file the mod ships; a script path no mod ships means the game's own code (`vanilla`) |
 | SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals |
 
-Compare: one row per session with frame time, hitches and load, the largest addons by entities (with Huginn), the
+Compare: one row per session with frame time, hitches and load, a start-up row (time, compile time, script files,
+classes, static memory), the largest addons by entities (with Huginn), the
 changes against the first session, the addons added or removed, and a warning when the load differs by more than 25 % or a session has fewer than 30 samples.
 
 ### Finding a heavy mod
@@ -198,12 +200,15 @@ changes against the first session, the addons added or removed, and a warning wh
    composition, a join? Which mods do those prefabs come from?
 4. Look at the entities per addon: a mod whose entities keep growing over hours (corpses, dropped gear, spawned
    objects never cleaned up) makes every frame slower.
-5. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
+5. For start-up costs: compare a start with and one without the mod (same scenario). The change in start-up time,
+   script files and static memory is the mod's cost; the engine does not log it per mod.
+6. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
    minute costs frame time for every line.
 
 ## Known limits of 0.7.0
 
-- Start-up costs per mod are planned, not built.
+- Start-up costs per mod only by comparing sessions (see "Finding a heavy mod"); a command that measures every mod
+  of a modset on its own is planned.
 - Messages without a script path, `$Mod:` path or a mod's resource stay `unknown`; Muninn does not guess from
   names. The game's own packages are not read, so a path no mod ships counts as the game's.
 - The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays

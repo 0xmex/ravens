@@ -9,6 +9,14 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- The report has a STARTUP section: how long the server needed until it listens, the script module (files,
+  classes, static memory, compile time), the engine's start-up phases, the longest stretches without a log line, and
+  why the server did not start if it failed. `findings.json` has it under `startup`, with the findings
+  `startup_failed` and `slow_startup`.
+- `muninn compare` shows the start-up of each session and the change against the first, so adding or removing a mod
+  shows its start-up cost.
+
 ## [0.7.0] - 2026-12-06 (messages per mod, mod packages, huginn.json)
 
 ### Added
