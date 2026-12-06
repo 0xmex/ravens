@@ -53,7 +53,8 @@ jobs:
             echo "**Muninn in the browser:** https://0xmex.github.io/ravens/ (your logs stay in the browser)."
             echo
             echo "**Muninn as a program:** pick the file for your system (Windows: \`muninn-$v-windows-amd64.exe\`) and run it"
-            echo "in a terminal on a downloaded session log folder: \`muninn <folder>\`. No installation needed. Check the"
+            echo "in a terminal on a downloaded session log folder: \`muninn <folder>\`. It prints the report and writes"
+            echo "\`report.txt\` and \`findings.json\` (for AI tools) into the current folder. No installation needed. Check the"
             echo "download against \`SHA256SUMS\`. The files are not code-signed, so Windows SmartScreen and macOS Gatekeeper may"
             echo "warn on first start. \`muninn-$v.wasm\` is the file the web page runs, built with $(go version | cut -d' ' -f3)."
             echo

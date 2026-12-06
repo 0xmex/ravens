@@ -5,6 +5,7 @@
 //
 //	muninn.version, muninn.commit, muninn.go  strings (go: the Go version it was built with)
 //	muninn.report({name, file})          Promise<string>, the report of one session
+//	muninn.analyse({name, file})         Promise<{report, findings}>, the report and findings.json of one session
 //	muninn.compare([{name, file}, ...])  Promise<string>, the comparison of two or more sessions
 //
 // file is a Blob (a File from a file picker or drag and drop); name is the path shown in the report.
@@ -38,6 +39,25 @@ func main() {
 			return out.String(), err
 		})
 	}))
+	api.Set("analyse", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return promiseValue(func() (any, error) {
+			if len(args) != 1 {
+				return nil, errors.New("analyse takes one session")
+			}
+			a, err := report.Analyse(input(args[0]))
+			if err != nil {
+				return nil, err
+			}
+			var txt, fj strings.Builder
+			if err := a.Text(&txt); err != nil {
+				return nil, err
+			}
+			if err := a.JSON(&fj); err != nil {
+				return nil, err
+			}
+			return map[string]any{"report": txt.String(), "findings": fj.String()}, nil
+		})
+	}))
 	api.Set("compare", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return promise(func() (string, error) {
 			if len(args) != 1 || args[0].Length() < 2 {
@@ -62,6 +82,11 @@ func input(v js.Value) report.Input {
 
 // promise runs fn in a goroutine (a js.Func callback must not block) and returns a JS Promise for its result.
 func promise(fn func() (string, error)) js.Value {
+	return promiseValue(func() (any, error) { return fn() })
+}
+
+// promiseValue is promise for any value js.ValueOf accepts.
+func promiseValue(fn func() (any, error)) js.Value {
 	var handler js.Func
 	handler = js.FuncOf(func(_ js.Value, args []js.Value) any {
 		resolve, reject := args[0], args[1]

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that Muninn's WebAssembly build (as used by the web page) prints exactly what the command line program
-# prints. Without arguments it builds two synthetic logs (hand-made lines, several MB, so the browser stream delivers
+# prints and writes (report and findings.json). Without arguments it builds two synthetic logs (hand-made lines, several MB, so the browser stream delivers
 # many chunks); with arguments it uses the given console.log files.
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,16 +45,30 @@ PY
   done
 fi
 
-check() {
-  local name="$1"; shift
-  "$WORK/muninn" "$@" > "$WORK/cli.txt"
-  if [ "$1" = compare ]; then shift; fi
-  node "$REPO/tools/web-check.mjs" "$EXEC" "$WORK/muninn.wasm" "$@" > "$WORK/web.txt"
-  if diff -u "$WORK/cli.txt" "$WORK/web.txt"; then
-    echo "ok   $name ($(wc -l < "$WORK/cli.txt") lines)"
+same() {
+  local name="$1" cli="$2" web="$3"
+  if diff -u "$cli" "$web"; then
+    echo "ok   $name ($(wc -l < "$cli") lines)"
   else
     echo "FAIL $name"; exit 1
   fi
+}
+check() {
+  local name="$1"; shift
+  if [ "$1" = compare ]; then
+    "$WORK/muninn" "$@" > "$WORK/cli.txt"
+    shift
+    node "$REPO/tools/web-check.mjs" "$EXEC" "$WORK/muninn.wasm" "$@" > "$WORK/web.txt"
+    same "$name" "$WORK/cli.txt" "$WORK/web.txt"
+    return
+  fi
+  rm -rf "$WORK/out"
+  "$WORK/muninn" -o "$WORK/out" "$1" > "$WORK/cli.txt" 2>/dev/null
+  cmp -s "$WORK/cli.txt" "$WORK/out/report.txt" || { echo "FAIL $name: report.txt differs from the printed report"; exit 1; }
+  node "$REPO/tools/web-check.mjs" "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.txt"
+  same "$name" "$WORK/cli.txt" "$WORK/web.txt"
+  node "$REPO/tools/web-check.mjs" --findings "$EXEC" "$WORK/muninn.wasm" "$1" > "$WORK/web.json"
+  same "${name/report/findings}" "$WORK/out/findings.json" "$WORK/web.json"
 }
 for l in "${logs[@]}"; do check "report $(basename "$(dirname "$l")")" "$l"; done
 if [ ${#logs[@]} -ge 2 ]; then check "compare ${#logs[@]} sessions" compare "${logs[@]}"; fi

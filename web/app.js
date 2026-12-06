@@ -5,7 +5,7 @@
 const $ = (id) => document.getElementById(id);
 let ready = null; // Promise resolved when muninn is loaded
 let sessions = []; // [{name, file}]
-let cache = new Map(); // view key -> report text
+let cache = new Map(); // view key -> {report, findings}; findings only for single sessions
 
 async function sha256(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -92,18 +92,32 @@ async function show(key) {
   const size = chosen.reduce((n, s) => n + s.file.size, 0);
   status(`Reading ${(size / 1048576).toFixed(1)} MB…`);
   $("report").textContent = "";
+  $("save-findings").hidden = true;
   try {
     await ready;
-    let text = cache.get(key);
-    if (text === undefined) {
-      text = key === "compare" ? await muninn.compare(sessions) : await muninn.report(sessions[Number(key)]);
-      cache.set(key, text);
+    let result = cache.get(key);
+    if (result === undefined) {
+      result =
+        key === "compare"
+          ? { report: await muninn.compare(sessions), findings: null }
+          : await muninn.analyse(sessions[Number(key)]);
+      cache.set(key, result);
     }
-    $("report").textContent = text;
+    $("report").textContent = result.report;
+    $("save-findings").hidden = !result.findings;
     status("");
   } catch (err) {
     status(String(err.message || err), true);
   }
+}
+
+function download(name, text, type) {
+  const url = URL.createObjectURL(new Blob([text], { type }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function init() {
@@ -136,13 +150,10 @@ function init() {
     await navigator.clipboard.writeText($("report").textContent);
     status("Copied.");
   });
-  $("save").addEventListener("click", () => {
-    const url = URL.createObjectURL(new Blob([$("report").textContent], { type: "text/plain" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "report.txt";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $("save").addEventListener("click", () => download("report.txt", $("report").textContent, "text/plain"));
+  $("save-findings").addEventListener("click", () => {
+    const result = cache.get($("view").value);
+    if (result && result.findings) download("findings.json", result.findings, "application/json");
   });
 }
 
