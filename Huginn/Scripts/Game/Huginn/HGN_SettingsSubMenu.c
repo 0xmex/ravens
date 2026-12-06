@@ -1,4 +1,4 @@
-//! Huginn (Ravens): the Huginn tab in the options. Binds the checkbox widget "SendPerf" of
+//! Huginn (Ravens): the Huginn tab in the options. Binds the No/Yes spin box "SendPerf" of
 //! UI/layouts/Menus/SettingsMenu/HGN_SettingsSubMenu.layout to HGN_ClientSettings.m_bSendPerf; the base class saves the
 //! settings when the tab is left.
 //!
@@ -7,8 +7,10 @@
 //!   scripts/Game/UI/Menu/SettingsMenu/SCR_SettingsSubMenuBase.c:1-46
 //! - SCR_SettingBindingGameplay(module, field, widget name) and LoadSettings in OnTabCreate:
 //!   scripts/Game/UI/Menu/SettingsMenu/SCR_AudioSettingsSubMenu.c:8-19 (SCR_GameplaySettingsSubMenu.c:41-98 alike)
-//! - the binding finds a SCR_CheckboxComponent under the widget name inside "ScrollLayout0":
-//!   scripts/Game/UI/Menu/SettingsMenu/SCR_SettingsBindingBase.c:28-37, 57-90, 135-147
+//! - the binding finds the SCR_SpinBoxComponent under the widget name inside "ScrollLayout0" and stores the item
+//!   index (0 No, 1 Yes) in the bool: scripts/Game/UI/Menu/SettingsMenu/SCR_SettingsBindingBase.c:28-37, 57-115,
+//!   196-219; vanilla shows its bool settings the same way (UI/layouts/Menus/SettingsMenu/GameplaySettings.layout:264-279,
+//!   WLib_SpinBox with "#AR-UI_No" "#AR-UI_Yes", data010)
 //! - a mod's tab is a SCR_TabViewContent in an override of SettingsSuperMenu.layout, as ACE does
 //!   (ACECoreDev pak, UI/layouts/Menus/SettingsMenu/SettingsSuperMenu.layout:18-24)
 class HGN_SettingsSubMenu : SCR_SettingsSubMenuBase
