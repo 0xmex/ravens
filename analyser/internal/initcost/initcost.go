@@ -18,6 +18,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -98,6 +99,9 @@ func Measure(o Options, w io.Writer) error {
 		return err
 	}
 	total := 1 + o.Runs + len(mods) // vanilla, full starts, one per mod
+	interrupt := make(chan os.Signal, 1)
+	signal.Notify(interrupt, os.Interrupt)
+	defer signal.Stop(interrupt)
 
 	plan := []*run{{label: "full-1"}}
 	var pkgs []modpkg.Package
@@ -112,7 +116,11 @@ func Measure(o Options, w io.Writer) error {
 			} else {
 				fmt.Fprintf(w, "start %d/%d %s (%d mods) ... ", i+1, total, r.label, len(r.mods))
 				t := time.Now()
-				r.err = start(o, cfg, filepath.Join(out, r.label), r)
+				r.err = start(o, cfg, filepath.Join(out, r.label), r, interrupt)
+				if errors.Is(r.err, errInterrupted) {
+					fmt.Fprintln(w, "interrupted, the server is stopped")
+					return r.err
+				}
 				if r.err != nil {
 					fmt.Fprintf(w, "%v\n", r.err)
 				} else {
@@ -138,19 +146,19 @@ func Measure(o Options, w io.Writer) error {
 				}
 			}
 			fullLabel := "full-%d"
-			if flat, lists := flatten(mods, pkgs); len(lists) > 0 {
-				// the config names mod lists: measure their mods one by one; the first start (with the lists)
-				// only downloaded them
+			owner := scenarioOwner(scenario, pkgs)
+			if flat, lists := flatten(mods, pkgs, owner); len(lists) > 0 {
+				// the config names mod lists: their mods are measured one by one against the modset without
+				// the lists; the first start (config as given) gives the lists' own content
 				r.first = true
 				mods = flat
 				for _, l := range lists {
-					fmt.Fprintf(w, "      %s is a mod list (no scripts, %d mods it needs): its mods are listed one by one\n",
+					fmt.Fprintf(w, "      %s is a mod list (no scripts, %d mods it needs): its mods are measured one by one\n",
 						names[l], len(depsOf(l, pkgs)))
 					collections = append(collections, l)
 				}
 				fullLabel = "full-flat-%d"
 			}
-			owner := scenarioOwner(scenario, pkgs)
 			v := &run{label: "vanilla", removed: mods}
 			if owner != "" {
 				v.world = DefaultScenario // the mod's scenario cannot load without mods
@@ -264,16 +272,17 @@ func closure(read func([]string) []modpkg.Package, mods []string) []modpkg.Packa
 }
 
 // flatten replaces the mod lists of the modset by the mods they need: a mod list is a listed package without
-// scripts that needs at least minListDeps mods (a clan's "modlist" mod). It returns the mods to measure, the
-// listed ones first and then everything they need, and the lists it resolved; no lists: mods unchanged.
-func flatten(mods []string, pkgs []modpkg.Package) (flat, lists []string) {
+// scripts that needs at least minListDeps mods (a clan's "modlist" mod; it may override prefabs and configs) and
+// does not hold the scenario. It returns the mods to measure, the listed ones first and then everything they need,
+// and the lists it resolved; no lists: mods unchanged.
+func flatten(mods []string, pkgs []modpkg.Package, scenarioOwner string) (flat, lists []string) {
 	byGUID := map[string]modpkg.Package{}
 	for _, p := range pkgs {
 		byGUID[p.GUID] = p
 	}
 	isList := map[string]bool{}
 	for _, g := range mods {
-		if p, ok := byGUID[g]; ok && len(p.Scripts) == 0 && len(depsOf(g, pkgs)) >= minListDeps {
+		if p, ok := byGUID[g]; ok && g != scenarioOwner && len(p.Scripts) == 0 && len(depsOf(g, pkgs)) >= minListDeps {
 			isList[g] = true
 			lists = append(lists, g)
 		}
@@ -447,7 +456,9 @@ func set(m map[string]any, value any, keys ...string) {
 }
 
 // start starts the server for r, waits until it is ready or failed, stops it and reads the log.
-func start(o Options, cfg map[string]any, profile string, r *run) error {
+var errInterrupted = errors.New("interrupted")
+
+func start(o Options, cfg map[string]any, profile string, r *run, interrupt chan os.Signal) error {
 	if err := os.MkdirAll(profile, 0o755); err != nil {
 		return err
 	}
@@ -480,6 +491,9 @@ func start(o Options, cfg map[string]any, profile string, r *run) error {
 		case <-exited:
 			done = true
 			continue
+		case <-interrupt:
+			stop(cmd, exited)
+			return errInterrupted
 		case <-time.After(time.Second):
 		}
 		if logPath == "" {
@@ -616,6 +630,15 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 		llo, lhi := spread(full, func(r run) float64 { return r.loadMs })
 		p("  noise         %d starts of the full modset: compile %.0f to %.0f ms, world load %.0f to %.0f ms (smaller differences mean nothing)",
 			len(full), lo, hi, llo, lhi)
+	}
+	for _, r := range runs {
+		if r.first && r.err == nil && len(collections) > 0 {
+			var ns []string
+			for _, c := range collections {
+				ns = append(ns, names[c])
+			}
+			p("  mod lists     own content of %s: %s", strings.Join(ns, ", "), cost(*r, base))
+		}
 	}
 	if vanilla != nil {
 		if vanilla.world != "" {

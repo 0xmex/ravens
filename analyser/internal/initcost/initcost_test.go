@@ -80,12 +80,15 @@ func TestFlatten(t *testing.T) {
 		{GUID: "OWN", Scripts: []string{"scripts/a.c"}, Deps: []modpkg.Dep{{GUID: "D6"}}},
 		{GUID: "D1"}, {GUID: "D2"}, {GUID: "D3"}, {GUID: "D4"}, {GUID: "D5"}, {GUID: "D6"},
 	}
-	flat, lists := flatten([]string{"LIST", "OWN"}, pkgs)
+	flat, lists := flatten([]string{"LIST", "OWN"}, pkgs, "")
 	if strings.Join(lists, ",") != "LIST" || strings.Join(flat, ",") != "OWN,D1,D2,D3,D4,D5,D6" {
 		t.Errorf("flat %v lists %v", flat, lists)
 	}
-	if flat, lists := flatten([]string{"OWN"}, pkgs); lists != nil || strings.Join(flat, ",") != "OWN" {
+	if flat, lists := flatten([]string{"OWN"}, pkgs, ""); lists != nil || strings.Join(flat, ",") != "OWN" {
 		t.Errorf("no list: %v %v", flat, lists)
+	}
+	if _, lists := flatten([]string{"LIST", "OWN"}, pkgs, "LIST"); lists != nil {
+		t.Errorf("the scenario's mod resolved as a list")
 	}
 	cfg := map[string]any{"game": map[string]any{"mods": []any{map[string]any{"modId": "OWN", "version": "1.2"}}}}
 	b, _ := runConfig(cfg, &run{mods: []string{"OWN", "D1"}}, 2301)
