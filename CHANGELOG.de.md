@@ -10,6 +10,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- `findings.json` beginnt mit einem Block `about`: was die Datei ist, wie man sie liest (Hinweise sind keine Urteile,
+  `unknown` ist nicht das Spiel, Listen sind gekürzt), die wichtigsten Begriffe und eine vorgeschlagene Aufgabe, damit
+  jede KI ohne weiteren Kontext etwas damit anfangen kann (Idee: Ben, nachdem Gemini weniger daraus gemacht hatte).
+  Neu: `docs/AI.md` erklärt jedes Feld und jede Befund-ID; `about` verlinkt sie und `ADMIN.md` in derselben
+  Muninn-Version.
 - `muninn initcost -alone -skip-known` überspringt Mods, die die Gemeinschaftsdaten schon für dieselbe Spielversion,
   Mod-Version und Versionen der benötigten Mods haben (Idee: Ben). Muninn lädt dafür den öffentlichen Index herunter;
   es sendet nichts.

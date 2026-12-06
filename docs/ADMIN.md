@@ -182,6 +182,10 @@ A single session is printed and written to `report.txt` (the same text) and `fin
 (default 10 each, 0 to 100); the printed report does not change. On the web page the three fields next to "Save
 findings.json" do the same.
 
+`findings.json` is made for an AI: hand it to one with a question such as "which mod is the problem, and what should
+I test next?". It starts with an `about` block that tells the AI what the file is and how to read it, so it needs no
+other context; agents that can open links also get [AI.md](AI.md), which explains every field and finding id.
+
 `-addons <folder>` (repeatable) points Muninn to the mod packages: the server's `addons` folder, or on your own
 computer the game's Workshop download folder (Windows: `Documents\My Games\ArmaReforger\addons`), or a single mod
 folder. Muninn reads the packages of the session's modset there (other mods in the folder are skipped): name,

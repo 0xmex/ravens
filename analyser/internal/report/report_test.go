@@ -883,3 +883,22 @@ func TestServerNameNotInFindings(t *testing.T) {
 		t.Errorf("timeline %+v", tl)
 	}
 }
+
+func TestAboutFirst(t *testing.T) {
+	a := about(false)
+	if a.What == "" || len(a.Read) == 0 || len(a.Terms) == 0 || a.Prompt == "" {
+		t.Fatalf("about incomplete: %+v", a)
+	}
+	for _, d := range a.Docs {
+		if !strings.Contains(d, "/v"+Version+"/docs/") {
+			t.Errorf("doc link not pinned to this version: %s", d)
+		}
+	}
+	if c := about(true); c.What == a.What || len(c.Read) != len(a.Read)+1 {
+		t.Errorf("compare about not adapted")
+	}
+	b, _ := json.Marshal(Findings{About: a})
+	if !strings.HasPrefix(string(b), `{"tool":"","version":"","schema":0,"about":`) {
+		t.Errorf("about is not right after the header: %.80s", b)
+	}
+}

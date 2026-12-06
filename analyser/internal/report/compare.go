@@ -529,6 +529,7 @@ type CompareFindings struct {
 	Version   string          `json:"version"`
 	Schema    int             `json:"schema"`
 	Kind      string          `json:"kind"` // "compare"
+	About     jsonAbout       `json:"about"`
 	Sessions  []jsonCmpSess   `json:"sessions"`
 	Changes   []jsonCmpChange `json:"changes_against_first"`
 	Neighbors []jsonCmpChange `json:"changes_between_neighbours,omitempty"` // real ones only, from three sessions on
@@ -628,7 +629,7 @@ func cmpChange(from, to int, a, b compRow) jsonCmpChange {
 
 // Findings builds findings.json of the comparison.
 func (c *Comparison) Findings() CompareFindings {
-	f := CompareFindings{Tool: "muninn", Version: Version, Schema: SchemaVersion, Kind: "compare"}
+	f := CompareFindings{Tool: "muninn", Version: Version, Schema: SchemaVersion, Kind: "compare", About: about(true)}
 	for i, r := range c.rows {
 		js := jsonCmpSess{N: i + 1, Log: shortName(r.s.path), Addons: len(r.s.addons), Samples: r.sum.Count}
 		if r.s.header.Found {

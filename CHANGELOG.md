@@ -10,6 +10,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Added
+- `findings.json` starts with an `about` block: what the file is, how to read it (leads are not verdicts, `unknown` is
+  not the game, lists are cut), the key terms, and a suggested task, so that any AI makes sense of it without other
+  context (idea: Ben, after Gemini made less of it). New `docs/AI.md` explains every field and finding id; `about`
+  links it and `ADMIN.md` for the same Muninn version.
 - `muninn initcost -alone -skip-known` skips mods the community data already holds for the same game version, mod
   version and versions of the mods they need (idea: Ben). Muninn downloads the public index for that; it sends
   nothing.
