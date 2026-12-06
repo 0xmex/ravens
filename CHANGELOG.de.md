@@ -9,6 +9,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Der Speicher heißt jetzt, was er ist: Der `Mem:`-Wert von `-logStats` zählt nur, was die Engine selbst erfasst,
+  ein Vielfaches weniger als der Server-Prozess belegt (187 MB gegenüber 1,3 GB auf einem leeren Vanilla-Server).
+  Bericht und Diagramm sagen das; der Wert taugt für den Verlauf.
+
 ### Hinzugefügt
 - Skript-Grenzen: Muninn erkennt die beiden Engine-Grenzen, die sich alle Skripte eines Modsets teilen. Ein Absturz
   in `#InitGlobals`, nachdem die Skripte kompiliert wurden (zu viele verschiedene aufgerufene Funktionen und

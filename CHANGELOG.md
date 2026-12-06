@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- Memory is labelled as what it is: the `Mem:` value of `-logStats` counts only what the engine tracks, several
+  times less than the server process uses (187 MB against 1.3 GB on an idle vanilla server). The report and the
+  chart say so; use it for the trend.
+
 ### Added
 - Script limits: Muninn recognizes the two engine limits all scripts of a modset share. A crash in `#InitGlobals`
   after the scripts compiled (too many distinct called functions and generic types, BI tracker ARGF-881) gives the

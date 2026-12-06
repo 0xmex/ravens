@@ -300,7 +300,9 @@ func (a *Analysis) Text(w io.Writer) error {
 		p("  entity load  %+.2f ms avg frame time per 1000 dynamic entities (r = %.2f%s)",
 			sum.Load.MsPer1000, sum.Load.R, strength(sum.Load.R))
 	}
-	p("  memory       first %s, last %s, max %s", mb(sum.MemFirstKB), mb(sum.MemLastKB), mb(sum.MemMaxKB))
+	p("  memory       first %s, last %s, max %s (what the engine counts, -logStats Mem; the process uses several",
+		mb(sum.MemFirstKB), mb(sum.MemLastKB), mb(sum.MemMaxKB))
+	p("               times more, 1.3 GB against 187 MB on an idle vanilla test server; use it for the trend)")
 	if sum.MemGrowthKBPerHour != 0 {
 		p("  memory trend %+.1f MB per hour", sum.MemGrowthKBPerHour/1024)
 	}

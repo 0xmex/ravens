@@ -404,6 +404,10 @@ between neighbours with their 95 % ranges and verdicts, the modset changes, and 
   seen on 6 December 2026; a mod update that changes them is not read. CryneX's FPS values are its own estimates
   over a few seconds every few minutes: good for the trend of an evening, not for hitches.
 - Huginn's memory field (`mem=`) stays empty on Linux servers; the `-logStats` lines carry the memory.
+- The memory of the `-logStats` lines (`Mem:`) is what the engine counts itself, not the size of the server process:
+  on an idle vanilla test server 187 MB against 1.3 GB resident (Linux, 6 December 2026), on a live server 740 MB
+  against 3.4 GB in the host's panel. Muninn shows it as engine memory; use it for the trend (a steady rise), not
+  for sizing the machine.
 - Without a clean shutdown the stop line is missing (Muninn says so); the minute lines are still complete.
 - Client probe: a client minute is compared with the server by the time the server logged it, so a stutter within a
   second or two of a server hitch may land in the neighbouring minute. Whether consoles report memory is not known

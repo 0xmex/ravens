@@ -71,7 +71,7 @@ var timelineCharts = []TChart{
 	{"entities", "Dynamic entities", "entities"},
 	{"events", "Events per minute (Huginn)", "per minute"},
 	{"messages", "Log messages per minute", "per minute"},
-	{"memory", "Memory", "MB"},
+	{"memory", "Engine memory (-logStats Mem, not the process size)", "MB"},
 }
 
 // wall turns a log time into milliseconds of the server's clock.
