@@ -10,10 +10,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Added
-- Script init budget: when a modset's static initializers do not fit into the one init function all scripts
-  share, the server does not start with `Too many instructions per function`. Muninn now names this in STARTUP and
-  as the finding `init_budget_exceeded` (with the number of initializers that did not fit) instead of pointing at
-  the last file the compiler named, which is not the cause. The admin guide explains the budget, with sources.
+- Script limits: Muninn recognizes the two engine limits all scripts of a modset share. A crash in `#InitGlobals`
+  after the scripts compiled (too many distinct called functions and generic types, BI tracker ARGF-881) gives the
+  finding `script_limit_crash`; `Too many instructions per function` (too many static initializers) gives
+  `init_budget_exceeded` with the number that did not fit. STARTUP names the limit instead of the last file the
+  engine named, which is not the cause, and a crash at start-up now counts as "did not start". The admin guide
+  explains both, with sources.
 - Log messages around Huginn's hitches: for each hitch the report lists what was logged from 2 s before it until
   Huginn's line (errors and exceptions first, with their time from the hitch), `findings.json` has them as
   `log_around` (normalized and redacted), and the charts' event table names the first of them.

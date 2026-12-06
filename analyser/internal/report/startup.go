@@ -35,6 +35,11 @@ func (a *Analysis) printStartup(p func(string, ...any)) {
 			plural(st.InitOverflow, "initializer", "initializers"), st.InitOverflowLine)
 		p("    the cause: remove a script-heavy mod or add one that frees vanilla's share (see docs/ADMIN.md)")
 	}
+	if st.InitGlobals > 0 {
+		p("  ! script limit: the scripts compiled, but the engine crashed setting them up (#InitGlobals, line %d);", st.InitGlobals)
+		p("    the modset has more distinct called functions and generic types than the engine holds, a limit vanilla and")
+		p("    mods share; the file the stack trace names is not the cause (see docs/ADMIN.md)")
+	}
 	for i, m := range st.Modules {
 		label := "scripts     "
 		if i > 0 {
@@ -111,6 +116,7 @@ type jsonStartup struct {
 	ReadySeconds float64       `json:"ready_seconds,omitempty"`
 	Failed       string        `json:"failed,omitempty"`
 	InitOverflow int           `json:"init_budget_overflow,omitempty"`
+	InitGlobals  int           `json:"init_globals_crash_line,omitempty"`
 	Modules      []jsonModule  `json:"script_modules,omitempty"`
 	ModScripts   int           `json:"mod_script_files,omitempty"`
 	Phases       []jsonPhase   `json:"longest_phases,omitempty"`
@@ -143,7 +149,8 @@ func (a *Analysis) jsonStartup(red *redactor) *jsonStartup {
 	if st.ReadyLine == 0 && st.Failed == "" && len(st.Phases) == 0 && len(st.Modules) == 0 {
 		return nil
 	}
-	j := &jsonStartup{ReadySeconds: r1(st.Seconds()), Failed: red.text(st.Failed), InitOverflow: st.InitOverflow}
+	j := &jsonStartup{ReadySeconds: r1(st.Seconds()), Failed: red.text(st.Failed), InitOverflow: st.InitOverflow,
+		InitGlobals: st.InitGlobals}
 	for _, m := range st.Modules {
 		j.Modules = append(j.Modules, jsonModule{m.Name, m.Files, m.Classes, m.StaticKB, r1(m.CompileMs)})
 	}
@@ -182,6 +189,14 @@ func (a *Analysis) startupFindings(red *redactor) []Finding {
 				"function all scripts share; the files the errors name only came last in compile order and are not the cause",
 				st.InitOverflow, plural(st.InitOverflow, "initializer", "initializers")),
 			Evidence: []string{fmt.Sprintf("line %d: Too many instructions per function", st.InitOverflowLine)}})
+	}
+	if st.InitGlobals > 0 {
+		out = append(out, Finding{ID: "script_limit_crash", Severity: "problem",
+			Text: "the server crashed setting up the scripts (#InitGlobals): the modset has more distinct called functions " +
+				"and generic types than the engine holds, a limit vanilla and all mods share; the file in the stack trace " +
+				"is not the cause",
+			Evidence: []string{fmt.Sprintf("line %d: Virtual Machine Exception in '#InitGlobals' (%s)", st.InitGlobals,
+				red.text(st.InitGlobalsReason))}})
 	}
 	if sec := st.Seconds(); sec >= slowStartupS {
 		f := Finding{ID: "slow_startup", Severity: "info",

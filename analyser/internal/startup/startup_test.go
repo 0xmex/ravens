@@ -123,3 +123,27 @@ func TestStartupInitBudget(t *testing.T) {
 		t.Errorf("failed %q, overflow %d at line %d", s.Failed, s.InitOverflow, s.InitOverflowLine)
 	}
 }
+
+func TestStartupInitGlobalsCrash(t *testing.T) {
+	s := collect(t, `2026-12-06 20:00:00.000  SCRIPT    (W): @"Scripts/Game/X.c,1": 'Y' is obsolete
+2026-12-06 20:00:00.100  SCRIPT    (E): Virtual Machine Exception
+
+Reason: NULL pointer to instance
+
+Function: '#InitGlobals'
+Stack trace:
+Scripts/Game/Mod/Probe.c:1864 Function #InitGlobals
+2026-12-06 20:00:00.200  ENGINE    (E): Application crashed! Generated memory dump: /tmp/x.dmp
+`)
+	want := "script limit for functions and generic types exceeded, exception in #InitGlobals (NULL pointer to instance); Application crashed!"
+	if s.Failed != want || s.InitGlobals != 2 {
+		t.Errorf("failed %q, line %d", s.Failed, s.InitGlobals)
+	}
+}
+
+func TestStartupCrash(t *testing.T) {
+	s := collect(t, "2026-12-06 20:00:00.200  ENGINE    (E): Application crashed! Generated memory dump: /tmp/x.dmp\n")
+	if s.Failed != "Application crashed!" || s.InitGlobals != 0 {
+		t.Errorf("failed %q", s.Failed)
+	}
+}

@@ -52,6 +52,11 @@ type Summary struct {
 	// initializer that did not fit, in compile order: the files they name are not the mods that filled the budget.
 	InitOverflow     int
 	InitOverflowLine int // the first of them
+	// InitGlobals is the line of a script exception in '#InitGlobals' during start-up (0: none): the module compiled
+	// but has more distinct called functions and generic types than the engine's tables hold (BI ARGF-881); the server
+	// crashes. InitGlobalsReason is its "Reason:" line.
+	InitGlobals       int
+	InitGlobalsReason string
 }
 
 // Seconds is the start-up time, 0 if unknown.
@@ -93,6 +98,8 @@ type Collector struct {
 	lastErr  string
 	compile  string         // the first script error of a failed compile ("Can't compile ... script module")
 	loaded   *logfile.Entry // "Game::LoadEntities took", the fallback for Ready
+	vme      int            // line of the last "Virtual Machine Exception", for its continuation lines
+	vmeWhy   string
 }
 
 // Add reads one entry.
@@ -113,7 +120,28 @@ func (c *Collector) Add(e logfile.Entry) {
 	}
 	c.prev = e
 	text := strings.TrimSpace(e.Text)
+	if e.Channel == "" {
+		c.continuation(text)
+		return
+	}
+	c.vme = 0
 	switch {
+	case strings.HasPrefix(text, "Virtual Machine Exception"):
+		c.vme, c.vmeWhy = e.LineNo, ""
+		return
+	case strings.HasPrefix(text, "Application crashed"):
+		crash := strings.SplitN(text, "!", 2)[0] + "!"
+		switch {
+		case c.s.InitGlobals > 0:
+			c.s.Failed = fmt.Sprintf("script limit for functions and generic types exceeded, exception in #InitGlobals (%s); %s",
+				c.s.InitGlobalsReason, crash)
+		case c.lastErr != "":
+			c.s.Failed = c.lastErr + "; " + crash
+		default:
+			c.s.Failed = crash
+		}
+		c.done = true
+		return
 	case e.Channel == "NETWORK" && strings.HasPrefix(text, "Starting RPL server"):
 		c.ready(e)
 		return
@@ -179,6 +207,19 @@ func (c *Collector) Add(e logfile.Entry) {
 	if p.Name == "Game::LoadEntities" {
 		cp := e
 		c.loaded = &cp
+	}
+}
+
+// continuation reads the indented lines after an exception ("Reason:", "Function:").
+func (c *Collector) continuation(t string) {
+	if c.vme == 0 {
+		return
+	}
+	switch {
+	case strings.HasPrefix(t, "Reason:"):
+		c.vmeWhy = strings.TrimSpace(strings.TrimPrefix(t, "Reason:"))
+	case strings.HasPrefix(t, "Function:") && strings.Contains(t, "'#InitGlobals'") && c.s.InitGlobals == 0:
+		c.s.InitGlobals, c.s.InitGlobalsReason = c.vme, c.vmeWhy
 	}
 }
 

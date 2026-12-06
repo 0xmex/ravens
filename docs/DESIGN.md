@@ -331,44 +331,55 @@ left out, compare `used N K of static memory` and compile time. Runs on Ben's Li
 QM's `testdata/server/compile-check-mods.sh`. Needs dependency handling (a mod that others depend on cannot be left
 out alone).
 
-#### Script init budget (6 December 2026)
+#### Script limits (6 December 2026)
 
-What it is: the script compiler puts every statically initialized value of the Game module (vanilla, every mod)
-into one generated init function, and that function has an instruction limit. A modset over the limit does not
-compile: the log fills with `SCRIPT (E): @"<file>,<line>": Too many instructions per function` (followed by
-`Incompatible parameter '<name>'`), then `Can't compile "Game" script module!` and `Unable to initialize the game`.
-The files named are only those whose initializers came after the budget ran out, in compile order: vanilla files
-too, and not the mod that filled it. Bohemia publishes no number for the limit; Huginn cannot read it (it is spent
-at compile time, there is no script API, and a server over the limit never runs Huginn).
+Two engine limits that vanilla and all mods share; Bohemia publishes no number for either. Huginn cannot read them:
+both are spent when the scripts load, there is no script API, and a server over a limit never runs Huginn.
 
-Sources (community, no official documentation): BI Feedback Tracker
-[T200535](https://feedback.bistudio.com/T200535) (one generated init function for the whole module; "Too many
-instructions per function" pointing at unrelated vanilla files); the Workshop mod
-[InitGlobals Budget Fix](https://reforger.armaplatform.com/workshop/B8ED52DBF80F518C) (moves the static arrays and
-objects of 223 vanilla scripts to first use; measures headroom with probe declarations, a 112-mod list was "over the
-limit by about 74 units"); [ArmaCommanderReforger PR #185](https://github.com/propst-design/ArmaCommanderReforger/pull/185)
-and [Life-Framework issue #2756](https://github.com/Life-Framework/Life-Framework/issues/2756) (mods moving their
+1. **Functions and generic types** (BI tracker [ARGF-881](https://report.bistudio.com/issues/ARGF-881), reporter
+   vking, created 12 November 2026, state Assigned, no Bohemia answer visible on 6 December 2026). The Game module
+   compiles, then the server crashes: `SCRIPT (E): Virtual Machine Exception`, continuation lines `Reason: NULL
+   pointer to instance` (or "Access violation"), `Function: '#InitGlobals'`, a stack line in whatever file came
+   last, then `ENGINE (E): Application crashed! Generated memory dump: ...`. The ticket's measurements (about 600
+   runs, vanilla 1.9.0.37): each distinct non-empty script function that is called somewhere counts, each new
+   generic instantiation too (`array<ref T>` about 14 functions, `array<T>` about 6 plus 1 per method used);
+   empty or uncalled functions, classes, members, constants, string literals, body length and repeated calls do
+   not. The count is per script module (a guess in the ticket: a 16-bit index). Vanilla leaves room for about
+   4,560 new `array<ref T>` types; a 20,000-line vehicle mod costs about 210, about 125 popular mods leave under
+   300. A server owner reports a working server that stopped starting (Linux, 1.9.0.42, 6 December 2026).
+2. **Static initializers** (old BI tracker [T200535](https://feedback.bistudio.com/T200535)). The compiler puts
+   every statically initialized value of the module into one generated init function with an instruction limit.
+   Over it the module does not compile: `SCRIPT (E): @"<file>,<line>": Too many instructions per function`
+   (followed by `Incompatible parameter '<name>'`) for each initializer that did not fit, then `Can't compile
+   "Game" script module!` and `Unable to initialize the game`. The files named only came after the budget ran out
+   in compile order, vanilla files too.
+
+Other sources: the Workshop mod [InitGlobals Budget Fix](https://reforger.armaplatform.com/workshop/B8ED52DBF80F518C)
+(same author as both tickets; moves the static arrays and objects of 223 vanilla scripts to first use and empties
+unused vanilla subsystems; a 112-mod list was "over the limit by about 74 units");
+[ArmaCommanderReforger PR #185](https://github.com/propst-design/ArmaCommanderReforger/pull/185) and
+[Life-Framework issue #2756](https://github.com/Life-Framework/Life-Framework/issues/2756) (mods moving their
 statics out of the shared init).
 
-Measured on the test server (engine version 193598, vanilla Arland plus Huginn, a generated probe class in Huginn,
-removed after each run):
-- `static ref array<int> A = {1};` costs budget; 773 of them compile, 774 do not (exact and repeatable, about 8 s
-  per start, so a binary search needs about 10 starts).
-- `static const string` and `static int` with constant values cost nothing (5000 of each compile).
-- Default values of parameters count as well: `KickCauseCode cause = KickCauseCode.NONE` in a method signature
-  showed up among the overflowed lines.
-- The number of `Too many instructions` lines says how much did not fit, but not in a fixed unit (vanilla
-  initializers after the overflow cost different amounts).
+Measured on the test server (engine version 193598, Linux, vanilla Arland plus Huginn, a generated probe class in
+Huginn, removed after each run; about 8 s per start, exact and repeatable, so a binary search needs about 10-11
+starts):
+- Limit 1: `class P<i> { ref array<ref P<i>> m; }` (a new class with its own `array<ref>` member): 1861 run, 1862
+  crash in `#InitGlobals` (`NULL pointer to instance`, segmentation fault).
+- Limit 2: `static ref array<int> A<i> = {<i>};`: 773 compile, 774 do not (774 after Huginn dropped two default
+  parameter values, which count too). `static const string` and `static int` with constant values cost nothing
+  (5000 of each compile).
+- The number of `Too many instructions` lines says how much did not fit, but not in a fixed unit.
 
 Plan (Ben, 6 December 2026, for 1.9.0):
-1. Muninn recognizes the overflow in a log: finding `init_budget_exceeded`, the overflowed lines counted, and the
+1. Muninn recognizes both in a log (done): findings `script_limit_crash` and `init_budget_exceeded`, and the
    warning that the files named are not the cause.
 2. Headroom measurement: `muninn initcost` (or a sibling command) adds a generated probe addon and binary-searches
-   the largest probe that still compiles; unit: one static array initializer as above.
+   the largest probe that still starts, for each limit; units: the probes above.
 3. Share per mod: headroom without the mod minus headroom with the full modset, as a table (mod, units, share of
    what vanilla leaves free), plus the free space left.
-4. Optional fast estimate without a server: count the static initializers in the mods' packed scripts, calibrated
-   against 2.
+4. Optional fast estimate without a server: count functions, generic types and static initializers in the mods'
+   packed scripts, calibrated against 2.
 
 ### 3. Report for an AI
 
