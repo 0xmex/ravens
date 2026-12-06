@@ -60,9 +60,9 @@ func TestProbeLog(t *testing.T) {
 	}
 	for text, want := range map[string]string{
 		loaded: "",
-		loaded + "2026-12-06 17:58:36.416  SCRIPT       : Module: Game; loaded 5728x files": "ok",
+		loaded + "2026-12-06 17:58:36.416  SCRIPT       : Module: Game; loaded 5728x files":      "ok",
 		loaded + "2026-12-06 17:58:36.416  SCRIPT    (E): Can't compile \"Game\" script module!": "fail",
-		loaded + "Function: '#InitGlobals'\n": "fail",
+		loaded + "Function: '#InitGlobals'\n":                                                    "fail",
 	} {
 		if got := probeOutcome(text); got != want {
 			t.Errorf("outcome %q, want %q", got, want)
