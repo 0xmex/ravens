@@ -275,8 +275,17 @@ stands for all its sessions in time order, so the same command serves A/B tests,
 trends over many sessions. To do: a trend view over many sessions (per day or week) and a significance measure that
 respects that consecutive samples are not independent.
 
-**Init cost per mod** (built after 0.7.0 as the developer tool `analyser/cmd/initcost`, not part of Muninn: it
-starts servers). One start without mods, two with the full modset (the spread is the noise), one per mod without
+**Init cost per mod** (built after 0.7.0, first as a developer tool, then on Ben's wish as `muninn initcost
+-config <server config.json>`, `internal/initcost`: the only Muninn command that starts anything).
+Each start uses a copy of the admin's config (other mods, `game.visible` false, own port, without rcon, a2s,
+passwords and admins). The server downloads the mods itself (`-addonDownloadDir`, a cache); `-addonsDir` with mods
+from elsewhere was dropped after a test where the server updated two mods into the download folder and loaded the
+others in older versions, which did not compile together. A server started with a config loads the game without
+mods first, then destroys and reloads it with the mods; the start-up parser keeps only the last load. After a
+failed load it reloads without mods again, so a failed start is a failed run, with the compile error as reason.
+Mods the scenario needs are skipped; the start without mods then runs on Arland (scripts only).
+On 6 December 2026 this showed that the published Kunar modset does not compile with the current Workshop versions
+(Silence PVE Remix 1.1.73 against DCO Commanders 1.0.3, `SPDC_Zones.c:562`). One start without mods, two with the full modset (the spread is the noise), one per mod without
 it and the mods that need it; each start is stopped once the server listens, and the Game script module and the
 world load are compared. The scenario defaults to vanilla Arland so that every subset starts; the world load of
 map mods therefore does not show. First measurement (Kunar modset, 6 December 2026, 11 starts of about 10 s):

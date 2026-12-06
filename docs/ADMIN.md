@@ -135,6 +135,7 @@ it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
 ```
 muninn [-o <folder>] [-n] [-addons <folder>]... [-intervals N] [-hitches N] [-messages N] <session folder or console.log>
 muninn compare <session> <session> [<session> ...]
+muninn initcost -config <server config.json> [options]     (see below)
 muninn version
 ```
 
@@ -151,6 +152,34 @@ version, dependencies and the list of files. With them the report shows the mods
 and maps log messages to the mod they come from. Without `-addons` the messages are still counted, as `unknown`. `compare` takes the
 first session as the baseline. A folder without a `console.log` (such as `<profile>/logs`)
 stands for all sessions in it, in time order, so `muninn compare logs` gives a long-term view.
+
+### Start-up cost per mod: muninn initcost
+
+`muninn initcost` measures what each mod of your modset costs when the server starts. It needs the dedicated
+server installed on the computer you run it on (Steam, "Arma Reforger Server" under Tools; free) and an internet
+connection, and it starts that server many times. Give it your server config:
+
+```
+muninn initcost -config server.json [-cache <folder>] [-o <folder>] [-scenario <resource>] [-runs N] [-port N] [-server <server folder>]
+```
+
+It starts the server with your full modset twice (the spread of the times is the noise), once without mods, and
+once per mod without that mod (and without the mods that need it, which cannot load without it). Each start stops
+as soon as the server is ready; a few seconds each, the first one longer because the server downloads the mods.
+Each start uses a copy of your config with other mods, hidden from the server browser, on port 2301 (`-port`),
+and without rcon, a2s, passwords and admins, so it does not disturb a live server on the same machine and keeps no
+passwords in its folders. The mods go into `<out>/download`; give `-cache <folder>` to reuse a folder across
+measurements. Instead of a config, `-mods <GUID>,<GUID>,...` takes a list (scenario: Conflict Arland). The result
+is printed and written to `initcost.txt`; `-read <folder>` prints an earlier measurement again.
+
+What it tells you: per mod the extra compile time, script files, classes and static memory, and the extra time to
+load the world. Files, classes and memory are exact on any computer; the times depend on the CPU, so compare them
+with the noise line. If your scenario comes from a mod, that mod and the mods it needs cannot be left out; measure
+them with `-scenario` and a vanilla scenario. What it does not tell you: what a mod costs while players are on the
+server. That is what the session logs, Huginn and `muninn compare` are for.
+
+If the full modset does not start (a mod does not compile with the current versions of the others, for example),
+initcost says so with the script error and stops. That alone is worth knowing before a restart of the live server.
 
 ### findings.json: asking an AI
 
@@ -207,8 +236,8 @@ changes against the first session, the addons added or removed, and a warning wh
 
 ## Known limits of 0.7.0
 
-- Start-up costs per mod only by comparing sessions (see "Finding a heavy mod"); a command that measures every mod
-  of a modset on its own is planned.
+- Start-up costs per mod: `muninn initcost` needs a local dedicated server; on a rented server only by comparing
+  sessions (see "Finding a heavy mod").
 - Messages without a script path, `$Mod:` path or a mod's resource stay `unknown`; Muninn does not guess from
   names. The game's own packages are not read, so a path no mod ships counts as the game's.
 - The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays

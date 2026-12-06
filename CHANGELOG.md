@@ -16,6 +16,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   `startup_failed` and `slow_startup`.
 - `muninn compare` shows the start-up of each session and the change against the first, so adding or removing a mod
   shows its start-up cost.
+- `muninn initcost -config <server config.json>` measures the start-up cost of each mod on a local dedicated
+  server: it starts the server once per mod with a copy of your config, without that mod, and lists the extra
+  compile time, script files, classes, static memory and world load of each. It also tells when the modset does
+  not start at all, with the script error.
 
 ## [0.7.0] - 2026-12-06 (messages per mod, mod packages, huginn.json)
 
