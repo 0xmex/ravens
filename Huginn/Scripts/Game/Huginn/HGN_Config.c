@@ -19,6 +19,7 @@ class HGN_Config
 	bool m_bCensus = true;
 	bool m_bEvents = true;
 	bool m_bEventMods = true;
+	bool m_bClients = true;
 	int m_iCensusMinutes = 5;
 
 	//! "created", "read", "completed" (keys added), "broken" (not readable, defaults used), "unwritable"
@@ -65,6 +66,11 @@ class HGN_Config
 			m_bEventMods = true;
 			missing++;
 		}
+		if (!load.ReadValue("clients", m_bClients))
+		{
+			m_bClients = true;
+			missing++;
+		}
 		if (!load.ReadValue("censusMinutes", m_iCensusMinutes) || m_iCensusMinutes < 0)
 		{
 			m_iCensusMinutes = 5;
@@ -91,6 +97,7 @@ class HGN_Config
 		save.WriteValue("censusMinutes", m_iCensusMinutes);
 		save.WriteValue("events", m_bEvents);
 		save.WriteValue("eventMods", m_bEventMods);
+		save.WriteValue("clients", m_bClients);
 		bool ok = save.SaveToFile(HGN_PATH);
 		if (!ok)
 			PrintFormat("HGN: cannot write %1, running with the defaults", HGN_PATH, level: LogLevel.WARNING);
@@ -101,8 +108,8 @@ class HGN_Config
 	//! The settings in effect, for the config line.
 	string Fields()
 	{
-		return string.Format("file=%1 hitches=%2 census=%3 censusMinutes=%4 events=%5 eventMods=%6", m_sFile,
-			Bit(m_bHitches), Bit(m_bCensus), m_iCensusMinutes, Bit(m_bEvents), Bit(m_bEventMods));
+		return string.Format("file=%1 hitches=%2 census=%3 censusMinutes=%4 events=%5 eventMods=%6 clients=%7", m_sFile,
+			Bit(m_bHitches), Bit(m_bCensus), m_iCensusMinutes, Bit(m_bEvents), Bit(m_bEventMods), Bit(m_bClients));
 	}
 
 	//------------------------------------------------------------------------------------------------

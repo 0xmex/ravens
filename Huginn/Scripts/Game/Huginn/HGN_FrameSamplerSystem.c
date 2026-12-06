@@ -118,6 +118,7 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected ref HGN_Config m_Config;
 	protected ref HGN_EntityCensus m_Census; // null when switched off in huginn.json
 	protected ref HGN_EventCounter m_Events;
+	protected ref HGN_ClientHub m_Clients;
 
 #ifdef HGN_TEST
 	protected ref HGN_TestStall m_TestStall;
@@ -155,6 +156,26 @@ class HGN_FrameSamplerSystem : GameSystem
 			m_Census = new HGN_EntityCensus(HGN_FORMAT, m_Config.m_iCensusMinutes);
 		m_Events = new HGN_EventCounter(HGN_RING_SECONDS, m_Config.m_bEvents, m_Config.m_bEventMods);
 		m_Events.TrySubscribe();
+		m_Clients = new HGN_ClientHub(HGN_FORMAT, m_Config.m_bClients);
+		m_Clients.TrySubscribe();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! The running sampler, on the server only (as in scripts/Game/Systems/SCR_AmbientPatrolSystem.c:111-118).
+	static HGN_FrameSamplerSystem GetInstance()
+	{
+		World world = GetGame().GetWorld();
+		if (!world)
+			return null;
+		return HGN_FrameSamplerSystem.Cast(world.FindSystem(HGN_FrameSamplerSystem));
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! A client minute, from HGN's RPC in SCR_PlayerController.
+	void OnClientMinute(int playerId, int seconds, int frames, int worstMs, int n50, int n100, int low, int memMB)
+	{
+		if (m_Clients)
+			m_Clients.OnClientMinute(playerId, seconds, frames, worstMs, n50, n100, low, memMB);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -180,6 +201,8 @@ class HGN_FrameSamplerSystem : GameSystem
 		// port was taken, "Unable to initialize the game", then a NULL pointer here).
 		if (m_Events)
 			m_Events.Unsubscribe();
+		if (m_Clients)
+			m_Clients.Unsubscribe();
 
 		// include the unfinished minute
 		float worst = m_fSessionWorstMs;
@@ -376,6 +399,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_iSecondFrames = 0;
 		m_fSecondWorstMs = 0;
 		m_Events.CloseSecond();
+		m_Clients.TrySubscribe();
 	}
 
 	//------------------------------------------------------------------------------------------------
