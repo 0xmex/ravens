@@ -245,3 +245,16 @@ function init() {
 }
 
 document.addEventListener("DOMContentLoaded", init);
+
+// Wrap lines: the report keeps its columns, long lines wrap instead of scrolling; remembered in this browser.
+{
+  const wrap = $("wrap");
+  let on = false;
+  try { on = localStorage.getItem("muninn.wrap") === "1"; } catch (e) { /* storage blocked */ }
+  wrap.checked = on;
+  $("report").classList.toggle("wrap", on);
+  wrap.addEventListener("change", () => {
+    $("report").classList.toggle("wrap", wrap.checked);
+    try { localStorage.setItem("muninn.wrap", wrap.checked ? "1" : "0"); } catch (e) { /* storage blocked */ }
+  });
+}

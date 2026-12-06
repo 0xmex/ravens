@@ -16,6 +16,10 @@ second of a hitch and what happened around it.
 > [releases page](https://github.com/0xmex/ravens/releases). Huginn is not on the Workshop yet. The
 > design lives in [docs/DESIGN.md](docs/DESIGN.md), the admin guide in [docs/ADMIN.md](docs/ADMIN.md).
 
+**Community data:** what each mod costs under the script limits, measured by admins with
+`muninn initcost -alone -limits` and shared through [ravens-data](https://github.com/0xmex/ravens-data) (table:
+https://0xmex.github.io/ravens-data/).
+
 ## Quick start
 
 1. Start the server with `-logStats 10000 -logTime datetime` and without `-logLevel` (details in the admin guide).

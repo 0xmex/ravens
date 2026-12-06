@@ -9,6 +9,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Die Webseite kann lange Berichtszeilen umbrechen (Wrap lines, merkt sich der Browser).
+
 ## [0.11.0] - 2026-12-06 (Gemeinschaftsdaten)
 
 ### Geändert

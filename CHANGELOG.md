@@ -9,6 +9,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- The web page can wrap long report lines (Wrap lines, remembered in the browser).
+
 ## [0.11.0] - 2026-12-06 (community data)
 
 ### Changed

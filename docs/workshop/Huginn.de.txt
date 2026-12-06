@@ -42,6 +42,14 @@ Huginn schreibt nur Logzeilen; Muninn liest sie. Öffne https://0xmex.github.io/
 Muninn funktioniert auch ohne Huginn, mit den eigenen Logzeilen der Engine. Huginn ergänzt die genaue Sekunde jedes Rucklers und was rundherum los war.
 
 
+GEMEINSCHAFTSDATEN: WAS MODS KOSTEN
+
+Alle Skripte eines Servers teilen sich zwei Grenzen der Engine. Ist der Platz aufgebraucht, scheitert der Start mit „Too many instructions“ oder stürzt in #InitGlobals ab, und die Datei im Log ist selten die Ursache. Muninn misst, wie viel Platz jede Mod belegt (muninn initcost -alone -limits, auf deinem eigenen PC mit dem kostenlosen Dedicated Server), und bietet an, das Ergebnis zu teilen. Die Tabelle aller geteilten Messungen, nach Mod und Spielversion:
+https://0xmex.github.io/ravens-data/
+
+Prüf eine Mod, bevor du sie einbaust, und teile deine Messungen: Jede macht die Daten besser.
+
+
 LEICHT UND HARMLOS
 
 Huginn beobachtet nur: Es ändert, stoppt oder bremst keine anderen Mods oder Skripte. Ein paar Additionen pro Frame, keine Dateien außer seiner Einstellungsdatei huginn.json, etwa 1600 kurze Zeilen am Tag. Alles lässt sich in huginn.json abschalten. Starte den Server mit -logStats 10000 -logTime datetime, dann hat Muninn am meisten in der Hand; die Admin-Anleitung auf GitHub erklärt jede Zeile und jede Einstellung.

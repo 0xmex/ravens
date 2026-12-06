@@ -42,6 +42,14 @@ Huginn only writes log lines; Muninn reads them. Open https://0xmex.github.io/ra
 Muninn also works without Huginn, on the engine's own log lines. Huginn adds the exact second of each hitch and what was going on around it.
 
 
+COMMUNITY DATA: WHAT MODS COST
+
+All scripts of a server share two engine limits. When the room runs out, the server fails with "Too many instructions" or crashes in #InitGlobals, and the file named in the log is rarely the cause. Muninn measures how much room each mod takes (muninn initcost -alone -limits, on your own PC with the free dedicated server) and offers to share the result. The table of all shared measurements, by mod and game version:
+https://0xmex.github.io/ravens-data/
+
+Check a mod before you add it, and share your measurements: every one makes the data better.
+
+
 LIGHT AND HARMLESS
 
 Huginn only observes: it never changes, stops or slows down other mods or scripts. A few additions per frame, no files besides its settings file huginn.json, about 1600 short lines per day. Everything can be switched off in huginn.json. Start the server with -logStats 10000 -logTime datetime to give Muninn the most to work with; the admin guide on GitHub explains every line and setting.

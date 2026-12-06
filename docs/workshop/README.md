@@ -6,7 +6,8 @@
 | `thumbnail.png` | Workbench project thumbnail (Project Settings), 512x512, raven only |
 | `preview.png` | Workshop preview image (thumbnail), 1920x1080, under the 2 MB limit |
 | `features.png` | screenshot: what Huginn does |
-| `muninn-charts.png` | screenshot: Muninn's charts on a real 12 h session (149 mods, no Huginn; numbers only) |
+| `muninn-charts.png` | screenshot: Muninn's charts on a real 15 h session (149 mods, no Huginn; numbers only) |
+| `muninn-report.png` | screenshot: excerpts of the report of that session (performance, errors while loading files) |
 | `Huginn.en.txt`, `Huginn.de.txt` | title, summary (max. 1024 characters) and description |
 
 The two drawn images come from `src/*.html` (raven in `src/raven.svg`, font JetBrains Mono from
@@ -20,4 +21,5 @@ for f in preview features; do
 done
 ```
 
-`thumbnail.html` the same way with `--window-size=512,512`.
+`thumbnail.html` the same way with `--window-size=512,512`; `report.html` holds the report excerpt (rebuilt by hand
+from a report.txt: check it for player names first).

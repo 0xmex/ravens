@@ -164,6 +164,8 @@ pre {
   font: 13px/1.5 var(--mono); white-space: pre; tab-size: 4;
 }
 pre:empty { display: none; }
+pre.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.wrap-toggle { display: inline-flex; align-items: center; gap: .35rem; margin-left: .5rem; font-size: .9rem; }
 .charts { padding: 0; }
 .charts .rv-stack { box-shadow: var(--shadow); border-color: var(--line); border-radius: 12px; }
 pre[hidden], .charts[hidden], .initcost[hidden] { display: none; }
