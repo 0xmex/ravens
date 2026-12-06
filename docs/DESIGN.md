@@ -48,7 +48,7 @@ The mod only observes. It never stops, changes or unloads scripts or mods.
 | `GameProject.GetLoadedAddons()` | Loaded addon GUIDs from script (modset without parsing the log) | once at start | `scripts/Game/Global/SCR_AddonTools.c`, method `LoadAddons`; built in 0.4.0 |
 | `BaseWorld.QueryEntitiesByAABB(..., EQueryEntitiesFlags.DYNAMIC)` plus `GetSourceAddons` of the prefab | Dynamic entities per addon | one map tile per frame | built in 0.4.0; `GetSourceAddons` lists the defining addon first (Kunar modset, 6 December 2026). Not the `Dynam` count of `-logStats`: most entities are placed without prefab (Arland 3134 of 3894, Kunar 20890 of 23537) |
 | `-checkInstance` + `DumpInstances(true)` | Script allocations as CSV in the log (count, class, file, line, method) | test server only | BI wiki "Script Profiling" |
-| Diag server `ArmaReforgerServerDiag` | Same server with the Diag Menu: "Slow script" log (off, 1, 2, 5, 10 ms) and script profiler; settings can be loaded with `-diagMenu <file>` | test server only | BI wiki "Development Executables", "Diag Menu", "Startup Parameters"; the binary ships with the Linux server |
+| Diag server `ArmaReforgerServerDiag` | Same server with the Diag Menu: "Slow script" log (off, 1, 2, 5, 10 ms) and script profiler; settings can be loaded with `-diagMenu <file>` | test server only: a normal client cannot join a diag server (BI wiki "Development Executables") | BI wiki "Development Executables", "Diag Menu", "Startup Parameters"; the binary ships with the Linux server |
 
 Not measurable from a mod: how long the scripts of other mods run. Enforce Script has no hook for timing foreign
 functions. Attribution to a mod therefore comes from these sources, strongest first (decided 5 December 2026):
@@ -57,7 +57,8 @@ functions. Attribution to a mod therefore comes from these sources, strongest fi
 2. Entities per mod: which mods the dynamic entities come from at a hitch (Huginn, a hint, not proof).
 3. Comparing sessions (`muninn compare`): A/B runs or halving the modset, with each mod's dependencies kept
    together. This is how admins find heavy mods today (Terabit KB, Loafhosts); Muninn makes it measurable.
-4. "Slow script" lines from the diag server on a test server, once its output is verified (see open items).
+4. "Slow script" lines from the diag server: a parked idea, not planned for a release (Ben, 6 December 2026; see
+   "Parked: diag server").
 5. Start-up cost per mod (compile-only runs, optional).
 
 The Workbench profiler is documented for mod developers, not as an admin tool. Class name prefixes are a weak hint:
@@ -432,13 +433,30 @@ fixed seed so program and page agree) and a verdict.
 2. **Compare sessions** (`muninn compare`, first version done 5 December 2026), then the trend view.
 3. **Mod**: frame sampler (0.1.0), hitch detection with context (0.2.0), entities per mod and modset from script
    (0.4.0), events around a hitch with the mods involved (0.5.0), log lines.
-4. **Correlation and hints** in the analyser, reading Huginn's lines; diag server "Slow script" lines once verified.
+4. **Correlation and hints** in the analyser, reading Huginn's lines. The diag server's "Slow script" lines are a
+   parked idea (see "Parked: diag server").
 5. **Client probe** (1b): options tab with the opt-in setting (13 languages), client sampler, summaries to the
    server, platform per player from the server. Moved back on 5 December 2026: it only measures FPS, causes on the
    client (meshes, textures, particles) only show in the diag executable. Done for 1.9.0; join test passed on
    6 December 2026 (PC under Proton: reports once a minute while switched on, none after switching off, no `mem=`).
 6. **Init cost per mod** command.
 7. Workshop release (console compatible: scripts only, small).
+
+## Parked: diag server ("Slow script")
+
+Parked as an idea on 6 December 2026 (Ben), no longer a release item. Findings so far:
+
+- A normal client cannot join a diag server (BI wiki "Development Executables"), so it never runs live; testing
+  needs the diag client (`ArmaReforgerSteamDiag.exe`) on a test server.
+- Idle cost measured on vanilla Arland with Huginn, 5 minutes each at 60 FPS: frame time 17.3 against 17.0 ms
+  (median of the per-second maxima), static script memory 30.5 against 25.9 MB, engine memory 380 against 187 MB.
+  Under load not measured. `System.MemoryAllocationKB()` is non-zero only in the diag build.
+- "Slow script" (Diag Menu, values off, 1, 2, 5, 10 ms) can only be switched on without a screen through a saved diag
+  menu file (`-diagMenu <file>`, default `$profile:diagmenu.save`). The diag server writes none by itself; the file
+  has to be saved once from the Diag Menu in Workbench's game mode. The format of the log lines is unknown.
+- Value for an admin who does not mod: small. Slow scripts show under real load, which a test server with one diag
+  client rarely has, and the hitch events (mods involved), `initcost` and other mods' measurements already point at
+  heavy mods on the live server. Useful for mod developers chasing a known slow mod.
 
 ## Decisions
 
