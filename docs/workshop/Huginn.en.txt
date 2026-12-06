@@ -1,0 +1,64 @@
+TITLE
+----------------------------------------------------------------------
+Huginn - Server Performance Monitor (Ravens)
+
+
+SUMMARY (short description)
+----------------------------------------------------------------------
+Find out what costs your server its performance: every server frame measured, hitches to the second with players, AI, entities and the mods involved. Analyse the log with Muninn in your browser. Only observes, scripts only, free, no dependencies.
+
+
+DESCRIPTION
+----------------------------------------------------------------------
+HUGINN - SERVER PERFORMANCE MONITOR (RAVENS)
+
+Every admin knows the evening: the players say it lags, the server FPS looks fine, and nobody knows whether it was the new mod, 300 AI soldiers, the entities piling up or a player's own PC. Huginn measures what happens on your server, second by second, and Muninn turns the log into a report that says when it hitched, what was going on and which mod is likely behind it.
+
+Named after Odin's ravens: Huginn (thought) flies over your server and collects, Muninn (memory) remembers and evaluates.
+
+
+WHAT HUGINN DOES
+
+- Measures every server frame and writes one compact line per minute into console.log: frames, worst frame, frames of 50 and 100 ms or more.
+- Hitches to the second: for every frame of 100 ms or more it writes when it happened, how long it took, the players and active AI soldiers at that moment, and the frames of every second around it.
+- Events around a hitch: joins, spawns, deaths, Game Master placements, and which mods the entities involved come from.
+- Entity count per mod every 5 minutes: who fills your world with entities, and how it grows over the evening.
+- The modset in the log: every loaded mod with its GUID, so the report can name mods instead of numbers.
+- Opt-in client probe: players can switch on "Share performance with the server" in the game options (tab Huginn). Their game sends its frame rate once a minute, no name, no other data. So you can tell server lag from lag on the player's side, PC and consoles side by side.
+- All 13 game languages (English source, German reviewed, the others drafts that native speakers are welcome to correct).
+
+
+MUNINN: THE REPORT
+
+Huginn only writes log lines; Muninn reads them. Open https://0xmex.github.io/ravens/ and drop the session's log folder onto the page: your logs stay in your browser, nothing is uploaded. Or download Muninn for Windows, Linux or macOS from GitHub.
+
+- A report with FPS, frame times, hitches and what happened around each of them.
+- Charts over the whole session: FPS, frame time, players, AI, entities and log messages, with zoom.
+- Errors and script exceptions per mod, and the files whose loading failed with the mods that ship them.
+- Compare sessions: with and without a new mod, or last week against today.
+- Start-up cost per mod and headroom under the script limits ("Too many instructions", crashes in #InitGlobals).
+- findings.json: everything as structured data, ready to ask an AI "which mod is the problem, and what should I test next?"
+
+Muninn also works without Huginn, on the engine's own log lines. Huginn adds the exact second of each hitch and what was going on around it.
+
+
+LIGHT AND HARMLESS
+
+Huginn only observes: it never changes, stops or slows down other mods or scripts. A few additions per frame, no files besides its settings file huginn.json, about 1600 short lines per day. Everything can be switched off in huginn.json. Start the server with -logStats 10000 -logTime datetime to give Muninn the most to work with; the admin guide on GitHub explains every line and setting.
+
+
+OPEN CODE, MADE FOR THE COMMUNITY
+
+Huginn and Muninn are open source (MIT license):
+https://github.com/0xmex/ravens
+
+Report bugs, suggest features, open pull requests or fix a translation (all texts are in one CSV file, no Workbench needed). The design and the admin guide are there too. Share what you found: the more modsets are measured, the easier it gets to see which mods cost what.
+
+We built Ravens to give something back to the Arma Reforger community. We hope it saves admins a few evenings of guessing and leaves more time for what matters: playing together.
+
+
+VERSIONS
+
+Ravens follows the Reforger version: 1.9.0 is the first release for Reforger 1.9, every further release raises the last number (1.9.1, 1.9.2), and the next Reforger update starts again, for example 1.10.0. Huginn and Muninn share one version number.
+
+License: MIT. Ravens is a hobby project provided "as is".
