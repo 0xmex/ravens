@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.4] - 2026-12-06 (confirm measurements)
+
 ### Added
 - `muninn initcost -alone -skip-confirmed`: skips only the confirmed mods and measures those with a single
   measurement, to confirm them (idea: Ben). The ravens-data page shows the three ways to measure and when to use

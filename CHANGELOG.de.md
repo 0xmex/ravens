@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.4] - 2026-12-06 (Messungen bestätigen)
+
 ### Hinzugefügt
 - `muninn initcost -alone -skip-confirmed`: überspringt nur bestätigte Mods und misst die mit bisher einer Messung,
   um sie zu bestätigen (Idee: Ben). Die ravens-data-Seite zeigt die drei Arten zu messen und wann welche passt.
