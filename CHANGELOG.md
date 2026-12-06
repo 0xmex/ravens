@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-06 (other mods' measurements)
+
 ### Added
 - Muninn reads the performance lines of other mods. With ServerPerformanceByCryneX loaded it shows that mod's FPS
   estimates as a timeline with the dynamic entities, the frame time per 1000 entities and the mod's FPS alerts; on a
@@ -18,6 +20,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   `bvd_no_network_limit`.
 - `muninn compare` shows the CryneX figures per session (FPS median, 10th percentile, at peak load, entities,
   alerts, over-budget reports) and compares sessions by them when they have no `-logStats` lines.
+
+### Changed
+- A missing `-logStats` is a warning instead of a problem when ServerPerformanceByCryneX supplies FPS values.
 
 ## [0.8.0] - 2026-12-06 (start-up costs)
 

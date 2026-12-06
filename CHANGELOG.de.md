@@ -9,6 +9,22 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.9.0] - 2026-12-06 (Messwerte anderer Mods)
+
+### Neu
+- Muninn liest die Performance-Zeilen anderer Mods. Ist ServerPerformanceByCryneX geladen, zeigt es deren
+  FPS-Schätzungen als Zeitleiste mit den dynamischen Entities, der Frame-Zeit pro 1000 Entities und den FPS-Alarmen
+  der Mod; auf einem Server ohne `-logStats` ist das die einzige FPS-Zeitleiste. Mods, die ihre eigene Arbeit als
+  über dem Budget melden (Kova x ATAK), und BetterViewDistance ohne Netzwerk-Limit bekommen einen eigenen Abschnitt.
+  `findings.json` enthält das unter `other_mods`, mit den Befunden `fps_from_other_mod`, `other_mod_alerts`,
+  `mod_over_budget` und `bvd_no_network_limit`.
+- `muninn compare` zeigt die CryneX-Werte jeder Sitzung (FPS-Median, 10. Perzentil, unter Last, Entities, Alarme,
+  Over-Budget-Meldungen) und vergleicht Sitzungen ohne `-logStats`-Zeilen anhand dieser Werte.
+
+### Geändert
+- Ein fehlendes `-logStats` ist nur noch eine Warnung statt eines Problems, wenn ServerPerformanceByCryneX
+  FPS-Werte liefert.
+
 ## [0.8.0] - 2026-12-06 (Startkosten)
 
 ### Neu
