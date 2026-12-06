@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Log messages around Huginn's hitches: for each hitch the report lists what was logged from 2 s before it until
+  Huginn's line (errors and exceptions first, with their time from the hitch), `findings.json` has them as
+  `log_around` (normalized and redacted), and the charts' event table names the first of them.
+
 ## [0.10.1] - 2026-12-06 (page layout)
 
 ### Changed

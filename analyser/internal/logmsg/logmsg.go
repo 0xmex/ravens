@@ -431,3 +431,13 @@ func clockMinute(t time.Time) int64 {
 	h, mi, _ := t.Clock()
 	return time.Date(y, mo, d, h, mi, 0, 0, time.UTC).Unix() / 60
 }
+
+// IsMessage reports whether an entry is a message of its own: it has a channel and is no -logStats line, Huginn
+// line or engine context line.
+func IsMessage(e logfile.Entry) bool { return e.Channel != "" && !skip(e) }
+
+// Normalize is the grouping key of a message text: numbers and hex values become N, UUIDs <id>.
+func Normalize(s string) string { return normalize(s) }
+
+// VMException is the text of the first line of a script exception block.
+const VMException = vmException

@@ -5,6 +5,7 @@ package report
 import (
 	"fmt"
 	"io"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -18,6 +19,7 @@ import (
 	"github.com/0xmex/ravens/analyser/internal/logstats"
 	"github.com/0xmex/ravens/analyser/internal/modperf"
 	"github.com/0xmex/ravens/analyser/internal/modpkg"
+	"github.com/0xmex/ravens/analyser/internal/nearby"
 	"github.com/0xmex/ravens/analyser/internal/startup"
 )
 
@@ -57,11 +59,13 @@ type session struct {
 	msgs             *logmsg.Collector
 	start            startup.Collector
 	mods             *modperf.Collector // other mods' performance lines
+	near             *nearby.Collector  // log messages around Huginn's hitches
 }
 
 func read(in Input) (*session, error) {
 	r := logfile.NewReader(in.R)
-	s := &session{path: in.Name, addons: addons.Set{}, msgs: logmsg.NewCollector(), mods: modperf.NewCollector()}
+	s := &session{path: in.Name, addons: addons.Set{}, msgs: logmsg.NewCollector(), mods: modperf.NewCollector(),
+		near: nearby.NewCollector()}
 	// The engine lists the addons twice: "Available addons:" (everything in -addonsDir) and then "Loaded addons:"
 	// (the modset). Seen on the test server, 6 December 2026: 243 available, 11 loaded.
 	available, loaded := addons.Set{}, addons.Set{}
@@ -78,6 +82,7 @@ func read(in Input) (*session, error) {
 		s.msgs.Add(e)
 		s.start.Add(e)
 		s.mods.Add(e)
+		s.near.Add(e)
 		switch e.Channel {
 		case "ENGINE":
 			if !s.hasCLI && strings.HasPrefix(e.Text, cliparams.Prefix) {
@@ -101,6 +106,10 @@ func read(in Input) (*session, error) {
 					l.Time = e.Time
 				}
 				s.huginn = append(s.huginn, l)
+				if l.Kind == "hitch" && e.HasTime {
+					delay, _ := l.Float("delay")
+					s.near.Hitch(e.LineNo, e.Time, time.Duration(delay)*time.Millisecond)
+				}
 			}
 		case "DEFAULT":
 			if sm, ok := logstats.Parse(e.Text); ok {
@@ -383,6 +392,7 @@ func printHuginn(p func(string, ...any), s *session) {
 			if x.HasEvents {
 				p("      %s", eventsText(x))
 			}
+			printNear(p, s.near.By[x.LineNo])
 		}
 		printHitchEvents(p, h)
 	}
@@ -930,3 +940,51 @@ func offset(d time.Duration) string {
 }
 
 func mb(kb int64) string { return fmt.Sprintf("%.1f MB", float64(kb)/1024) }
+
+// printNear prints the log messages around one hitch, a line each, with the time from the first hitch frame.
+func printNear(p func(string, ...any), n nearby.Near) {
+	if n.Total == 0 {
+		return
+	}
+	more := ""
+	if n.Kinds > len(n.Lines) {
+		more = fmt.Sprintf(", the %d loudest kinds", len(n.Lines))
+	}
+	if n.Cut {
+		more += ", the earliest are missing (flood)"
+	}
+	noun := "messages"
+	if n.Total == 1 {
+		noun = "message"
+	}
+	p("      logged from %s before to Huginn's line: %d %s%s", nearby.Before, n.Total, noun, more)
+	for _, l := range n.Lines {
+		times := ""
+		if l.Count > 1 {
+			times = fmt.Sprintf(" (%dx)", l.Count)
+		}
+		off := math.Round(float64(l.OffsetMs)/100) / 10
+		if off == 0 {
+			off = 0 // no "-0.0"
+		}
+		p("        %+6.1f s  %s%s%s  (line %d)", off, levelTag(l.Channel, l.Level), cutText(l.Text, 120), times, l.LineNo)
+	}
+}
+
+// levelTag is the channel and level as the log writes them, e.g. "SCRIPT (E): ".
+func levelTag(channel string, level byte) string {
+	if level == 0 {
+		return channel + ": "
+	}
+	return fmt.Sprintf("%s (%c): ", channel, level)
+}
+
+// cutText shortens s to n characters.
+func cutText(s string, n int) string {
+	s = strings.Join(strings.Fields(s), " ")
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return string(r[:n-1]) + "…"
+}

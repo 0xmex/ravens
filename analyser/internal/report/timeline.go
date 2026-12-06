@@ -10,6 +10,7 @@ import (
 
 	"github.com/0xmex/ravens/analyser/internal/huginn"
 	"github.com/0xmex/ravens/analyser/internal/logmsg"
+	"github.com/0xmex/ravens/analyser/internal/nearby"
 )
 
 // TimelineVersion is the format version of the timeline data (the charts of the web page and chart.html).
@@ -196,7 +197,7 @@ func (a *Analysis) Timeline() *Timeline {
 		if x.Time.IsZero() {
 			continue
 		}
-		e := TEvent{T: wall(x.Time), Kind: "hitch", Ms: x.Ms, Line: x.LineNo, Text: eventsText(x)}
+		e := TEvent{T: wall(x.Time), Kind: "hitch", Ms: x.Ms, Line: x.LineNo, Text: eventsText(x) + nearText(a.s.near.By[x.LineNo])}
 		if len(x.Mods) > 0 {
 			e.Mod = x.Mods[0].Name
 		}
@@ -358,4 +359,18 @@ func (a *Analysis) TimelineJSON(w io.Writer) error {
 	}
 	_, err = w.Write(append(b, '\n'))
 	return err
+}
+
+// nearText sums up the messages around a hitch for the event table: their number and the first-ranked one.
+func nearText(n nearby.Near) string {
+	if n.Total == 0 {
+		return ""
+	}
+	best := n.Lines[0]
+	for _, l := range n.Lines[1:] {
+		if nearby.Rank(l) > nearby.Rank(best) {
+			best = l
+		}
+	}
+	return fmt.Sprintf(" · %d log messages around it, e.g. %s%s", n.Total, levelTag(best.Channel, best.Level), cutText(best.Text, 160))
 }

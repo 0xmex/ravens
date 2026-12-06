@@ -14,6 +14,7 @@ import (
 	"github.com/0xmex/ravens/analyser/internal/logfile"
 	"github.com/0xmex/ravens/analyser/internal/logmsg"
 	"github.com/0xmex/ravens/analyser/internal/modpkg"
+	"github.com/0xmex/ravens/analyser/internal/nearby"
 )
 
 // SchemaVersion is the version of the findings.json layout; it grows only when fields change meaning or go away.
@@ -152,8 +153,27 @@ type jsonHitch struct {
 	Before10s map[string]int `json:"before_10s,omitempty"`
 	Mods      map[string]int `json:"mods,omitempty"`
 	Entities  *int           `json:"entities_with_prefab,omitempty"`
+	LogAround *jsonNear      `json:"log_around,omitempty"`
 	Evidence  string         `json:"evidence"`
 }
+
+// jsonNear is what was logged from 2 s before a hitch to Huginn's line, normalized and redacted like the messages.
+type jsonNear struct {
+	Messages int            `json:"messages"`
+	Kinds    int            `json:"kinds"`
+	Lines    []jsonNearLine `json:"lines"`
+}
+
+type jsonNearLine struct {
+	OffsetS float64 `json:"offset_s"` // from the first hitch frame
+	Count   int     `json:"count"`
+	Level   string  `json:"level"`
+	Text    string  `json:"text"`
+	Line    int     `json:"line"`
+}
+
+// nearInJSON is how many message kinds a hitch lists in findings.json.
+const nearInJSON = 5
 
 type jsonGrowth struct {
 	Addon   string   `json:"addon"`
@@ -281,6 +301,7 @@ func (a *Analysis) jsonPerformance() *jsonPerf {
 }
 
 func (a *Analysis) jsonHuginn() *jsonHuginn {
+	red := newRedactor(a.msgs)
 	h := a.s.hgn
 	j := &jsonHuginn{Version: h.ModVersion, Settings: h.Config, Minutes: h.Minutes, WorstMs: r1(h.WorstMs), SelfMs: h.SelfMs,
 		HitchEvents: max(h.Events, len(h.Hitches)), Events: h.EventTotals}
@@ -302,6 +323,14 @@ func (a *Analysis) jsonHuginn() *jsonHuginn {
 		if c := huginn.Nearest(h.Censuses, x.Time, censusNearLimit); c >= 0 {
 			n := h.Censuses[c].WithPrefab()
 			jh.Entities = &n
+		}
+		if n := a.s.near.By[x.LineNo]; n.Total > 0 {
+			jn := &jsonNear{Messages: n.Total, Kinds: n.Kinds}
+			for _, l := range nearForJSON(n.Lines) {
+				jn.Lines = append(jn.Lines, jsonNearLine{OffsetS: r1(float64(l.OffsetMs) / 1000), Count: l.Count,
+					Level: nearLevel(l.Level), Text: red.text(shorten(logmsg.Normalize(l.Text), evidenceLen)), Line: l.LineNo})
+			}
+			jh.LogAround = jn
 		}
 		j.Hitches = append(j.Hitches, jh)
 	}
@@ -474,3 +503,25 @@ func short(s string) string {
 
 func r1(x float64) float64 { return math.Round(x*10) / 10 }
 func r2(x float64) float64 { return math.Round(x*100) / 100 }
+
+// nearForJSON keeps the first nearInJSON kinds in the order nearby ranked them: errors and exceptions first.
+func nearForJSON(ls []nearby.Line) []nearby.Line {
+	if len(ls) <= nearInJSON {
+		return ls
+	}
+	keep := append([]nearby.Line(nil), ls...)
+	sort.SliceStable(keep, func(i, j int) bool { return nearby.Rank(keep[i]) > nearby.Rank(keep[j]) })
+	keep = keep[:nearInJSON]
+	sort.SliceStable(keep, func(i, j int) bool { return keep[i].LineNo < keep[j].LineNo })
+	return keep
+}
+
+func nearLevel(l byte) string {
+	switch l {
+	case 'E', 'F':
+		return "error"
+	case 'W':
+		return "warning"
+	}
+	return "info"
+}
