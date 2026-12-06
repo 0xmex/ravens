@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.6] - 2026-12-07 (Script-Budget)
+
 ### Hinzugefügt
 - Muninn-Seite: Reiter **Script budget** für eine Sitzung. Er nimmt das Modset aus dem Log und den Verbrauch jeder
   Mod aus den Community-Daten (ravens-data) und zeigt beide Script-Limits als Balken: die sieben größten Mods

@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.6] - 2026-12-07 (script budget)
+
 ### Added
 - Muninn page: tab **Script budget** for a session. It takes the modset from the log and what each mod takes from
   the community data (ravens-data) and shows both script limits as bars: the seven largest mods in colour, the
