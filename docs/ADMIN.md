@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.10.1)
+# Ravens: admin guide (0.11.0)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It measures on the serve
 Clients load it too; their game measures only for players who switch it on themselves (see "Client probe" below). Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.10.1
+SCRIPT       : HGN 1 start version=0.11.0
 SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1 clients=1
 ```
 
@@ -455,13 +455,15 @@ between neighbours with their 95 % ranges and verdicts, the modset changes, and 
 6. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
    minute costs frame time for every line.
 
-## Known limits of 0.10.1
+## Known limits of 0.11.0
 
 - Start-up costs per mod: `muninn initcost` needs a local dedicated server; on a rented server only by comparing
   sessions (see "Finding a heavy mod"). Its world load per mod is rough (hundreds of ms of noise); files, classes
   and static memory are exact. Tested with the Linux dedicated server only.
-- Messages without a script path, `$Mod:` path or a mod's resource stay `unknown`; Muninn does not guess from
-  names. The game's own packages are not read, so a path no mod ships counts as the game's.
+- Messages without a script path, `$Mod:` path, a mod's resource, a `[Tag]` that matches a mod's script names or a
+  file being loaded that only one mod ships stay `unknown`. The `[Tag]` rule is the only guess by names (mods
+  print the tag they name their scripts with). The game's own packages are not read, so a path no mod ships counts
+  as the game's.
 - The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays
   invisible.
 - Entities per addon go by prefab, not by the script that spawned them (see above).

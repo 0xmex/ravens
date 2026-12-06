@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-06 (community data)
+
 ### Changed
 - Memory is labelled as what it is: the `Mem:` value of `-logStats` counts only what the engine tracks, several
   times less than the server process uses (187 MB against 1.3 GB on an idle vanilla server). The report and the
