@@ -155,6 +155,12 @@
   Muninn `internal/report/clients.go`. Open: Ben's Workbench resources (system entry, tab layout, SettingsSuperMenu
   override, string tables) and the join test.
 
+- Script limits (6 December 2026, for 1.9.0): Muninn recognizes both limits in a failed start (findings
+  `script_limit_crash`, `init_budget_exceeded`); `muninn initcost -limits` measures the headroom with the probe addon
+  `RavensProbe/` (GUID 6B0D0E38E04B6D22, created in Workbench; its `resourceDatabase.rdb` is committed because the
+  server only compiles scripts in folders the rdb knows; `analyser/internal/initcost/probe/` holds copies, a test
+  checks they match). See docs/DESIGN.md "Script limits".
+
 ## Workflow
 
 - Plan mode before engine work. Small steps, Ben compiles and tests, then continue.

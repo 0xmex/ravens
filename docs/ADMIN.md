@@ -297,7 +297,30 @@ and no script can read them, so Huginn cannot report them; Muninn recognizes bot
 In both cases the file the errors or the stack trace name is not the cause: it is only what came last, often a
 vanilla file. A server that worked can stop starting after a mod update that adds a few functions.
 
-What helps: leave out a script-heavy mod (compare with `muninn initcost`), or add a mod that frees part of
+**How much room is left: `muninn initcost -limits`.** With `-limits`, initcost also measures both limits: for the
+full modset, without mods, and without each mod. It loads a small probe addon (RavensProbe, shipped inside Muninn,
+never published) after the mods with a generated script of n probe declarations and searches the largest n that
+still starts; each probe start stops as soon as the scripts are set up (2 to 5 seconds), a search takes about 10 to
+20 of them. The result is a table at the end of `initcost.txt`:
+
+```
+SCRIPT LIMITS (shared by vanilla and all mods; units: probe declarations, see docs/ADMIN.md)
+  functions and generic types (a crash in #InitGlobals when exceeded):
+    free with all mods: 2867 of 4557 that vanilla leaves (the mods take +1690 (37%))
+  static initializers ("Too many instructions per function" when exceeded):
+    free with all mods: 778 of 774 that vanilla leaves (the mods take -4 (-1%))
+
+  left out (with the mods that need it)                functions/types   static initializers
+  ...
+```
+
+The unit is the probe's declaration: for the first limit a new class with an `array<ref>` of itself (vanilla 1.9
+leaves room for 4557, the same as the 4,560 of the BI ticket below), for the second a static array. Use the
+numbers to compare: how much a mod takes against the room left. A negative share means the mod frees room, which
+happens when it replaces vanilla scripts. The free room with all mods is what a new mod may take; a script-heavy
+mod can take a few hundred of the first limit.
+
+What helps: leave out a script-heavy mod (compare with `muninn initcost -limits`), or add a mod that frees part of
 vanilla's share, such as [InitGlobals Budget Fix](https://reforger.armaplatform.com/workshop/B8ED52DBF80F518C) (a
 third-party mod that overrides vanilla scripts; check it after every game update).
 

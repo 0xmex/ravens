@@ -56,6 +56,7 @@ type Options struct {
 	Timeout   time.Duration
 	Read      bool // evaluate the runs in Out again, start nothing
 	KeepMods  bool // keep the mods the server downloaded into Cache during this measurement
+	Limits    bool // also measure the headroom of the script limits (limits.go), for the full modset and per mod
 }
 
 // run is one server start.
@@ -72,6 +73,7 @@ type run struct {
 	game    startup.Module
 	loadMs  float64 // Game::LoadEntities
 	err     error
+	lim     *limits // with Options.Limits
 }
 
 var vanillaGUIDs = map[string]bool{"58D0FB3206B6F859": true, "5614BBCCBB55ED1C": true}
@@ -118,6 +120,8 @@ func Measure(o Options, w io.Writer) error {
 	defer signal.Stop(interrupt)
 
 	plan := []*run{{label: "full-1"}}
+	var fullLim *limits // the full modset's headroom, the hint for the other searches
+	var probe *prober
 	var pkgs []modpkg.Package
 	var collections []string
 	planned := false
@@ -210,6 +214,11 @@ func Measure(o Options, w io.Writer) error {
 			}
 			total = len(plan)
 		}
+		if o.Limits && r.err == nil && r.skipped == "" && !r.first {
+			if err := limitsFor(o, out, r, &fullLim, &probe, interrupt, w); err != nil {
+				return err
+			}
+		}
 	}
 	for _, g := range mods {
 		if names[g] == "" {
@@ -219,8 +228,55 @@ func Measure(o Options, w io.Writer) error {
 
 	var text strings.Builder
 	result(&text, scenario, out, plan, names, pkgs, mods, collections)
+	if o.Limits {
+		limitsTable(&text, plan, names)
+	}
 	io.WriteString(w, "\n"+text.String())
 	return os.WriteFile(filepath.Join(out, "initcost.txt"), []byte(text.String()), 0o644)
+}
+
+// limitsFor measures (or with Read: reads) the script limits of one run: the first full start, the start without
+// mods and every start without a mod.
+func limitsFor(o Options, out string, r *run, fullLim **limits, probe **prober, interrupt chan os.Signal, w io.Writer) error {
+	isFull := r.target == "" && r.label != "vanilla" && r.world == ""
+	if isFull && *fullLim != nil || r.target == "" && r.label != "vanilla" && !isFull {
+		return nil // the full modset is measured once
+	}
+	dir := filepath.Join(out, r.label)
+	if o.Read {
+		r.lim = readLimits(dir)
+	} else {
+		if *probe == nil {
+			p, err := newProber(o, out)
+			if err != nil {
+				return err
+			}
+			*probe = p
+		}
+		hint := limits{Types: 2000, Statics: 400}
+		if *fullLim != nil {
+			hint = **fullLim
+		}
+		fmt.Fprintf(w, "      script limits ... ")
+		t := time.Now()
+		l := (*probe).measure(r.mods, hint, interrupt)
+		if l.Error == errInterrupted.Error() {
+			fmt.Fprintln(w, "interrupted, the server is stopped")
+			return errInterrupted
+		}
+		r.lim = &l
+		saveLimits(dir, l)
+		if l.Error != "" {
+			fmt.Fprintf(w, "failed: %s\n", l.Error)
+		} else {
+			fmt.Fprintf(w, "functions/types %d, static initializers %d (%d starts, %s)\n", l.Types, l.Statics, l.Starts,
+				time.Since(t).Round(time.Second))
+		}
+	}
+	if isFull && r.lim != nil && r.lim.Error == "" {
+		*fullLim = r.lim
+	}
+	return nil
 }
 
 // modset reads the config (or builds one from Mods) and returns it with the mod GUIDs in order and their names.
