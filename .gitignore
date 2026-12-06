@@ -27,3 +27,6 @@ __pycache__/
 
 # RavensProbe: the probe scripts muninn writes for a measurement
 /RavensProbe/Scripts/
+# ...but the probe's database is needed: Muninn embeds it (analyser/internal/initcost/limits.go)
+!/RavensProbe/resourceDatabase.rdb
+!/analyser/internal/initcost/probe/resourceDatabase.rdb
