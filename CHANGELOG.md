@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-06 (messages per mod, mod packages, huginn.json)
+
 ### Added
 - Muninn counts the log's warnings, errors and script exceptions, at start-up (until the world is loaded) and while
   running, groups repeated messages, and names the loudest ones with their rate per minute (new section MESSAGES).

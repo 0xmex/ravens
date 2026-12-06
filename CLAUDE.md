@@ -129,7 +129,7 @@
 - Muninn 0.6.0 (6 December 2026, released): `report.txt` and `findings.json` (schema 1, `internal/report/
   json.go`), `-o`/`-n`/`-intervals`/`-hitches`, web button with two fields and `muninn.analyse`; `tools/web-parity.sh` compares both files. Huginn only
   changes its version number.
-- 0.7.0 (6 December 2026, not released yet): messages per mod (`internal/logmsg`), mod packages (`internal/pak`,
+- 0.7.0 (6 December 2026, released): messages per mod (`internal/logmsg`), mod packages (`internal/pak`,
   `internal/modpkg`, `muninn -addons`, page mod folder picker), Huginn's `$profile:huginn.json` (on the server
   `<-profile>/profile/huginn.json`, Ben chose it after `$profile:../` turned out to lack FileExists/OpenFile).
   Engine lessons: `FileIO.FindFiles` only sees real folders, Huginn cannot list mod scripts; the running phase

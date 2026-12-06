@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.7.0] - 2026-12-06 (Meldungen pro Mod, Mod-Pakete, huginn.json)
+
 ### Neu
 - Muninn zählt die Warnungen, Fehler und Script-Exceptions im Log, beim Start (bis die Welt geladen ist) und im
   Betrieb, fasst wiederholte Meldungen zusammen und nennt die lautesten mit ihrer Rate pro Minute (neuer Abschnitt
