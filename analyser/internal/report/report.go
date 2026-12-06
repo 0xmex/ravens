@@ -14,7 +14,9 @@ import (
 	"github.com/0xmex/ravens/analyser/internal/cliparams"
 	"github.com/0xmex/ravens/analyser/internal/huginn"
 	"github.com/0xmex/ravens/analyser/internal/logfile"
+	"github.com/0xmex/ravens/analyser/internal/logmsg"
 	"github.com/0xmex/ravens/analyser/internal/logstats"
+	"github.com/0xmex/ravens/analyser/internal/modpkg"
 )
 
 // Version is the Ravens version; Huginn and Muninn share one number (CHANGELOG.md).
@@ -24,6 +26,7 @@ const Version = "0.6.1"
 type Input struct {
 	Name string
 	R    io.Reader
+	Mods ModSource // downloaded mod packages, nil if none were given
 }
 
 const (
@@ -49,11 +52,12 @@ type session struct {
 	lines   int
 
 	addonsFromHuginn bool // addon list from Huginn's addon lines, not the gproj lines
+	msgs             *logmsg.Collector
 }
 
 func read(in Input) (*session, error) {
 	r := logfile.NewReader(in.R)
-	s := &session{path: in.Name, addons: addons.Set{}}
+	s := &session{path: in.Name, addons: addons.Set{}, msgs: logmsg.NewCollector()}
 	// The engine lists the addons twice: "Available addons:" (everything in -addonsDir) and then "Loaded addons:"
 	// (the modset). Seen on the test server, 6 December 2026: 243 available, 11 loaded.
 	available, loaded := addons.Set{}, addons.Set{}
@@ -67,6 +71,7 @@ func read(in Input) (*session, error) {
 			return nil, err
 		}
 		s.lines++
+		s.msgs.Add(e)
 		switch e.Channel {
 		case "ENGINE":
 			if !s.hasCLI && strings.HasPrefix(e.Text, cliparams.Prefix) {
@@ -136,24 +141,29 @@ type Analysis struct {
 	sum      logstats.Summary // Worst holds up to max(worstN, opts.Intervals) samples
 	findings []Finding        // the requirement hints
 	opts     Options
+	msgs     logmsg.Summary
+	pkgs     []modpkg.Package // read from Input.Mods, nil without
+	missing  []string         // modset GUIDs without a package (only with Input.Mods)
 }
 
 // Options set the length of the lists in findings.json. The text report does not change with them.
 type Options struct {
 	Intervals int `json:"worst_intervals"` // worst -logStats intervals
 	Hitches   int `json:"hitches"`         // Huginn hitches, worst first
+	Messages  int `json:"messages"`        // loudest message groups
 }
 
 // MaxList is the longest list Options allow, so findings.json stays small enough for a chat.
 const MaxList = 100
 
 // DefaultOptions are the list lengths used when none are given.
-var DefaultOptions = Options{Intervals: 10, Hitches: 10}
+var DefaultOptions = Options{Intervals: 10, Hitches: 10, Messages: 10}
 
 // Check returns an error when a list length is outside 0..MaxList (0 leaves the list out).
 func (o Options) Check() error {
-	if o.Intervals < 0 || o.Intervals > MaxList || o.Hitches < 0 || o.Hitches > MaxList {
-		return fmt.Errorf("list lengths must be between 0 and %d (intervals %d, hitches %d)", MaxList, o.Intervals, o.Hitches)
+	if o.Intervals < 0 || o.Intervals > MaxList || o.Hitches < 0 || o.Hitches > MaxList || o.Messages < 0 || o.Messages > MaxList {
+		return fmt.Errorf("list lengths must be between 0 and %d (intervals %d, hitches %d, messages %d)", MaxList,
+			o.Intervals, o.Hitches, o.Messages)
 	}
 	return nil
 }
@@ -171,7 +181,14 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 		return nil, fmt.Errorf("%s: %w", in.Name, err)
 	}
 	sum := logstats.Summarize(s.samples, max(worstN, opts.Intervals))
-	return &Analysis{s: s, sum: sum, findings: hints(s, sum), opts: opts}, nil
+	a := &Analysis{s: s, sum: sum, findings: hints(s, sum), opts: opts}
+	a.pkgs, a.missing = loadPackages(in.Mods, s)
+	var ix *modpkg.Index
+	if a.pkgs != nil {
+		ix = modpkg.NewIndex(a.pkgs)
+	}
+	a.msgs = s.msgs.Summarize(ix)
+	return a, nil
 }
 
 // Run prints the report of one session.
@@ -216,8 +233,12 @@ func (a *Analysis) Text(w io.Writer) error {
 		p("  ok (stats every %s or finer, dated timestamps)", time.Duration(recommendedLogStats)*time.Millisecond)
 	}
 
+	a.printModset(p)
+
 	p("")
 	printHuginn(p, s)
+
+	a.printMessages(p)
 
 	p("")
 	p("SERVER PERFORMANCE (-logStats)")

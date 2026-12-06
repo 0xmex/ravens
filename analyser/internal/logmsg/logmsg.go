@@ -74,6 +74,7 @@ var (
 	// first -logStats line, else Huginn's start line.
 	numRe      = regexp.MustCompile(`0x[0-9A-Fa-f]+|\d+(\.\d+)?`)
 	guidRe     = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}`)
+	uuidRe     = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
 	atPathRe   = regexp.MustCompile(`@"((?i:scripts)/[^",]+\.c)`)
 	stackRe    = regexp.MustCompile(`^((?i:scripts)/\S+\.c):\d+`)
 	playerRe   = regexp.MustCompile(`### (?:Creating|Updating) player: .*?Name=([^,]*)(?:,|$)`)
@@ -258,8 +259,9 @@ func skip(e logfile.Entry) bool {
 	return false
 }
 
-// normalize replaces numbers and hex values by N, keeping resource GUIDs.
+// normalize replaces UUIDs (identity IDs) by <id> and numbers and hex values by N, keeping resource GUIDs.
 func normalize(s string) string {
+	s = uuidRe.ReplaceAllString(s, "<id>")
 	guids := guidRe.FindAllString(s, -1)
 	s = guidRe.ReplaceAllString(s, "\x01")
 	s = numRe.ReplaceAllString(s, "N")

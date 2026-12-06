@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"github.com/0xmex/ravens/analyser/internal/modpkg"
 	"strings"
 	"testing"
 	"time"
@@ -161,8 +162,8 @@ func logText(mods []string, maxes []float64) string {
 
 func TestCompare(t *testing.T) {
 	ins := []Input{
-		{"a/console.log", strings.NewReader(logText([]string{"Keep_AAAA", "Heavy_BBBB"}, []float64{40, 40, 40, 300}))},
-		{"b/console.log", strings.NewReader(logText([]string{"Keep_AAAA"}, []float64{20, 20, 20, 20}))},
+		{Name: "a/console.log", R: strings.NewReader(logText([]string{"Keep_AAAA", "Heavy_BBBB"}, []float64{40, 40, 40, 300}))},
+		{Name: "b/console.log", R: strings.NewReader(logText([]string{"Keep_AAAA"}, []float64{20, 20, 20, 20}))},
 	}
 	var out bytes.Buffer
 	if err := Compare(ins, &out); err != nil {
@@ -189,7 +190,7 @@ func TestRunHuginnSection(t *testing.T) {
 		"2026-12-05 20:01:30.200 SCRIPT       : HGN 1 hitch delay=5100 ms=212 n=1 base=16.7 players=3 ai=-1 worst=18,90,17,212,17,18,17,18 frames=60,59,60,52,60,60,60,60\n" +
 		"2026-12-05 20:02:00.000 SCRIPT       : HGN 1 min s=60 frames=3540 worst=212.4 n50=4 n100=1 hitches=1 self=1\n"
 	var out bytes.Buffer
-	if err := Run(Input{"console.log", strings.NewReader(txt)}, &out); err != nil {
+	if err := Run(Input{Name: "console.log", R: strings.NewReader(txt)}, &out); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{"version      0.1.0", "2 minutes, 7140 frames, 59.5 FPS", "212.4 ms (minute ending 20:02:00)",
@@ -216,7 +217,7 @@ func censusLog() string {
 
 func TestRunCensus(t *testing.T) {
 	var out bytes.Buffer
-	if err := Run(Input{"console.log", strings.NewReader(censusLog())}, &out); err != nil {
+	if err := Run(Input{Name: "console.log", R: strings.NewReader(censusLog())}, &out); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
@@ -238,8 +239,8 @@ func TestRunCensus(t *testing.T) {
 
 func TestCompareCensus(t *testing.T) {
 	ins := []Input{
-		{"a/console.log", strings.NewReader(censusLog())},
-		{"b/console.log", strings.NewReader(logText([]string{"Keep_AAAA"}, []float64{20, 20}))},
+		{Name: "a/console.log", R: strings.NewReader(censusLog())},
+		{Name: "b/console.log", R: strings.NewReader(logText([]string{"Keep_AAAA"}, []float64{20, 20}))},
 	}
 	var out bytes.Buffer
 	if err := Compare(ins, &out); err != nil {
@@ -260,14 +261,14 @@ func TestLoadedAddonsOnly(t *testing.T) {
 		"2026-12-06 20:00:00.100 ENGINE       : GameProject load\n" +
 		"2026-12-06 20:00:00.100  ENGINE       : Loaded addons:\n" +
 		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/Used_AAAA/addon.gproj' guid: 'AAAA'\n"
-	s, err := read(Input{"console.log", strings.NewReader(txt)})
+	s, err := read(Input{Name: "console.log", R: strings.NewReader(txt)})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(s.addons) != 1 || s.addons["AAAA"].Name != "Used" {
 		t.Errorf("addons %+v", s.addons)
 	}
-	s, _ = read(Input{"console.log", strings.NewReader(strings.Split(txt, "2026-12-06 20:00:00.100")[0])})
+	s, _ = read(Input{Name: "console.log", R: strings.NewReader(strings.Split(txt, "2026-12-06 20:00:00.100")[0])})
 	if len(s.addons) != 2 {
 		t.Errorf("without the loaded block, want the available ones: %+v", s.addons)
 	}
@@ -281,7 +282,7 @@ func TestRunEvents(t *testing.T) {
 		"2026-12-06 20:01:50.000 SCRIPT       : HGN 1 hitch delay=5000 ms=200 n=1 base=16.7 players=1 ai=6 worst=18,200,18,18,18,18 frames=60,40,60,60,60,60 evh=edit:2 ev10=- evmods=DCOAI:2\n" +
 		"2026-12-06 20:02:00.000 SCRIPT       : HGN 1 min s=60 frames=3500 worst=300 n50=2 n100=2 hitches=2 self=1 ev=spawn:30,death:4\n"
 	var out bytes.Buffer
-	if err := Run(Input{"console.log", strings.NewReader(txt)}, &out); err != nil {
+	if err := Run(Input{Name: "console.log", R: strings.NewReader(txt)}, &out); err != nil {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
@@ -307,7 +308,7 @@ func TestFindingsJSON(t *testing.T) {
 		txt += fmt.Sprintf("2026-12-06 20:%02d:00.000 DEFAULT      : FPS: 59.0, frame time (avg: 16.9 ms, min: 2.0 ms, max: %d.0 ms, mean: 16.9 ms, median: 16.8 ms), Mem: 1000 kB, Player: 3, AI: 50, AIChar: 40, Veh: 2 (0), Proj (S: 0, M: 0, G: 0 | 0), Streaming(Dynam: 900, Static: 7000, Disabled: 20 | New: 0, Del: 0, Bump: 0)\n", i+1, 20+i*30)
 	}
 	txt += censusLog()[strings.Index(censusLog(), "\n")+1:] // Huginn lines without the header
-	a, err := Analyse(Input{"/home/someone/profile/logs/logs_2026-12-06_20-00-00/console.log", strings.NewReader(txt)})
+	a, err := Analyse(Input{Name: "/home/someone/profile/logs/logs_2026-12-06_20-00-00/console.log", R: strings.NewReader(txt)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +335,7 @@ func TestFindingsJSON(t *testing.T) {
 	if strings.Join(f.Parameters, " ") != "-server x -logStats 60000 -logTime datetime -profile …/profile -publicAddress *** -rconPassword ***" {
 		t.Errorf("parameters %q", f.Parameters)
 	}
-	if len(f.Modset) != 1 || f.Modset[0] != (jsonAddon{"ModA", "AAAA000000000001"}) {
+	if len(f.Modset) != 1 || f.Modset[0].Name != "ModA" || f.Modset[0].GUID != "AAAA000000000001" {
 		t.Errorf("modset %+v", f.Modset)
 	}
 	p := f.Performance
@@ -363,7 +364,7 @@ func TestFindingsJSON(t *testing.T) {
 
 func TestFindingsOptions(t *testing.T) {
 	txt := logText([]string{"Keep_AAAA"}, []float64{40, 300, 50, 60, 70})
-	a, err := AnalyseWith(Input{"console.log", strings.NewReader(txt)}, Options{Intervals: 2, Hitches: 0})
+	a, err := AnalyseWith(Input{Name: "console.log", R: strings.NewReader(txt)}, Options{Intervals: 2, Hitches: 0})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +372,7 @@ func TestFindingsOptions(t *testing.T) {
 	if len(f.Performance.WorstIntervals) != 2 || f.Performance.WorstIntervals[0].FrameMaxMs != 300 || f.Limits.Intervals != 2 {
 		t.Errorf("intervals %+v limits %+v", f.Performance.WorstIntervals, f.Limits)
 	}
-	d, err := Analyse(Input{"console.log", strings.NewReader(txt)})
+	d, err := Analyse(Input{Name: "console.log", R: strings.NewReader(txt)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -382,8 +383,101 @@ func TestFindingsOptions(t *testing.T) {
 		t.Errorf("options changed the text report:\n%s\nwant:\n%s", text.String(), want.String())
 	}
 	for _, bad := range []Options{{Intervals: -1}, {Hitches: MaxList + 1}} {
-		if _, err := AnalyseWith(Input{"console.log", strings.NewReader(txt)}, bad); err == nil {
+		if _, err := AnalyseWith(Input{Name: "console.log", R: strings.NewReader(txt)}, bad); err == nil {
 			t.Errorf("%+v accepted", bad)
 		}
+	}
+}
+
+// fakeMods is a ModSource with fixed packages.
+type fakeMods []modpkg.Package
+
+func (f fakeMods) Packages(guids []string) []modpkg.Package {
+	var out []modpkg.Package
+	for _, p := range f {
+		for _, g := range guids {
+			if p.GUID == g {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
+func messagesLog() string {
+	txt := "Log /home/someone/profile/logs/logs_2026-12-06_20-00-00/console.log started at 2026-12-06 20:00:00 (2026-12-06 19:00:00 UTC)\n" +
+		"2026-12-06 20:00:00.000 ENGINE       : CLI Params: -server x -logStats 10000 -logTime datetime\n" +
+		"2026-12-06 20:00:00.100  ENGINE       : Loaded addons:\n" +
+		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/DemoMod_AAAA000000000001/addon.gproj' guid: 'AAAA000000000001'\n" +
+		"2026-12-06 20:00:00.100   ENGINE       : gproj: '/a/Gone_BBBB000000000002/addon.gproj' guid: 'BBBB000000000002'\n" +
+		"2026-12-06 20:00:01.000 DEFAULT   (E): Unknown class 'SCR_Thing' at offset 12(0xc)\n" +
+		"2026-12-06 20:00:02.000 PROFILING    : Entities load took: 200.0 ms\n" +
+		"2026-12-06 20:00:03.000 NETWORK      : ### Creating player: PlayerId=1, Name=Jane Doe\n" +
+		"2026-12-06 20:00:03.100 NETWORK      : ### Updating player: PlayerId=1, Name=Jane Doe, rplIdentity=0x0, IdentityId=0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0\n"
+	for i := 0; i < 700; i++ {
+		t := 4 + i
+		txt += fmt.Sprintf("2026-12-06 20:%02d:%02d.000 SCRIPT    (E): Virtual Machine Exception\n\nReason: NULL pointer to instance. Variable 'stats'\n\nClass:      'DEMO_Panel'\nFunction: 'GetValue'\nStack trace:\nScripts/Game/Demo/DemoPanel.c:8 Function GetValue\n", t/60, t%60)
+		txt += fmt.Sprintf("2026-12-06 20:%02d:%02d.500 SCRIPT       : INFO: player Jane Doe (playerID = 1 | UUID = 0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0) said 'hello' to 'Bob'\n", t/60, t%60)
+	}
+	return txt
+}
+
+func TestMessages(t *testing.T) {
+	mods := fakeMods{{GUID: "AAAA000000000001", ID: "DemoMod", Name: "Demo Mod", Version: "1.2.3",
+		Deps: []modpkg.Dep{{GUID: "58D0FB3206B6F859"}}, Scripts: []string{"scripts/Game/Demo/DemoPanel.c"}}}
+	a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(messagesLog()), Mods: mods})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var text bytes.Buffer
+	a.Text(&text)
+	out := text.String()
+	for _, want := range []string{
+		"MODSET (from the mod packages)",
+		"Demo Mod                         1.2.3      AAAA000000000001  1 scripts",
+		"! no package found for 1 mods of the modset: BBBB000000000002",
+		"MESSAGES (start-up: before the world was loaded)",
+		"start-up     errors 1, warnings 0, exceptions 0",
+		"DemoMod                      errors 0, warnings 0, exceptions 700",
+		"loudest while running:",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("text report misses %q:\n%s", want, out)
+		}
+	}
+	var js bytes.Buffer
+	a.JSON(&js)
+	raw := js.String()
+	for _, secret := range []string{"Jane", "0f1e2d3c", "someone", "'hello'", "'Bob'"} {
+		if strings.Contains(raw, secret) {
+			t.Errorf("findings.json contains %q", secret)
+		}
+	}
+	var f Findings
+	if err := json.Unmarshal(js.Bytes(), &f); err != nil {
+		t.Fatal(err)
+	}
+	m := f.Messages
+	if m == nil || !m.ModsKnown || m.Running.Exceptions != 700 || len(m.Loudest) != 4 || m.Loudest[0].Mod != "DemoMod" ||
+		m.Loudest[0].Level != "X" || m.Loudest[0].Via != "path" {
+		t.Fatalf("messages %+v", m)
+	}
+	if !strings.Contains(m.Loudest[1].Text, "player <player> (playerID = N | UUID = <id>) said '…' to '…'") {
+		t.Errorf("redacted text %q", m.Loudest[1].Text)
+	}
+	if !strings.Contains(m.Loudest[0].Text, "Variable 'stats'") && !strings.Contains(m.Loudest[0].Text, "Variable '…'") {
+		t.Errorf("exception text %q", m.Loudest[0].Text)
+	}
+	ids := map[string]bool{}
+	for _, x := range f.Findings {
+		ids[x.ID] = true
+	}
+	for _, id := range []string{"script_exceptions", "log_flood", "startup_errors"} {
+		if !ids[id] {
+			t.Errorf("finding %s missing: %+v", id, f.Findings)
+		}
+	}
+	if f.Modset[0].Version != "1.2.3" || f.Modset[1].Package != "missing" {
+		t.Errorf("modset %+v", f.Modset)
 	}
 }

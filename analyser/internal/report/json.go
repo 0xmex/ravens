@@ -12,6 +12,8 @@ import (
 
 	"github.com/0xmex/ravens/analyser/internal/huginn"
 	"github.com/0xmex/ravens/analyser/internal/logfile"
+	"github.com/0xmex/ravens/analyser/internal/logmsg"
+	"github.com/0xmex/ravens/analyser/internal/modpkg"
 )
 
 // SchemaVersion is the version of the findings.json layout; it grows only when fields change meaning or go away.
@@ -38,6 +40,7 @@ type Findings struct {
 	Modset      []jsonAddon `json:"modset,omitempty"`
 	Performance *jsonPerf   `json:"performance,omitempty"`
 	Huginn      *jsonHuginn `json:"huginn,omitempty"`
+	Messages    *jsonMsgs   `json:"messages,omitempty"`
 	Findings    []Finding   `json:"findings"`
 }
 
@@ -52,8 +55,43 @@ type jsonSession struct {
 }
 
 type jsonAddon struct {
-	Name string `json:"name"`
-	GUID string `json:"guid"`
+	Name       string   `json:"name"`
+	GUID       string   `json:"guid"`
+	ID         string   `json:"addon_id,omitempty"` // from the package (addon.gproj)
+	Version    string   `json:"version,omitempty"`
+	Requires   []string `json:"requires,omitempty"`    // GUIDs
+	RequiredBy []string `json:"required_by,omitempty"` // names of mods in the modset
+	Scripts    *int     `json:"scripts,omitempty"`
+	Package    string   `json:"package,omitempty"` // "missing" when -addons had no package for it, or what was not readable
+}
+
+type jsonMsgs struct {
+	ModsKnown      bool                  `json:"mods_known"` // messages mapped to mods through package script lists
+	RunningMinutes float64               `json:"running_minutes,omitempty"`
+	Startup        jsonCounts            `json:"startup"`
+	Running        jsonCounts            `json:"running"`
+	ByMod          map[string]jsonCounts `json:"by_mod,omitempty"` // running phase, warnings and up
+	Loudest        []jsonMsg             `json:"loudest"`
+}
+
+type jsonCounts struct {
+	Errors     int `json:"errors"`
+	Warnings   int `json:"warnings"`
+	Exceptions int `json:"exceptions"`
+	Other      int `json:"other"`
+}
+
+type jsonMsg struct {
+	Channel   string   `json:"channel"`
+	Level     string   `json:"level"` // E, W, X (script exception), - (plain line)
+	Text      string   `json:"text"`  // numbers as N, names and IDs removed
+	Mod       string   `json:"mod"`   // addon ID, vanilla or unknown
+	Via       string   `json:"via,omitempty"`
+	Running   int      `json:"running"`
+	PerMinute float64  `json:"per_minute,omitempty"`
+	Startup   int      `json:"startup"`
+	Line      int      `json:"line"`
+	Paths     []string `json:"paths,omitempty"`
 }
 
 type jsonPerf struct {
@@ -157,8 +195,29 @@ func (a *Analysis) Findings() Findings {
 			}
 		}
 	}
+	pkgByGUID := map[string]modpkg.Package{}
+	for _, p := range a.pkgs {
+		pkgByGUID[p.GUID] = p
+	}
+	missing := map[string]bool{}
+	for _, g := range a.missing {
+		missing[g] = true
+	}
+	req := requiredBy(a.pkgs)
 	for _, ad := range s.addons {
-		f.Modset = append(f.Modset, jsonAddon{Name: ad.Name, GUID: ad.GUID})
+		j := jsonAddon{Name: ad.Name, GUID: ad.GUID}
+		if p, ok := pkgByGUID[ad.GUID]; ok {
+			n := len(p.Scripts)
+			j.ID, j.Version, j.Scripts, j.Package = p.ID, p.Version, &n, p.Problem
+			for _, d := range p.Deps {
+				j.Requires = append(j.Requires, d.GUID)
+			}
+		} else if missing[ad.GUID] {
+			j.Package = "missing"
+		}
+		j.RequiredBy = req[ad.GUID]
+		sort.Strings(j.RequiredBy)
+		f.Modset = append(f.Modset, j)
 	}
 	sort.Slice(f.Modset, func(i, j int) bool {
 		return strings.ToLower(f.Modset[i].Name) < strings.ToLower(f.Modset[j].Name)
@@ -171,8 +230,13 @@ func (a *Analysis) Findings() Findings {
 		f.Huginn = a.jsonHuginn()
 	}
 
+	red := newRedactor(a.msgs)
+	if len(a.msgs.Groups) > 0 {
+		f.Messages = a.jsonMessages(red)
+	}
 	f.Findings = append([]Finding{}, a.findings...)
 	f.Findings = append(f.Findings, a.moreFindings()...)
+	f.Findings = append(f.Findings, a.messageFindings(red)...)
 	for i := range f.Findings {
 		if f.Findings[i].Evidence == nil && strings.HasPrefix(f.Findings[i].ID, "log") && s.hasCLI {
 			f.Findings[i].Evidence = []string{"command line: " + short(s.params.Shareable().String())}
@@ -334,6 +398,31 @@ func (a *Analysis) moreFindings() []Finding {
 		}
 	}
 	return out
+}
+
+func (a *Analysis) jsonMessages(red *redactor) *jsonMsgs {
+	m := a.msgs
+	counts := func(c logmsg.Counts) jsonCounts { return jsonCounts{c.Errors, c.Warnings, c.Exceptions, c.Other} }
+	j := &jsonMsgs{ModsKnown: m.ModsKnown, RunningMinutes: r1(m.RunningFor.Minutes()), Startup: counts(m.Startup),
+		Running: counts(m.Running), Loudest: []jsonMsg{}}
+	if len(m.PerMod) > 0 {
+		j.ByMod = map[string]jsonCounts{}
+		for k, c := range m.PerMod {
+			j.ByMod[k] = counts(c)
+		}
+	}
+	for _, g := range m.Groups {
+		if len(j.Loudest) == a.opts.Messages || g.Running == 0 {
+			break
+		}
+		jm := jsonMsg{Channel: g.Channel, Level: levelText(g), Text: red.text(shorten(g.Key, evidenceLen)), Mod: g.Mod,
+			Via: g.Via, Running: g.Running, PerMinute: r1(m.PerMinute(g.Running)), Startup: g.Startup, Line: g.FirstLine}
+		for _, p := range g.Paths {
+			jm.Paths = append(jm.Paths, red.text(p))
+		}
+		j.Loudest = append(j.Loudest, jm)
+	}
+	return j
 }
 
 // jsonTime formats a log time: with date and offset when the log has dates, the clock time otherwise.
