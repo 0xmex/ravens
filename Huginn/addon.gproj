@@ -13,6 +13,7 @@ GameProject {
       StringTableSource "{6B52600F5E1C75EF}Language/hgn_localization.st"
       Languages {
        LanguageDefinition "{623861A11AA5AD20}" {
+        Code "en_us"
         StringTableRuntime "{C0D6D04F0979811A}Language/hgn_localization.en_us.conf"
        }
        LanguageDefinition "{6B0D230558226E06}" {
