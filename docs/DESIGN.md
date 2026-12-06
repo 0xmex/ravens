@@ -183,6 +183,15 @@ Everything goes into console.log as compact lines, one timeline with `-logStats`
 
 ### 1b. Client probe (opt-in, decided 5 December 2026)
 
+**Status (6 December 2026, for 1.9.0):** built as described below, with these details: `HGN_ClientSettings`
+(`m_bSendPerf`), `HGN_SettingsSubMenu` binding a No/Yes spin box `SendPerf` like vanilla's bool settings,
+`HGN_ClientProbeSystem` (client-only `GameSystem`, wall-clock frames, 30 s warm-up, one summary per 60 s of frames,
+setting read once per minute), RPC `RpcAsk_HGN_ClientMinute` in a modded `SCR_PlayerController` (the sender is the
+controller's own player), `HGN_ClientHub` on the server (one report per 50 s and player, range checks, `drop=`
+count, `clients` switch in `huginn.json`). Lines `HGN 1 player` and `HGN 1 client`, see ADMIN.md. Memory is sent in
+MB; `System.GetFPS()` is not used (frames are counted). Muninn: CLIENTS section, findings, Client FPS chart, trend
+rows. Still to verify in game: client system from the join on, memory on Windows and consoles, platform at join.
+
 Every mod in the server's mod list is loaded by all clients (PC and consoles), so the mod can also measure on clients.
 Goal: tell server lag, client lag and network problems apart. The client only measures and sends rarely; the server
 collects, checks and writes everything.

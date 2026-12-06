@@ -9,6 +9,29 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Log-Meldungen um Huginns Hänger: Zu jedem Hänger listet der Bericht, was von 2 s davor bis zu Huginns Zeile
+  geloggt wurde (Fehler und Exceptions zuerst, mit ihrer Zeit relativ zum Hänger), `findings.json` enthält sie als
+  `log_around` (normalisiert und bereinigt), und die Ereignistabelle der Diagramme nennt die erste davon.
+- `muninn compare` unterscheidet echte Änderungen von Rauschen: Jede Änderung gegenüber der ersten Sitzung bekommt
+  einen 95-%-Bereich, berechnet durch Neuziehen der Sitzungen in Blöcken von etwa fünf Minuten, mit dem Urteil
+  echt, im Rauschen oder zu wenige Werte.
+- Trend: Ab drei Sitzungen zeigt `compare` jede Kennzahl als Sparkline über die Sitzungen, markiert Modset-Wechsel
+  und listet die echten Änderungen zwischen benachbarten Sitzungen mit dem Modset-Wechsel davor.
+- `findings.json` für `compare` (`"kind": "compare"`): Kennzahlen je Sitzung, Änderungen mit Bereichen und Urteilen,
+  Modset-Wechsel und die Befunde `regression`, `improvement`, `load_differs` und `too_short`. Das Programm schreibt
+  die Datei zusammen mit `report.txt` (`-o`, `-n`), die Seite speichert sie mit **Save findings.json**.
+- Client-Messung (freiwillig): Spieler können in einem neuen Reiter **Huginn** der Spieloptionen
+  **Leistungsdaten an den Server senden** einschalten (standardmäßig aus; 13 Sprachen). Ihr Spiel schickt dann
+  einmal pro Minute eine Zusammenfassung (Frames, schlechtester Frame, lange Frames, langsamste Sekunde, Speicher);
+  der Server prüft sie und schreibt eine `client`-Zeile. Jeder Join bekommt eine `player`-Zeile mit der Plattform.
+  Admins können Client-Meldungen mit `"clients": false` in `huginn.json` ablehnen.
+- Muninns Abschnitt **CLIENTS**: Joins nach Plattform und die meldenden Spieler unter Pseudonymen (player A, B, …),
+  ihre FPS und Ruckel-Minuten, getrennt danach, ob der Server zur selben Zeit flüssig lief; Befunde `client_lag`,
+  `server_lag_seen_by_clients`, `client_low_fps` und `client_reports_refused`, ein Block `clients` in
+  `findings.json`, ein Diagramm **Client FPS** mit Client-Ruckeln als Ereignisart (`muninn events -kind client`)
+  und Client-Zeilen im Trend von `compare`.
+
 ## [0.10.1] - 2026-12-06 (Seitenlayout)
 
 ### Geändert

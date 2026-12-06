@@ -20,6 +20,15 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - `findings.json` for `compare` (`"kind": "compare"`): figures per session, changes with ranges and verdicts,
   modset changes and the findings `regression`, `improvement`, `load_differs` and `too_short`. The program writes it
   with `report.txt` (`-o`, `-n`), the page saves it with **Save findings.json**.
+- Client probe (opt-in): players can switch on **Share performance with the server** in a new **Huginn** tab of the
+  game options (off by default; 13 languages). Their game then sends one summary per minute (frames, worst frame,
+  long frames, slowest second, memory); the server checks it and logs a `client` line. Every join gets a `player`
+  line with the platform. Admins can refuse client reports with `"clients": false` in `huginn.json`.
+- Muninn's **CLIENTS** section: joins by platform and the reporting players under pseudonyms (player A, B, ...),
+  their FPS and stutter minutes, split by whether the server ran smoothly at the time; findings `client_lag`,
+  `server_lag_seen_by_clients`, `client_low_fps` and `client_reports_refused`, a `clients` block in `findings.json`,
+  a **Client FPS** chart with client stutter as event kind (`muninn events -kind client`), and client rows in the
+  `compare` trend.
 
 ## [0.10.1] - 2026-12-06 (page layout)
 

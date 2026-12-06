@@ -32,12 +32,12 @@ Pitfalls:
 
 ## 2. Huginn on the server
 
-Add Huginn to the server's mod list like any other mod. It runs only on the server (clients load it but do nothing)
-and needs no configuration. Check after the start that `console.log` contains:
+Add Huginn to the server's mod list like any other mod. It measures on the server and needs no configuration.
+Clients load it too; their game measures only for players who switch it on themselves (see "Client probe" below). Check after the start that `console.log` contains:
 
 ```
 SCRIPT       : HGN 1 start version=0.10.1
-SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1
+SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1 clients=1
 ```
 
 ### huginn.json
@@ -52,7 +52,8 @@ profile folder (`<-profile>/profile/huginn.json`, where other mods keep their se
     "census": true,
     "censusMinutes": 5,
     "events": true,
-    "eventMods": true
+    "eventMods": true,
+    "clients": true
 }
 ```
 
@@ -63,6 +64,7 @@ profile folder (`<-profile>/profile/huginn.json`, where other mods keep their se
 | `censusMinutes` | `5` | minutes between two entity counts; `0` counts only after a hitch |
 | `events` | `true` | no event counting (joins, spawns, deaths, ...) and no `ev`, `evh`, `ev10`, `evmods` fields |
 | `eventMods` | `true` | events are counted, but the mods involved in a hitch (`evmods`) are not looked up |
+| `clients` | `true` | the server ignores the players' client reports (no `client` lines); `player` lines stay |
 
 Switch something off when you suspect it costs too much or causes trouble; Muninn's report shows which switches were
 off, so a missing section is not mistaken for "nothing found". The basic measurement (minute lines) always runs; to
@@ -83,6 +85,8 @@ Lines Huginn writes (format version `1`, read by Muninn):
 | `HGN 1 ents why=timer total=... vanilla=... noprefab=... mods=ModA:120,... s=17 maxms=1` | every 5 minutes and after a hitch | dynamic entities per addon, see below |
 | `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 ev=spawn:12,death:3` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms, events of the minute (see below); `hsup=` when hitch lines were suppressed |
 | `HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=... frames=... evh=spawn:6 ev10=join:1 evmods=DCOAI:1` | after a hitch | see below |
+| `HGN 1 player id=3 plat=STEAM` | every join | the session's player number (not an identity) and the platform: `STEAM`, `XBOX`, `PSN`, `NONE` |
+| `HGN 1 client id=3 plat=STEAM s=60 frames=3540 worst=48 n50=0 n100=0 low=52 mem=6120` | every minute per player who switched the client probe on | the player's own game: frames, worst frame in ms, frames of 50 and 100 ms or more, fewest frames in one second, memory in MB (when the game reports it); `drop=` counts refused reports |
 | `HGN 1 stop s=... frames=... worst=...` | clean shutdown | session totals |
 
 **Hitch:** a frame of 100 ms or more that is also at least three times the server's normal frame time. Huginn
@@ -113,6 +117,22 @@ something else. One count takes about 17 s, one map tile per frame (`s`), and `m
 Cost: a few additions and comparisons per frame and one map tile per frame for the entity count (1 ms at most on
 Kunar with 23,500 entities), no files besides `huginn.json`, about 1600 short lines per day plus the hitch lines.
 Huginn only observes; it never changes, stops or slows other mods.
+
+### Client probe (players opt in)
+
+"The players stutter, but is it the server?" Huginn can ask the players' games. In the game options, tab **Huginn**,
+each player can switch on **Share performance with the server** (off by default, saved with the game's settings).
+Their game then measures its own frames the same way the server does and sends one short summary per minute: frames,
+worst frame, frames of 50 and 100 ms or more, the slowest second and, where the game reports it, its memory. No name,
+no other data. The server checks each report (at most one per 50 s and player, plausible values only) and writes it
+as a `client` line; the platform comes from the server, not from the client. Switching it on or off takes effect
+with the next minute.
+
+Ask your players to switch it on before an evening you want to analyse; a few players are enough. Muninn's
+**CLIENTS** section shows them only as pseudonyms (player A, B, ... in the order of their first report) and compares
+each of their minutes with the server's: a client that stutters while the server runs smoothly has its cause on the
+client side (hardware, graphics settings, client-side scripts of mods). To turn client reports off for your server,
+set `"clients": false` in `huginn.json`.
 
 **Never start a live server with `-scrDefine HGN_TEST`.** That switch compiles Huginn's test stalls, which hold
 frames on purpose for testing; the log then warns `HGN test stalls are on`.
@@ -286,6 +306,7 @@ messages as they are, player names included.
 | REQUIREMENTS | missing or weak parameters, checked against the log content (for example "stats lines missing although `-logStats` is set") |
 | MODSET | with `-addons`: each mod with version, addon ID, number of script files and the mods that require it; mods without a package |
 | HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, the ten worst hitch events with time, players, AI, the worst frame in the 30 s before (a high value there means the trouble started earlier), the entities at that time and what happened in the hitch frames and the 10 s before (spawns, deaths, joins, with the mods involved), and what was logged from 2 s before the hitch to Huginn's line (errors and exceptions first, up to 8 kinds, each with its time from the hitch: an exception or error right at +0.0 s is a strong lead); the mods most often involved in hitches; the events of the session; then the entities per addon, first against last count with the growth per hour (a mod whose entities keep growing is a candidate for a leak) |
+| CLIENTS (Huginn, opt-in) | joins by platform; per reporting player (pseudonym only): minutes, FPS median, slowest minute and second, worst frame, memory, and the stutter minutes (a frame of 100 ms or more), split by whether the server ran smoothly at the time; findings for clients that stutter on their own, stutter together with the server, run below 30 FPS, or whose reports the server refused |
 | STARTUP | how long the server needed until it listens for players, the script module (files, classes, static memory, compile time) and how many script files the mods ship, the engine's start-up phases of 100 ms or more, and the longest stretches without a log line; if the server did not start, the reason it logged |
 | MESSAGES | warnings, errors and script exceptions at start-up (until the world is loaded; they cost no play time) and while running, per mod, the loudest message groups while running with their rate, and the most frequent errors at start-up. A message is mapped to a mod by a script path it names (for an exception: the topmost stack frame in a mod, marked "stack"), by a `$Mod:` path or by a resource file the mod ships; a script path no mod ships means the game's own code (`vanilla`) |
 | SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals |
@@ -349,3 +370,7 @@ between neighbours with their 95 % ranges and verdicts, the modset changes, and 
   over a few seconds every few minutes: good for the trend of an evening, not for hitches.
 - Huginn's memory field (`mem=`) stays empty on Linux servers; the `-logStats` lines carry the memory.
 - Without a clean shutdown the stop line is missing (Muninn says so); the minute lines are still complete.
+- Client probe: a client minute is compared with the server by the time the server logged it, so a stutter within a
+  second or two of a server hitch may land in the neighbouring minute. Whether consoles report memory is not known
+  yet (`mem=` is then missing). Network quality per client is in the `-logStats` lines (`PktLoss`, `Rtt`), not in the
+  client reports.
