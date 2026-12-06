@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-06 (start-up costs)
+
 ### Added
 - The report has a STARTUP section: how long the server needed until it listens, the script module (files,
   classes, static memory, compile time), the engine's start-up phases, the longest stretches without a log line, and
@@ -20,11 +22,14 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   server: it starts the server once per mod with a copy of your config, without that mod, and lists the extra
   compile time, script files, classes, static memory and world load of each. It also tells when the modset does
   not start at all, with the script error.
-  Mod lists (mods that only pull in others) are measured as their mods, one by one, plus their own content. The
-  noise comes from the mods without scripts, and compile time and world load are corrected for the drift between
-  the starts. If
-  the scenario comes from a mod, that mod and the mods it needs are measured on vanilla Game Master Everon. The
-  mods the server downloaded during the measurement are removed at the end (`-keep-mods` keeps them).
+  - Mod lists (mods that only pull in others, like a modpack) are measured as their mods, one by one, plus their
+    own content.
+  - The noise comes from the mods without scripts; compile time and world load are corrected for the drift between
+    the starts.
+  - If the scenario comes from a mod, that mod and the mods it needs are measured on vanilla Game Master Everon.
+  - The mods the server downloaded during the measurement are removed at the end (`-keep-mods` keeps them); with
+    `-cache` only the new ones. See the admin guide before pointing `-cache` at an existing folder.
+  - Tested with the Linux dedicated server; the Windows build is untested.
 
 ## [0.7.0] - 2026-12-06 (messages per mod, mod packages, huginn.json)
 

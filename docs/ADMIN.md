@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.7.0)
+# Ravens: admin guide (0.8.0)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It runs only on the serv
 and needs no configuration. Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.7.0
+SCRIPT       : HGN 1 start version=0.8.0
 SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1
 ```
 
@@ -269,10 +269,11 @@ changes against the first session, the addons added or removed, and a warning wh
 6. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
    minute costs frame time for every line.
 
-## Known limits of 0.7.0
+## Known limits of 0.8.0
 
 - Start-up costs per mod: `muninn initcost` needs a local dedicated server; on a rented server only by comparing
-  sessions (see "Finding a heavy mod").
+  sessions (see "Finding a heavy mod"). Its world load per mod is rough (hundreds of ms of noise); files, classes
+  and static memory are exact. Tested with the Linux dedicated server only.
 - Messages without a script path, `$Mod:` path or a mod's resource stay `unknown`; Muninn does not guess from
   names. The game's own packages are not read, so a path no mod ships counts as the game's.
 - The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays

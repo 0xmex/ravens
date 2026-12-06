@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.8.0] - 2026-12-06 (Startkosten)
+
 ### Neu
 - Der Bericht hat einen Abschnitt STARTUP: wie lange der Server brauchte, bis er auf Spieler wartet, das
   Skriptmodul (Dateien, Klassen, statischer Speicher, Kompilierzeit), die Startphasen der Engine, die längsten
@@ -20,6 +22,15 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   Es startet den Server je Mod einmal mit einer Kopie deiner Config ohne diese Mod und führt für jede die zusätzliche
   Kompilierzeit, Skriptdateien, Klassen, statischen Speicher und Weltladezeit auf. Es meldet auch, wenn das Modset
   gar nicht startet, mit dem Skriptfehler.
+  - Modlisten (Mods, die nur andere Mods nachladen, etwa ein Modpack) werden als ihre einzelnen Mods gemessen,
+    dazu ihr eigener Inhalt.
+  - Das Rauschen kommt aus den Mods ohne Skripte; Kompilierzeit und Weltladezeit werden um den Versatz zwischen den
+    Starts bereinigt.
+  - Kommt das Szenario aus einer Mod, werden diese Mod und die Mods, die sie braucht, auf Vanilla Game Master Everon
+    gemessen.
+  - Die Mods, die der Server während der Messung heruntergeladen hat, werden am Ende gelöscht (`-keep-mods` behält
+    sie); mit `-cache` nur die neuen. Vor `-cache` auf einen vorhandenen Ordner bitte die Admin-Anleitung lesen.
+  - Getestet mit dem Linux-Dedicated-Server; die Windows-Version ist ungetestet.
 
 ## [0.7.0] - 2026-12-06 (Meldungen pro Mod, Mod-Pakete, huginn.json)
 
