@@ -74,6 +74,7 @@ type Collector struct {
 	prevTime time.Time
 	prev     logfile.Entry
 	lastErr  string
+	compile  string         // the first script error of a failed compile ("Can't compile ... script module")
 	loaded   *logfile.Entry // "Game::LoadEntities took", the fallback for Ready
 }
 
@@ -100,9 +101,15 @@ func (c *Collector) Add(e logfile.Entry) {
 		c.ready(e)
 		return
 	case e.Level == 'E' || e.Level == 'F':
+		if strings.HasPrefix(text, "Can't compile") && c.compile == "" {
+			c.compile = c.lastErr + " (" + strings.SplitN(text, "\n", 2)[0] + ")"
+		}
 		if strings.HasPrefix(text, "Unable to initialize the game") {
 			c.s.Failed = text
-			if c.lastErr != "" {
+			switch {
+			case c.compile != "":
+				c.s.Failed = c.compile + "; " + text
+			case c.lastErr != "":
 				c.s.Failed = c.lastErr + "; " + text
 			}
 			c.done = true
@@ -111,6 +118,12 @@ func (c *Collector) Add(e logfile.Entry) {
 		c.lastErr = text
 	}
 	if m := moduleRe.FindStringSubmatch(text); m != nil {
+		if m[1] == "GameLib" && len(c.s.Modules) > 0 {
+			// the game is built again: a server started with a config first loads without mods, checks and
+			// downloads them, then destroys the game and loads it with the mods (6 December 2026); only the last
+			// load counts
+			c.s.Modules, c.s.Phases = nil, nil
+		}
 		c.s.Modules = append(c.s.Modules, Module{Name: m[1], Files: atoi(m[2]), Classes: atoi(m[3]), StaticKB: atoi(m[4])})
 		return
 	}

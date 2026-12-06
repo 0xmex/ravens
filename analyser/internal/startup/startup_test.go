@@ -81,3 +81,31 @@ func TestStartupWithoutRPL(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 }
+
+func TestStartupReload(t *testing.T) {
+	s := collect(t, `2026-12-06 20:00:00.000  SCRIPT       : Module: GameLib; loaded 512x files; 664x classes; used 700K of static memory; defines: "X"
+2026-12-06 20:00:00.100  SCRIPT       : Module: Game; loaded 5728x files; 11099x classes; used 25846K of static memory; defines: "X"
+2026-12-06 20:00:00.200 PROFILING    : Compiling Game scripts took: 900.0 ms
+2026-12-06 20:00:08.000 ENGINE       : Game destroyed.
+2026-12-06 20:00:08.100  SCRIPT       : Module: GameLib; loaded 512x files; 664x classes; used 700K of static memory; defines: "X"
+2026-12-06 20:00:09.000  SCRIPT       : Module: Game; loaded 6184x files; 13471x classes; used 35218K of static memory; defines: "X"
+2026-12-06 20:00:09.100 PROFILING    : Compiling Game scripts took: 1300.0 ms
+2026-12-06 20:00:12.000 NETWORK      : Starting RPL server, listening on address 0.0.0.0:2001, fastValidation=false
+`)
+	if len(s.Modules) != 2 || s.Modules[1].Files != 6184 || len(s.Phases) != 1 || s.Phases[0].Ms != 1300 || s.Seconds() != 12 {
+		t.Errorf("%+v", s)
+	}
+}
+
+func TestStartupCompileError(t *testing.T) {
+	s := collect(t, `2026-12-06 20:00:00.000  SCRIPT    (E): @"Scripts/Game/X/Zones.c,562": Overloaded function 'SpawnOneWave' not compatible
+2026-12-06 20:00:00.100  SCRIPT    (E): Can't compile "Game" script module!
+2026-12-06 20:00:00.200 ENGINE    (E): Cannot create game!
+2026-12-06 20:00:00.300 ENGINE    (E): Addon loading failed {A,B}
+2026-12-06 20:00:01.000 ENGINE    (E): Unable to initialize the game
+`)
+	want := `@"Scripts/Game/X/Zones.c,562": Overloaded function 'SpawnOneWave' not compatible (Can't compile "Game" script module!); Unable to initialize the game`
+	if s.Failed != want {
+		t.Errorf("failed %q", s.Failed)
+	}
+}

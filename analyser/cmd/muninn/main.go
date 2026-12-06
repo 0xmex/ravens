@@ -4,6 +4,7 @@
 //
 //	muninn [-addons <folder>]... [-o <folder>] [-n] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
 //	muninn compare <session> <session> [<session> ...]
+//	muninn initcost -config <server config.json> | -mods <GUID>,... [options]
 //	muninn version
 //
 // A single session is printed and written to report.txt (the same text) and findings.json (compact, for AI tools)
@@ -19,6 +20,9 @@
 // compare takes two or more sessions (log folders or console.log files) in the given order, the first one is the
 // baseline. A folder without a console.log (such as <profile>/logs) stands for all session folders in it, sorted by
 // name, which for logs_<date>_<time> folders is the order in time.
+//
+// initcost starts the local dedicated server once per mod of a modset and measures what each mod costs at start-up
+// (the only command that starts anything; see internal/initcost).
 package main
 
 import (
@@ -37,6 +41,7 @@ import (
 const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-intervals N] [-hitches N] [-messages N]
               <session log folder | console.log>
        muninn compare <session> <session> [<session> ...]
+       muninn initcost -config <server config.json> | -mods <GUID>,... [options]
        muninn version`
 
 func main() {
@@ -55,6 +60,8 @@ func main() {
 		if err == nil {
 			err = compare(paths)
 		}
+	case len(args) >= 1 && args[0] == "initcost":
+		err = runInitcost(args[1:], os.Stdout)
 	case len(args) >= 1 && args[0] != "compare":
 		var o options
 		o, err = parseOptions(args)
