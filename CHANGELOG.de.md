@@ -8,6 +8,20 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Neu
+- Muninn schreibt `report.txt` (den ausgegebenen Bericht) und `findings.json` in den aktuellen Ordner oder in den
+  mit `-o` angegebenen; `-n` schreibt keine Dateien. Auf der Webseite speichert „Save findings.json“ die Datei für
+  eine einzelne Sitzung.
+- `findings.json` ist eine kompakte Zusammenfassung für KI-Assistenten: Zeitraum, Startparameter, Modset,
+  Frame-Zeiten mit den schlechtesten Intervallen und ihren Zeilennummern, Huginns Hänger mit Ereignissen und Mods,
+  Entities pro Addon und Befunde mit ID, Schweregrad, Text und Belegen. Zum Teilen gedacht: keine Spielernamen,
+  kein Roh-Log, Pfade auf den letzten Ordner gekürzt, Passwörter und Adressen entfernt.
+- Neue Befunde neben den Hinweisen zu Startparametern: hoher Hänger-Anteil, deutliche Entity-Last, Hänger, die mit
+  Spawns zusammenfallen, und Mods, deren Entities stetig wachsen.
+
+### Geändert
+- Der Bericht verbirgt Server-Adressen (`-publicAddress`, `-bindIP` und ähnliche) wie schon Passwörter.
+
 ## [0.5.0] - 2026-12-06 (Ereignisse rund um Hänger)
 
 ### Neu

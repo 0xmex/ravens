@@ -6,7 +6,7 @@ likely behind it. Named after Odin's ravens:
 | Part | What it does |
 | --- | --- |
 | **Huginn** (thought) | Server mod. Measures every server frame and writes compact lines into `console.log`: one summary per minute and one line per hitch, with players, active AI soldiers and the seconds before it. Only observes, writes no files, costs a few operations per frame. |
-| **Muninn** (memory) | Offline analyser, one program per platform. Reads a session's `console.log` (engine `-logStats` lines, start parameters, loaded addons, Huginn's lines) and prints a report; `muninn compare` compares sessions, for A/B tests of a mod or long-term trends. |
+| **Muninn** (memory) | Offline analyser, one program per platform. Reads a session's `console.log` (engine `-logStats` lines, start parameters, loaded addons, Huginn's lines), prints a report and writes `report.txt` and `findings.json` (for AI tools); `muninn compare` compares sessions, for A/B tests of a mod or long-term trends. |
 
 Muninn works without Huginn, on the engine's own log lines. Huginn adds what the engine log cannot say: the exact
 second of a hitch and what happened around it.
@@ -24,7 +24,7 @@ second of a hitch and what happened around it.
    https://0xmex.github.io/ravens/, or run:
 
 ```
-muninn path/to/logs_2026-12-05_17-47-22
+muninn path/to/logs_2026-12-05_17-47-22     # also writes report.txt and findings.json
 muninn compare path/to/session-a path/to/session-b
 ```
 

@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.5.0)
+# Ravens: admin guide (0.6.0)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It runs only on the serv
 and needs no configuration. Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.5.0
+SCRIPT       : HGN 1 start version=0.6.0
 ```
 
 Lines Huginn writes (format version `1`, read by Muninn):
@@ -88,7 +88,8 @@ Download the session's log folder from the server (`<profile>/logs/logs_<date>_<
 
 **In the browser:** open https://0xmex.github.io/ravens/ and choose the `console.log`, several of them, or a logs
 folder (or drop them on the page). One session gives its report, several give the comparison plus each session's
-report; copy the text or save it as `report.txt`. The logs are read inside your browser and never uploaded: the
+report; copy the text or save it as `report.txt`. For a single session, **Save findings.json** saves the summary
+for AI tools (see below). The logs are read inside your browser and never uploaded: the
 page's content security policy only allows requests to the page's own site, which you can check in the browser's
 developer tools (network tab). The footer shows the version, the commit and the SHA-256 of the WebAssembly file;
 it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
@@ -96,13 +97,30 @@ it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
 **As a program** (same report, character for character):
 
 ```
-muninn <session folder or console.log>
+muninn [-o <folder>] [-n] <session folder or console.log>
 muninn compare <session> <session> [<session> ...]
 muninn version
 ```
 
-`compare` takes the first session as the baseline. A folder without a `console.log` (such as `<profile>/logs`)
+A single session is printed and written to `report.txt` (the same text) and `findings.json` in the current folder;
+`-o <folder>` writes them elsewhere, `-n` writes no files. Existing files are overwritten. `compare` takes the
+first session as the baseline. A folder without a `console.log` (such as `<profile>/logs`)
 stands for all sessions in it, in time order, so `muninn compare logs` gives a long-term view.
+
+### findings.json: asking an AI
+
+`findings.json` is a compact summary of one session for AI assistants: a few KB even for a day-long session, so it
+fits into a chat. It holds the session's time range, the start parameters, the modset with GUIDs, the frame time
+figures with the ten worst intervals (with their line numbers in `console.log`), Huginn's hitches with their events
+and the mods involved, the entities per addon, and a list of findings with an id, a severity (`problem`, `warning`,
+`info`), a text and evidence lines. Paste it with a question such as "Which mod most likely causes the hitches,
+and what should I test next?". The AI can only be as good as the data: with Huginn and `-logStats 10000` it has
+much more to go on.
+
+It is made to be shared: it contains no player names and no raw log, paths are cut to their last folder
+(`…/addons`), and passwords and addresses (`-publicAddress`, `-bindIP` and the like) are replaced by `***`. Look
+at it before you share it anyway; it is plain text. The text report hides passwords and addresses too, but keeps
+the full paths.
 
 ### Reading the report
 
@@ -127,9 +145,8 @@ changes against the first session, the addons added or removed, and a warning wh
 4. Look at the entities per addon: a mod whose entities keep growing over hours (corpses, dropped gear, spawned
    objects never cleaned up) makes every frame slower.
 
-## Known limits of 0.5.0
+## Known limits of 0.6.0
 
-- No report file yet: Muninn prints to the terminal (`report.txt` and `findings.json` for AI tools are planned).
 - Script errors per mod and start-up costs are planned, not built.
 - The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays
   invisible.

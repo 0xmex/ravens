@@ -1,4 +1,4 @@
-# Ravens: design 0.5
+# Ravens: design 0.6
 
 5 December 2026 · Ben
 
@@ -7,7 +7,7 @@ opt-in, on clients; **Muninn** (memory), the offline analyser that reads the log
 report. This document is the single source for implementation. Version 0.2 (concept) set the attribution order and
 Huginn's output; 0.3 (5 December 2026) records the frame sampler and the hitch detection as built and tested, and
 takes over QM's versioning; 0.4 (6 December 2026) records the entity census and the modset from script; 0.5 (6 December 2026) the events
-around a hitch. Admin
+around a hitch; 0.6 (6 December 2026) report.txt and findings.json. Admin
 documentation: [ADMIN.md](ADMIN.md); changes per release: [CHANGELOG.md](../CHANGELOG.md).
 
 ## Versioning
@@ -249,7 +249,14 @@ out alone).
 ### 3. Report for an AI
 
 `findings.json`: compact, no raw logs, every finding with evidence lines (shortened), the modset with GUIDs and
-versions, server parameters, and the time range. Small enough to paste into a chat.
+versions, server parameters, and the time range. Small enough to paste into a chat. Built in 0.6.0 (schema 1,
+`internal/report/json.go`): `muninn <session>` writes it next to `report.txt` (current folder or `-o`), the web
+page saves it for a single session. Shareable by design: evidence comes only from lines without player names
+(stats lines by line number, Huginn's hitch lines shortened to 240 characters, the command line), parameter paths
+are cut to their last element and passwords and addresses removed. Findings carry an id and a severity; besides
+the start parameter hints: `hitch_share` (5 % of the stats intervals or more), `entity_load` (r ≥ 0.5),
+`hitches_with_spawns`, `entity_growth` (a mod's entities +500 per hour or more over 30 minutes or more),
+`no_huginn`. Still open: versions and dependencies in the modset, findings.json for `compare`.
 
 ## Milestones (proposal)
 

@@ -8,6 +8,19 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Muninn writes `report.txt` (the printed report) and `findings.json` into the current folder, or into the folder
+  given with `-o`; `-n` writes no files. On the web page, "Save findings.json" saves it for a single session.
+- `findings.json` is a compact summary for AI assistants: time range, start parameters, modset, frame time figures
+  with the worst intervals and their line numbers, Huginn's hitches with events and mods, entities per addon, and
+  findings with id, severity, text and evidence. Made to be shared: no player names, no raw log, paths cut to the
+  last folder, passwords and addresses removed.
+- New findings besides the start parameter hints: a high hitch share, a clear entity load, hitches that come with
+  spawns, and mods whose entities keep growing.
+
+### Changed
+- The report hides server addresses (`-publicAddress`, `-bindIP` and the like) the way it hides passwords.
+
 ## [0.5.0] - 2026-12-06 (events around hitches)
 
 ### Added
