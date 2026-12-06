@@ -183,3 +183,35 @@ func (a *Analysis) startupFindings(red *redactor) []Finding {
 	}
 	return out
 }
+
+// gameModule returns the Game script module, the one that holds the mods' scripts.
+func gameModule(st startup.Summary) (startup.Module, bool) {
+	for _, m := range st.Modules {
+		if m.Name == "Game" {
+			return m, true
+		}
+	}
+	return startup.Module{}, false
+}
+
+func secondsOrDash(s float64) string {
+	if s == 0 {
+		return "--"
+	}
+	return fmt.Sprintf("%.1f", s)
+}
+
+// startupChange describes the start-up of b against a, "" when neither is known.
+func startupChange(a, b startup.Summary) string {
+	var parts []string
+	if a.Seconds() > 0 && b.Seconds() > 0 {
+		parts = append(parts, fmt.Sprintf("%+.1f s", b.Seconds()-a.Seconds()))
+	}
+	ma, okA := gameModule(a)
+	mb, okB := gameModule(b)
+	if okA && okB {
+		parts = append(parts, fmt.Sprintf("compile %+.0f ms, script files %+d, classes %+d, static memory %+d K",
+			mb.CompileMs-ma.CompileMs, mb.Files-ma.Files, mb.Classes-ma.Classes, mb.StaticKB-ma.StaticKB))
+	}
+	return strings.Join(parts, ", ")
+}

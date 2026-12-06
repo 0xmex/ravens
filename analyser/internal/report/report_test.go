@@ -540,3 +540,31 @@ func TestStartupSection(t *testing.T) {
 		t.Errorf("no slow_startup in %+v", f.Findings)
 	}
 }
+
+func TestCompareStartup(t *testing.T) {
+	log := func(files, kb int, ready string) string {
+		return "2026-12-06 20:00:00.000 ENGINE       : CLI Params: -server x -logStats 10000 -logTime datetime\n" +
+			fmt.Sprintf("2026-12-06 20:00:01.000  SCRIPT       : Module: Game; loaded %dx files; 100x classes; used %dK of static memory; defines: \"X\"\n", files, kb) +
+			"2026-12-06 20:00:01.500 PROFILING    : Compiling Game scripts took: 1000.0 ms\n" +
+			"2026-12-06 20:00:" + ready + " NETWORK      : Starting RPL server, listening on address 0.0.0.0:2001, fastValidation=false\n"
+	}
+	var out bytes.Buffer
+	err := Compare([]Input{
+		{Name: "a", R: strings.NewReader(log(6000, 30000, "06.000"))},
+		{Name: "b", R: strings.NewReader(log(6405, 34000, "09.500"))},
+	}, &out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"  #1         6.0        1000          6000        100     30000",
+		"start-up +3.5 s, compile +0 ms, script files +405, classes +0, static memory +4000 K",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q:\n%s", want, out.String())
+		}
+	}
+	if strings.Contains(out.String(), "different scenarios") {
+		t.Error("same scenario reported as different")
+	}
+}

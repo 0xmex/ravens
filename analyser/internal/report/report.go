@@ -735,6 +735,26 @@ func Compare(ins []Input, w io.Writer) error {
 			m.MaxPlayers, m.MaxAI, m.EntitiesMax, load, m.MemGrowthKBPerHour/1024)
 	}
 
+	starts := make([]startup.Summary, len(rows))
+	anyStart := false
+	for i, r := range rows {
+		starts[i] = r.s.start.Summary()
+		anyStart = anyStart || starts[i].ReadyLine > 0 || starts[i].Failed != ""
+	}
+	if anyStart {
+		p("")
+		p("STARTUP (Game script module; a mod's start-up cost is the change when it is added or removed)")
+		p("  %-4s %9s %11s %13s %10s %9s", "", "ready s", "compile ms", "script files", "classes", "static K")
+		for i, st := range starts {
+			if st.Failed != "" {
+				p("  #%-3d did not start: %s", i+1, shorten(st.Failed, 100))
+				continue
+			}
+			m, _ := gameModule(st)
+			p("  #%-3d %9s %11.0f %13d %10d %9d", i+1, secondsOrDash(st.Seconds()), m.CompileMs, m.Files, m.Classes, m.StaticKB)
+		}
+	}
+
 	census := false
 	for _, r := range rows {
 		census = census || len(r.s.hgn.Censuses) > 0
@@ -780,6 +800,14 @@ func Compare(ins []Input, w io.Writer) error {
 			}
 			if r.sum.Count < 30 || base.sum.Count < 30 {
 				p("       ! fewer than 30 samples on one side, the percentiles are rough")
+			}
+		}
+		if t := startupChange(starts[0], starts[i+1]); t != "" {
+			p("       start-up %s", t)
+			wa, _ := base.s.params.Get("server")
+			wb, _ := r.s.params.Get("server")
+			if wa != wb && base.s.hasCLI && r.s.hasCLI {
+				p("       ! different scenarios (-server), the start-up times include loading the world")
 			}
 		}
 		if len(base.s.addons) == 0 || len(r.s.addons) == 0 {
