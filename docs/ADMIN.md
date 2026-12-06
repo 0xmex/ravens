@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.6.0)
+# Ravens: admin guide (0.6.1)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -36,7 +36,7 @@ Add Huginn to the server's mod list like any other mod. It runs only on the serv
 and needs no configuration. Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.6.0
+SCRIPT       : HGN 1 start version=0.6.1
 ```
 
 Lines Huginn writes (format version `1`, read by Muninn):
@@ -148,7 +148,7 @@ changes against the first session, the addons added or removed, and a warning wh
 4. Look at the entities per addon: a mod whose entities keep growing over hours (corpses, dropped gear, spawned
    objects never cleaned up) makes every frame slower.
 
-## Known limits of 0.6.0
+## Known limits of 0.6.1
 
 - Script errors per mod and start-up costs are planned, not built.
 - The mods involved in a hitch go by prefab: a mod spawning unchanged vanilla prefabs from its scripts stays

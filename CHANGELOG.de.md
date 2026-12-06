@@ -9,6 +9,14 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.6.1] - 2026-12-06 (Webseite lädt neue Versionen sofort)
+
+### Behoben
+- Die Webseite konnte nach einem Release noch eine Weile die vorige Version zeigen (Browser behielten die alten
+  Dateien, GitHub Pages erlaubt 10 Minuten Cache). Ihre Dateien werden jetzt mit dem Commit des Releases in der
+  Adresse geladen, sodass eine neue Version beim nächsten Besuch erscheint. Muninns Ausgabe ist unverändert; Huginn
+  ändert nur seine Versionsnummer.
+
 ## [0.6.0] - 2026-12-06 (report.txt und findings.json)
 
 ### Neu

@@ -9,6 +9,13 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-06 (web page loads new releases at once)
+
+### Fixed
+- The web page could keep showing the previous version for a while after a release (browsers kept the old files,
+  GitHub Pages lets them cache for 10 minutes). Its files are now loaded with the release's commit in the address,
+  so a new release shows up at the next visit. Muninn's output is unchanged; Huginn only changes its version number.
+
 ## [0.6.0] - 2026-12-06 (report.txt and findings.json)
 
 ### Added

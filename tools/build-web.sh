@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Builds the Muninn web page into dist/site: the files from web/, Go's wasm_exec.js and muninn.wasm.
-# COMMIT sets the commit shown on the page (default: the current one).
+# COMMIT sets the commit shown on the page (default: the current one). The references to style.css, wasm_exec.js,
+# app.js and muninn.wasm get "?v=<commit>", so browsers load a new release at once: GitHub Pages sends
+# max-age=600 and browsers kept 0.5.0 after the 0.6.0 release (6 December 2026).
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$REPO/dist/site"
@@ -10,5 +12,13 @@ mkdir -p "$OUT"
 cp "$REPO"/web/* "$OUT/"
 cd "$REPO/analyser"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$OUT/"
+V="${COMMIT:0:12}"
+sed -i -e "s|href=\"style.css\"|href=\"style.css?v=$V\"|" -e "s|src=\"wasm_exec.js\"|src=\"wasm_exec.js?v=$V\"|" \
+  -e "s|src=\"app.js\"|src=\"app.js?v=$V\"|" "$OUT/index.html"
+sed -i "s|fetch(\"muninn.wasm\")|fetch(\"muninn.wasm?v=$V\")|" "$OUT/app.js"
+for ref in "style.css?v=$V" "wasm_exec.js?v=$V" "app.js?v=$V"; do
+  grep -qF "$ref" "$OUT/index.html" || { echo "build-web: $ref not set in index.html" >&2; exit 1; }
+done
+grep -qF "muninn.wasm?v=$V" "$OUT/app.js" || { echo "build-web: muninn.wasm?v= not set in app.js" >&2; exit 1; }
 GOOS=js GOARCH=wasm CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.commit=$COMMIT" -o "$OUT/muninn.wasm" ./cmd/muninn-web
 echo "built $OUT (commit $COMMIT), muninn.wasm $(sha256sum "$OUT/muninn.wasm" | cut -c1-64)"
