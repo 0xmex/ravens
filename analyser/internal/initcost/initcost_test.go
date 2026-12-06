@@ -69,3 +69,53 @@ func TestScenarioOwner(t *testing.T) {
 		t.Errorf("vanilla owner %q", o)
 	}
 }
+
+func TestFlatten(t *testing.T) {
+	var deps []modpkg.Dep
+	for _, g := range []string{"D1", "D2", "D3", "D4", "D5", "58D0FB3206B6F859"} {
+		deps = append(deps, modpkg.Dep{GUID: g})
+	}
+	pkgs := []modpkg.Package{
+		{GUID: "LIST", Deps: deps},
+		{GUID: "OWN", Scripts: []string{"scripts/a.c"}, Deps: []modpkg.Dep{{GUID: "D6"}}},
+		{GUID: "D1"}, {GUID: "D2"}, {GUID: "D3"}, {GUID: "D4"}, {GUID: "D5"}, {GUID: "D6"},
+	}
+	flat, lists := flatten([]string{"LIST", "OWN"}, pkgs)
+	if strings.Join(lists, ",") != "LIST" || strings.Join(flat, ",") != "OWN,D1,D2,D3,D4,D5,D6" {
+		t.Errorf("flat %v lists %v", flat, lists)
+	}
+	if flat, lists := flatten([]string{"OWN"}, pkgs); lists != nil || strings.Join(flat, ",") != "OWN" {
+		t.Errorf("no list: %v %v", flat, lists)
+	}
+	cfg := map[string]any{"game": map[string]any{"mods": []any{map[string]any{"modId": "OWN", "version": "1.2"}}}}
+	b, _ := runConfig(cfg, &run{mods: []string{"OWN", "D1"}}, 2301)
+	if !strings.Contains(string(b), `"version": "1.2"`) || !strings.Contains(string(b), `"modId": "D1"`) {
+		t.Errorf("run config %s", b)
+	}
+}
+
+func TestClosure(t *testing.T) {
+	all := map[string]modpkg.Package{
+		"A": {GUID: "A", Deps: []modpkg.Dep{{GUID: "b"}, {GUID: "58D0FB3206B6F859"}}},
+		"B": {GUID: "B", Deps: []modpkg.Dep{{GUID: "C"}, {GUID: "A"}}},
+		"C": {GUID: "C"},
+	}
+	calls := 0
+	read := func(guids []string) []modpkg.Package {
+		calls++
+		var out []modpkg.Package
+		for _, g := range guids {
+			if p, ok := all[g]; ok {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	var got []string
+	for _, p := range closure(read, []string{"A", "A"}) {
+		got = append(got, p.GUID)
+	}
+	if strings.Join(got, ",") != "A,B,C" || calls != 3 {
+		t.Errorf("closure %v in %d reads", got, calls)
+	}
+}

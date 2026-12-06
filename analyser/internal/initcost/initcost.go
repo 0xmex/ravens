@@ -54,6 +54,7 @@ type run struct {
 	mods    []string // GUIDs loaded
 	skipped string   // why the run was not made
 	world   string   // another scenario than the measurement's (the vanilla start when the scenario is a mod's)
+	first   bool     // the first start with the config as given, not a measurement (a mod list was resolved)
 	log     string
 	start   startup.Summary
 	game    startup.Module
@@ -100,6 +101,7 @@ func Measure(o Options, w io.Writer) error {
 
 	plan := []*run{{label: "full-1"}}
 	var pkgs []modpkg.Package
+	var collections []string
 	planned := false
 	for i := 0; i < len(plan); i++ {
 		r := plan[i]
@@ -135,14 +137,31 @@ func Measure(o Options, w io.Writer) error {
 					names[p.GUID] = p.DisplayName()
 				}
 			}
+			fullLabel := "full-%d"
+			if flat, lists := flatten(mods, pkgs); len(lists) > 0 {
+				// the config names mod lists: measure their mods one by one; the first start (with the lists)
+				// only downloaded them
+				r.first = true
+				mods = flat
+				for _, l := range lists {
+					fmt.Fprintf(w, "      %s is a mod list (no scripts, %d mods it needs): its mods are listed one by one\n",
+						names[l], len(depsOf(l, pkgs)))
+					collections = append(collections, l)
+				}
+				fullLabel = "full-flat-%d"
+			}
 			owner := scenarioOwner(scenario, pkgs)
 			v := &run{label: "vanilla", removed: mods}
 			if owner != "" {
 				v.world = DefaultScenario // the mod's scenario cannot load without mods
 			}
 			plan = append(plan, v)
-			for i := 2; i <= o.Runs; i++ {
-				plan = append(plan, &run{label: fmt.Sprintf("full-%d", i)})
+			from := 2
+			if r.first {
+				from = 1
+			}
+			for i := from; i <= o.Runs; i++ {
+				plan = append(plan, &run{label: fmt.Sprintf(fullLabel, i)})
 			}
 			for _, g := range mods {
 				nr := &run{label: "without-" + g, target: g, removed: withDependents(g, mods, pkgs)}
@@ -153,6 +172,7 @@ func Measure(o Options, w io.Writer) error {
 				}
 				plan = append(plan, nr)
 			}
+			total = len(plan)
 		}
 	}
 	for _, g := range mods {
@@ -162,7 +182,7 @@ func Measure(o Options, w io.Writer) error {
 	}
 
 	var text strings.Builder
-	result(&text, scenario, out, plan, names, pkgs, mods)
+	result(&text, scenario, out, plan, names, pkgs, mods, collections)
 	io.WriteString(w, "\n"+text.String())
 	return os.WriteFile(filepath.Join(out, "initcost.txt"), []byte(text.String()), 0o644)
 }
@@ -211,30 +231,88 @@ func modset(o Options) (cfg map[string]any, mods []string, names map[string]stri
 
 // packages reads the packages of the mods and of everything they need, from the given folders.
 func packages(dirs []string, mods []string) []modpkg.Package {
-	have := map[string]bool{}
+	return closure(modpkg.Dirs(dirs).Packages, mods)
+}
+
+// closure asks read for the packages of mods, then for those of their dependencies, until nothing new is needed.
+// Every GUID is asked once; a missing package stays missing.
+func closure(read func([]string) []modpkg.Package, mods []string) []modpkg.Package {
+	asked := map[string]bool{}
 	var out []modpkg.Package
-	want := append([]string{}, mods...)
-	for len(want) > 0 {
-		got := modpkg.Dirs(dirs).Packages(want)
-		want = nil
-		for _, p := range got {
-			if have[p.GUID] {
-				continue
-			}
-			have[p.GUID] = true
-			out = append(out, p)
+	var want []string
+	for _, g := range mods {
+		if !asked[g] {
+			asked[g] = true
+			want = append(want, g)
 		}
+	}
+	for len(want) > 0 {
+		got := read(want)
+		want = nil
+		out = append(out, got...)
 		for _, p := range got {
 			for _, d := range p.Deps {
 				g := strings.ToUpper(d.GUID)
-				if !have[g] && !vanillaGUIDs[g] {
+				if !asked[g] && !vanillaGUIDs[g] {
+					asked[g] = true
 					want = append(want, g)
-					have[g] = true // asked once; a missing package stays missing
 				}
 			}
 		}
 	}
 	return out
+}
+
+// flatten replaces the mod lists of the modset by the mods they need: a mod list is a listed package without
+// scripts that needs at least minListDeps mods (a clan's "modlist" mod). It returns the mods to measure, the
+// listed ones first and then everything they need, and the lists it resolved; no lists: mods unchanged.
+func flatten(mods []string, pkgs []modpkg.Package) (flat, lists []string) {
+	byGUID := map[string]modpkg.Package{}
+	for _, p := range pkgs {
+		byGUID[p.GUID] = p
+	}
+	isList := map[string]bool{}
+	for _, g := range mods {
+		if p, ok := byGUID[g]; ok && len(p.Scripts) == 0 && len(depsOf(g, pkgs)) >= minListDeps {
+			isList[g] = true
+			lists = append(lists, g)
+		}
+	}
+	if len(lists) == 0 {
+		return mods, nil
+	}
+	seen := map[string]bool{}
+	add := func(g string) {
+		if !seen[g] && !isList[g] && !vanillaGUIDs[g] {
+			seen[g] = true
+			flat = append(flat, g)
+		}
+	}
+	for _, g := range mods {
+		add(g)
+	}
+	for _, p := range pkgs {
+		add(p.GUID)
+	}
+	return flat, lists
+}
+
+const minListDeps = 5
+
+// depsOf returns the GUIDs a package needs directly.
+func depsOf(g string, pkgs []modpkg.Package) []string {
+	for _, p := range pkgs {
+		if p.GUID == g {
+			var out []string
+			for _, d := range p.Deps {
+				if u := strings.ToUpper(d.GUID); !vanillaGUIDs[u] {
+					out = append(out, u)
+				}
+			}
+			return out
+		}
+	}
+	return nil
 }
 
 // scenarioOwner returns the mod whose package holds the scenario file, "" for a vanilla scenario.
@@ -305,18 +383,23 @@ func runConfig(cfg map[string]any, r *run, port int) ([]byte, error) {
 	if r.world != "" {
 		set(c, r.world, "game", "scenarioId")
 	}
-	keep := map[string]bool{}
-	for _, m := range r.mods {
-		keep[m] = true
-	}
-	var list []any
+	// the config's entries (with their versions) where it has them, plain entries for the mods of a resolved list
+	entries := map[string]any{}
 	if all, ok := get(c, "game", "mods").([]any); ok {
 		for _, m := range all {
 			e, _ := m.(map[string]any)
 			id, _ := e["modId"].(string)
-			if keep[strings.ToUpper(strings.TrimSpace(id))] {
-				list = append(list, m)
+			if id = strings.ToUpper(strings.TrimSpace(id)); entries[id] == nil {
+				entries[id] = m
 			}
+		}
+	}
+	var list []any
+	for _, g := range r.mods {
+		if e, ok := entries[g]; ok {
+			list = append(list, e)
+		} else {
+			list = append(list, map[string]any{"modId": g})
 		}
 	}
 	if list == nil {
@@ -495,12 +578,12 @@ func read(r *run) error {
 	return nil
 }
 
-func result(w io.Writer, scenario, out string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods []string) {
+func result(w io.Writer, scenario, out string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string) {
 	p := func(format string, a ...any) { fmt.Fprintf(w, format+"\n", a...) }
 	var full []run
 	var vanilla *run
 	for _, r := range runs {
-		if r.err != nil || r.skipped != "" {
+		if r.err != nil || r.skipped != "" || r.first {
 			continue
 		}
 		switch {
@@ -513,6 +596,9 @@ func result(w io.Writer, scenario, out string, runs []*run, names map[string]str
 	p("INIT COST PER MOD (muninn initcost)")
 	p("  scenario      %s", scenario)
 	p("  runs          %s", out)
+	for _, c := range collections {
+		p("  mod list      %s: measured as the mods it needs, one by one", names[c])
+	}
 	if len(full) == 0 {
 		for _, r := range runs {
 			if r.label == "full-1" && r.err != nil {
