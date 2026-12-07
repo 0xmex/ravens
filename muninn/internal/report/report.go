@@ -65,6 +65,7 @@ type session struct {
 	start            startup.Collector
 	mods             *modperf.Collector // other mods' performance lines
 	near             *nearby.Collector  // log messages around Huginn's hitches
+	disc             discCollector      // player connections that ended (RPL lines)
 }
 
 func read(in Input) (*session, error) {
@@ -88,6 +89,7 @@ func read(in Input) (*session, error) {
 		s.start.Add(e)
 		s.mods.Add(e)
 		s.near.Add(e)
+		s.disc.Add(e)
 		switch e.Channel {
 		case "ENGINE":
 			if !s.hasCLI && strings.HasPrefix(e.Text, cliparams.Prefix) {
@@ -175,6 +177,7 @@ type Analysis struct {
 	mods     modperf.Summary  // other mods' performance lines
 	cx       logstats.Summary // CryneX's health values as samples
 	cl       clientSummary    // Huginn's client probe
+	disc     []Disconnect     // player connections that ended, with their values before
 }
 
 // Options set the length of the lists in findings.json. The text report does not change with them.
@@ -225,6 +228,7 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 	a.cx = logstats.Summarize(crynexSamples(a.mods.Health), 0)
 	a.cl = summarizeClients(s)
 	a.net = logstats.Network(s.samples)
+	a.disc = disconnects(s.disc.ends, s.samples, a.net)
 	a.hn = summarizeNet(s, a.cl)
 	return a, nil
 }

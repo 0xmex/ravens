@@ -22,12 +22,17 @@ const (
 // printNetwork prints the NETWORK lines of the SERVER PERFORMANCE section.
 func (a *Analysis) printNetwork(p func(string, ...any), multiDay bool) {
 	n := a.net
-	if n.Values == 0 && !a.hn.present() {
+	if n.Values == 0 && !a.hn.present() && len(a.disc) == 0 {
 		return
 	}
 	if n.Values == 0 {
-		p("  network      per player (Huginn):")
-		a.printNetHuginn(p, multiDay)
+		if a.hn.present() {
+			p("  network      per player (Huginn):")
+			a.printNetHuginn(p, multiDay)
+		} else {
+			p("  network      no client values (-logStats lines without clients, no Huginn)")
+		}
+		a.printDisconnects(p, multiDay)
 		for _, f := range a.networkFindings() {
 			p("  ! %s", f.Text)
 		}
@@ -72,6 +77,7 @@ func (a *Analysis) printNetwork(p func(string, ...any), multiDay bool) {
 		p("    most loss  %s", strings.Join(parts, "; "))
 	}
 	a.printNetHuginn(p, multiDay)
+	a.printDisconnects(p, multiDay)
 	for _, f := range a.networkFindings() {
 		p("  ! %s", f.Text)
 	}
@@ -112,11 +118,11 @@ func lossyClients(n logstats.NetSummary) []logstats.NetClient {
 // networkFindings judges the packet loss: from Huginn's per-second values when the log has them, else from -logStats.
 func (a *Analysis) networkFindings() []Finding {
 	if a.hn.present() {
-		return a.netHuginnFindings()
+		return append(a.netHuginnFindings(), a.disconnectFindings()...)
 	}
 	n := a.net
 	if n.Values == 0 {
-		return nil
+		return a.disconnectFindings()
 	}
 	var out []Finding
 	if len(n.Wide) >= netWideMin {
@@ -156,7 +162,7 @@ func (a *Analysis) networkFindings() []Finding {
 				"together: the cause is on those connections (Wi-Fi, the route, distance), not the server",
 				len(cs), plural(len(cs), "connection", "connections"), netClientPct)})
 	}
-	return out
+	return append(out, a.disconnectFindings()...)
 }
 
 type jsonNetwork struct {
@@ -178,6 +184,8 @@ type jsonNetwork struct {
 	Clients      []jsonNetCl  `json:"connections_most_loss,omitempty"` // connection index C<n>, reused by the next player
 	// Huginn: each player's connection every second (net and netwide lines) and its way up (client probe)
 	Huginn *jsonNetHuginn `json:"huginn,omitempty"`
+	// Disconnects: the player connections that ended, each with its connection's values before the end
+	Disconnects *jsonDisconnects `json:"disconnects,omitempty"`
 }
 
 type jsonWideLoss struct {
@@ -207,8 +215,9 @@ type jsonNetCl struct {
 func (a *Analysis) jsonNetwork() *jsonNetwork {
 	n := a.net
 	if n.Values == 0 {
-		if h := a.jsonNetHuginn(); h != nil {
-			return &jsonNetwork{Huginn: h, RttMs: map[string]float64{}}
+		h, d := a.jsonNetHuginn(), a.jsonDisconnects()
+		if h != nil || d != nil {
+			return &jsonNetwork{Huginn: h, Disconnects: d, RttMs: map[string]float64{}}
 		}
 		return nil
 	}
@@ -234,5 +243,6 @@ func (a *Analysis) jsonNetwork() *jsonNetwork {
 			LossyPct: r1(pct(c.Lossy, c.Intervals)), MaxLoss: c.MaxLoss, RttP50: r1(c.RttMedian)})
 	}
 	j.Huginn = a.jsonNetHuginn()
+	j.Disconnects = a.jsonDisconnects()
 	return j
 }

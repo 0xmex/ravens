@@ -57,7 +57,7 @@ type TSeries struct {
 // TEvent is one thing that happened: a hitch, an alert, a minute with messages or spawns.
 type TEvent struct {
 	T    int64   `json:"t"`
-	Kind string  `json:"kind"` // hitch, alert, budget, error, warning, exception, spawn, death, join, left, pspawn, edit, client, netwide
+	Kind string  `json:"kind"` // hitch, alert, budget, error, warning, exception, spawn, death, join, left, pspawn, edit, client, netwide, disc_timeout, disc_left, disc_server
 	Mod  string  `json:"mod,omitempty"`
 	N    int     `json:"n,omitempty"`  // count in the minute (messages, spawns, ...)
 	Ms   float64 `json:"ms,omitempty"` // hitch or over-budget time
@@ -170,6 +170,15 @@ func (a *Analysis) Timeline() *Timeline {
 		add("together_lag", "together", fmt.Sprintf("round trip spike (%.0fx own median, +%.0f ms)", logstats.RttSpikeFactor, logstats.RttSpikeMs), "logStats", false, rspike)
 		if a.net.Lossy > 0 {
 			add("together_loss", "together", "losing packets", "logStats", false, lclients)
+		}
+	}
+
+	// player connections that ended: a timeout most of all is what the network charts above explain
+	for _, d := range a.disc {
+		if !d.Time.IsZero() {
+			bare := d
+			bare.Time = time.Time{} // the chart shows the time itself
+			tl.Events = append(tl.Events, TEvent{T: wall(d.Time), Kind: "disc_" + d.Kind, Text: discText(bare, false), Line: d.LineNo})
 		}
 	}
 
