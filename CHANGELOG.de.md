@@ -9,6 +9,19 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Verbindungsabbrüche: Muninn liest die RPL-Zeilen der Engine und führt jede beendete Spielerverbindung als
+  Timeout, Verlassen oder Beenden durch den Server (Kick, Bann, Fehler, mit den Codes der Engine), jeweils mit Round
+  Trip und Paketverlust der Verbindung in den 3 Minuten davor und ob die meisten Spieler gleichzeitig laggten
+  (report.txt NETWORK, `disconnects` in findings.json mit jedem Abbruch, Befunde `disconnect_timeouts_widespread`,
+  `disconnect_timeouts_own`, `disconnect_timeouts`, `disconnects_by_server`; Ereignisse in Charts). Die Identity in
+  diesen Zeilen ist der Verbindungsindex C<n> aus `-logStats` (an einem Live-Log geprüft: 53 von 55 Abbrüchen).
+- Charts: Jede Linie lässt sich per Klick auf ihren Namen aus- und einblenden (bei vielen Linien auch alle auf
+  einmal), und die Diagrammhöhe wird über den Diagrammen gewählt (klein, mittel, groß; mittel ist der neue Standard,
+  höher als bisher).
+- Muninns Seite, Reiter Script budget: Der Schätzungshinweis nennt die Mods des Modsets, die nicht in den
+  Community-Daten stehen; ihr Platz fehlt in der Summe, der echte freie Platz ist also kleiner als angezeigt.
+
 ## [0.11.12] - 2026-12-07 (Community-Daten: feste Ladereihenfolge, Spielversion einer Mod; Hinweis zur Budget-Schätzung)
 
 ### Hinzugefügt

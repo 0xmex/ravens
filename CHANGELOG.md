@@ -9,6 +9,18 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Disconnects: Muninn reads the engine's RPL lines and lists every player connection that ended as a timeout, a
+  leave or an end by the server (kick, ban, error, with the engine's codes), each with its connection's round trip
+  and loss in the 3 minutes before and whether most players lagged at once (report.txt NETWORK, `disconnects` in
+  findings.json with every end, findings `disconnect_timeouts_widespread`, `disconnect_timeouts_own`,
+  `disconnect_timeouts`, `disconnects_by_server`; events in Charts). The identity in those lines is the
+  `-logStats` connection index C<n> (checked on a live log: 53 of 55 ends).
+- Charts: every line can be hidden and shown by clicking its name (with many lines also all or none at once), and
+  the chart height is chosen above the charts (small, medium, large; medium is the new default, taller than before).
+- Muninn's page, Script budget tab: the estimate notice names the mods of the modset that are not in the community
+  data; their room is missing from the sum, so the real free room is smaller than shown.
+
 ## [0.11.12] - 2026-12-07 (community data: fixed load order, game version a mod was built for; budget estimate notice)
 
 ### Added

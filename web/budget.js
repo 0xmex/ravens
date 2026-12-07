@@ -209,6 +209,15 @@ const RavensBudget = (() => {
         "For the exact figure, measure the modset as a whole and pick the ", el("code", "", "initcost.json"),
         " together with the log (see \"Exact room for your server\" below).");
       est.append(p);
+      const lacking = rows.filter((r) => !r.values);
+      if (lacking.length) {
+        // mods without a measurement take room too, and are in no bar: this pulls the other way, and can be the larger part
+        const q = el("p", "");
+        q.append(el("strong", "", `${count(lacking.length, "mod", "mods")} of this modset ${lacking.length > 1 ? "are" : "is"} not in the community data. `),
+          "They are not in the bars, so the room they take is missing from the sum: the real free room is smaller than shown ",
+          `by what ${lacking.length > 1 ? "they take" : "it takes"}. The list is below; `, link(`${DATA}#help`, "measure and submit them"), ".");
+        est.append(q);
+      }
       target.append(est);
     }
     target.append(meters);
