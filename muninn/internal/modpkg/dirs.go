@@ -79,6 +79,9 @@ func gprojIn(dir string) string {
 	return best
 }
 
+// LoadDir reads the package in dir: a Workshop package folder or an unpacked Workbench project.
+func LoadDir(dir string) (Package, bool) { return loadDir(dir) }
+
 func loadDir(dir string) (Package, bool) {
 	name := gprojIn(dir)
 	if name == "" {

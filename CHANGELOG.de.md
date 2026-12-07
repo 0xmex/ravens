@@ -10,6 +10,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- `muninn initcost -local <Projektordner>`: schätzt die Startkosten einer Mod in Arbeit aus ihrem entpackten
+  Workbench-Projekt, mit den Workshop-Mods, die sie braucht, gegen einen Start ohne Mods (Skriptdateien, Klassen,
+  statischer Speicher, Anteil an den Skript-Limits, eigener Anteil). Gibt das Ergebnis nur aus, als Schätzung
+  gekennzeichnet; nichts wird gespeichert oder eingereicht. Gegen ein beidseitig gemessenes Workshop-Paket geprüft:
+  gleiche Werte.
 - Netzwerk: Paketverlust und Round-Trip-Zeit jedes verbundenen Clients aus den `-logStats`-Zeilen (bisher gelesen,
   aber nirgends gezeigt). Bericht (SERVER PERFORMANCE, network) und findings.json (`network`) sagen, ob Clients
   gemeinsam Pakete verloren (gemeinsame Ursache: Netz des Hosters oder ein Server-Hänger) oder jeder für sich
@@ -39,6 +44,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 - Community-Daten: Die Zusammenfassung einer Messung führt die von Muninn ausgelassenen Mods mit Grund auf, zeigt
   Mods ohne Skripte als „no scripts“ statt mit Nullen und nennt neben dem Wert mit den benötigten Mods den eigenen
   Anteil der Mod. Fehlt das Paket einer Mod, nennt der Grund jetzt den gescheiterten vollen Start als Ursache.
+- Community-Daten: `muninn data watch` lässt Mods aus, die eine Mod brauchen, die nicht mehr im Workshop ist (ihre
+  Seite fehlt, die Seiten der abhängigen Mods führen sie aber noch). Der Server kann sie nicht herunterladen, die
+  Messung scheiterte also jedes Mal; der Plan führt sie unter „left out“, und sie kommen zurück, sobald ihr Autor
+  das behebt.
 
 ## [0.11.9] - 2026-12-07 (Modset als Ganzes gemessen, Static-Initializer-Fix, entfernte Workshop-Mods)
 

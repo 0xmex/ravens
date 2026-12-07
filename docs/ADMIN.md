@@ -352,6 +352,25 @@ mod's version, the versions of the mods it needs) has one right value: values ar
 measurement is *submitted*, two by different people with the same values *confirmed*, and disagreeing ones are
 marked *differs* and shown separately, never averaged.
 
+#### A mod in the making: -local
+
+For mod authors: `muninn initcost -local <project folder>` estimates what your mod will cost before you upload it,
+from the unpacked Workbench project (the folder with `addon.gproj`). The server downloads the Workshop mods the
+project names as dependencies, then starts without mods, with only those, and with your mod as well, and measures
+script files, classes, static memory and the share of both script limits, as `-alone` does for a Workshop mod:
+the value with what it needs and its own share.
+
+```
+muninn initcost -local ~/mods/MyMod
+```
+
+It only prints the result: nothing is saved, nothing is submitted, and the values are no community data. They are an
+estimate of the package you will upload, and should equal a measurement of it: on 7 December 2026 an unpacked
+Workshop package (Game Master Enhanced 1.3.9) gave the same files, classes and limit shares as its measurement in the
+community data, the static memory 1 K apart. They can differ when the project's `resourceDatabase.rdb` does not list
+a new script folder yet (the server only compiles the folders it lists; opening the project in Workbench updates it)
+or when the upload leaves files out. Takes about two minutes, plus downloads.
+
 ### Script limits: "Too many instructions per function" and crashes in #InitGlobals
 
 All scripts of a modset, vanilla and every mod, share two engine limits. Bohemia publishes no figure for either,

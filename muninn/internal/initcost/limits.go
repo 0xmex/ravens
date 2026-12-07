@@ -160,6 +160,7 @@ type prober struct {
 	o                  Options
 	dir                string // <out>/probe: holds RavensProbe/ and the profile
 	addons             string // the folder the server downloaded the mods into
+	last               string // the log of the last probe start (MeasureLocal reads its script counts)
 }
 
 func newProber(o Options, out string) (*prober, error) {
@@ -254,6 +255,7 @@ func (p *prober) fits(mods []string, l limit, n int, interrupt chan os.Signal) (
 	kill()
 	b, _ := os.ReadFile(log)
 	text := string(b)
+	p.last = text
 	if m := dumpRe.FindStringSubmatch(text); m != nil {
 		os.Remove(strings.TrimSpace(m[1])) // the crash dump of this start (about 1 MB each)
 	}

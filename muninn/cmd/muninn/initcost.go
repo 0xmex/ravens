@@ -21,6 +21,7 @@ import (
 
 const initcostUsage = `usage: muninn initcost -config <server config.json> [options]
        muninn initcost -mods <GUID>,<GUID>,... [options]
+       muninn initcost -local <Workbench project folder> [options]
 Starts the local dedicated server once per mod and measures what each mod costs at start-up.
 `
 
@@ -29,7 +30,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs := flag.NewFlagSet("initcost", flag.ContinueOnError)
 	fs.SetOutput(w)
 	var o initcost.Options
-	var mods, readDir string
+	var mods, readDir, local string
 	var submit, noSubmit, skipKnown, skipConfirmed bool
 	fs.StringVar(&o.Config, "config", "", "the server config (JSON) with the modset in game.mods and the scenario in game.scenarioId")
 	fs.StringVar(&mods, "mods", "", "comma-separated mod GUIDs, instead of -config")
@@ -48,6 +49,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.BoolVar(&skipKnown, "skip-known", false, "with -alone: do not measure mods the community data already holds for this game version, mod version and versions of the mods they need (downloads its public index)")
 	fs.BoolVar(&skipConfirmed, "skip-confirmed", false, "with -alone: like -skip-known, but measure the mods with only one measurement so far, to confirm them")
 	fs.BoolVar(&noSubmit, "no-submit", false, "with -alone: do not ask whether to submit the measurement")
+	fs.StringVar(&local, "local", "", "estimate the cost of a mod in the making from its unpacked Workbench project (the folder with addon.gproj), with the Workshop mods it needs, against no mods; prints the result only, nothing is saved or submitted")
 	fs.StringVar(&readDir, "read", "", "evaluate the starts of an earlier measurement in this folder, start nothing")
 	fs.BoolVar(&o.Complete, "complete", false, "with -read: start the runs the folder does not hold yet (new kinds of runs of a newer Muninn, or the runs an interrupted measurement did not reach)")
 	fs.Usage = func() {
@@ -65,6 +67,19 @@ func runInitcost(args []string, w io.Writer) error {
 		if g = strings.ToUpper(strings.TrimSpace(g)); g != "" {
 			o.Mods = append(o.Mods, g)
 		}
+	}
+	if local != "" {
+		if o.Config != "" || len(o.Mods) > 0 || readDir != "" || o.Alone || o.Whole {
+			return errors.New("-local takes no -config, -mods, -read, -alone or -whole")
+		}
+		exe := "ArmaReforgerServer"
+		if runtime.GOOS == "windows" {
+			exe += ".exe"
+		}
+		if _, err := os.Stat(filepath.Join(o.ServerDir, exe)); err != nil {
+			return fmt.Errorf("no dedicated server in %s (install \"Arma Reforger Server\" from Steam's tools, or give -server)", o.ServerDir)
+		}
+		return initcost.MeasureLocal(o, local, w)
 	}
 	if o.Whole && o.Alone {
 		return errors.New("-whole and -alone exclude each other")

@@ -10,6 +10,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Added
+- `muninn initcost -local <project folder>`: estimates the start-up cost of a mod in the making from its unpacked
+  Workbench project, with the Workshop mods it needs, against no mods (script files, classes, static memory, share
+  of the script limits, its own share). Prints the result only, marked as an estimate; nothing is saved or
+  submitted. Checked against a Workshop package measured both ways: same values.
 - Network: the packet loss and round trip time of every connected client, from the `-logStats` lines (read before,
   shown nowhere). The report (SERVER PERFORMANCE, network) and findings.json (`network`) tell whether clients lost
   packets together (a shared cause: the host's network or a server hitch) or each on their own (their connection);
@@ -37,6 +41,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - Community data: the summary of a measurement lists the mods Muninn left out, each with the reason, marks mods
   without scripts as "no scripts" instead of zeros, and shows a mod's own share next to the value with the mods it
   needs. A mod skipped because its package was not downloaded now names the failed full start as the cause.
+- Community data: `muninn data watch` leaves out mods that need a mod no longer on the Workshop (its page is gone,
+  while the pages of the mods that need it still list it). The server cannot download it, so their measurement
+  failed every time; the plan lists them under "left out", and they come back once their author fixes it.
 
 ## [0.11.9] - 2026-12-07 (modset measured as a whole, static initializer fix, removed Workshop mods)
 
