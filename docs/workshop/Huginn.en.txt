@@ -24,7 +24,8 @@ WHAT HUGINN DOES
 - Events around a hitch: joins, spawns, deaths, Game Master placements, and which mods the entities involved come from.
 - Entity count per mod every 5 minutes: who fills your world with entities, and how it grows over the evening.
 - The modset in the log: every loaded mod with its GUID, so the report can name mods instead of numbers.
-- Opt-in client probe: players can switch on "Share performance with the server" in the game options (tab Huginn). Their game sends its frame rate once a minute, no name, no other data. So you can tell server lag from lag on the player's side, PC and consoles side by side.
+- Each player's connection, measured by the server every second: ping and packet loss per player and platform, and the seconds in which many players lag at once. So you can tell a problem of your host's network from one player's Wi-Fi. Nothing is sent by the players for it.
+- Opt-in client probe: players can switch on "Share performance with the server" in the game options (tab Huginn). Their game sends its frame rate, ping and packet loss once a minute, no name, no other data. So you can tell server lag from lag on the player's side or connection, PC and consoles side by side.
 - All 13 game languages (English source, German reviewed, the others drafts that native speakers are welcome to correct).
 
 

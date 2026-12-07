@@ -165,6 +165,7 @@ type Analysis struct {
 	sum      logstats.Summary // Worst holds up to max(worstN, opts.Intervals) samples
 	findings []Finding        // the requirement hints
 	net      logstats.NetSummary
+	hn       netHuginn
 	opts     Options
 	msgs     logmsg.Summary
 	start    startup.Summary
@@ -224,6 +225,7 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 	a.cx = logstats.Summarize(crynexSamples(a.mods.Health), 0)
 	a.cl = summarizeClients(s)
 	a.net = logstats.Network(s.samples)
+	a.hn = summarizeNet(s, a.cl)
 	return a, nil
 }
 
@@ -294,6 +296,7 @@ func (a *Analysis) Text(w io.Writer) error {
 		if len(a.mods.Health) > 0 {
 			p("  the FPS estimates of %s follow below", modperf.CryneX)
 		}
+		a.printNetwork(p, false)
 		a.printOtherMods(p)
 		a.printTimeline(p)
 		return nil

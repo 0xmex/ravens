@@ -90,6 +90,8 @@ type Summary struct {
 
 	Players []Player       // joins, in time order (Huginn 1.9.0 and later)
 	Clients []ClientMinute // opt-in client summaries, in time order
+	Net     []NetMinute    // each player's connection per minute, as the server saw it (Huginn 0.11.10 and later)
+	NetWide []NetWide      // seconds in which most players had a round trip spike or lost packets at once
 
 	Hitches    []Hitch // from the hitch lines, worst first
 	Events     int     // hitch events counted by the min lines (hitches=), printed or not
@@ -284,6 +286,14 @@ func Summarize(lines []Line) Summary {
 		case "client":
 			if c, ok := ParseClient(l); ok {
 				s.Clients = append(s.Clients, c)
+			}
+		case "net":
+			if n, ok := ParseNet(l); ok {
+				s.Net = append(s.Net, n)
+			}
+		case "netwide":
+			if w, ok := ParseNetWide(l); ok {
+				s.NetWide = append(s.NetWide, w)
 			}
 		}
 	}

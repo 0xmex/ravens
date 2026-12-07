@@ -37,7 +37,7 @@ Clients load it too; their game measures only for players who switch it on thems
 
 ```
 SCRIPT       : HGN 1 start version=0.11.9
-SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1 clients=1
+SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1 clients=1 net=1
 ```
 
 ### huginn.json
@@ -53,7 +53,8 @@ profile folder (`<-profile>/profile/huginn.json`, where other mods keep their se
     "censusMinutes": 5,
     "events": true,
     "eventMods": true,
-    "clients": true
+    "clients": true,
+    "net": true
 }
 ```
 
@@ -65,6 +66,7 @@ profile folder (`<-profile>/profile/huginn.json`, where other mods keep their se
 | `events` | `true` | no event counting (joins, spawns, deaths, ...) and no `ev`, `evh`, `ev10`, `evmods` fields |
 | `eventMods` | `true` | events are counted, but the mods involved in a hitch (`evmods`) are not looked up |
 | `clients` | `true` | the server ignores the players' client reports (no `client` lines); `player` lines stay |
+| `net` | `true` | no `net` and `netwide` lines (each player's connection as the server sees it) |
 
 Switch something off when you suspect it costs too much or causes trouble; Muninn's report shows which switches were
 off, so a missing section is not mistaken for "nothing found". The basic measurement (minute lines) always runs; to
@@ -87,7 +89,9 @@ Lines Huginn writes (format version `1`, read by Muninn):
 | `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 ev=spawn:12,death:3` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms, events of the minute (see below); `hsup=` when hitch lines were suppressed |
 | `HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=... frames=... evh=spawn:6 ev10=join:1 evmods=DCOAI:1` | after a hitch | see below |
 | `HGN 1 player id=3 plat=STEAM` | every join | the session's player number (not an identity) and the platform: `STEAM`, `XBOX`, `PSN`, `NONE` |
-| `HGN 1 client id=3 plat=STEAM s=60 frames=3540 worst=48 n50=0 n100=0 low=52 mem=6120` | every minute per player who switched the client probe on | the player's own game: frames, worst frame in ms, frames of 50 and 100 ms or more, fewest frames in one second, memory in MB (when the game reports it); `drop=` counts refused reports |
+| `HGN 1 client id=3 plat=STEAM s=60 frames=3540 worst=48 n50=0 n100=0 low=52 mem=6120 rtt=24 rttmax=61 uloss=0.3 ulossmax=4` | every minute per player who switched the client probe on | the player's own game: frames, worst frame in ms, frames of 50 and 100 ms or more, fewest frames in one second, memory in MB (when the game reports it), and its own connection: round trip mean and worst in ms, and the share in % of its packets to the server that were lost or late (`uloss`, the way up, which the server cannot see); `drop=` counts refused reports |
+| `HGN 1 net id=3 s=60 rtt=21 rttmax=53 loss=0.4 lossmax=18 lossy=3 spikes=1` | every minute per connected player | each player's connection as the server sees it, read every second: round trip mean and worst in ms, the share in % of the server's packets to that player that were lost or late (mean and worst), seconds with 5 % or more (`lossy`) and seconds with a round trip spike (twice the player's own normal value and 100 ms more); nothing is sent by the player for this. `wsup=` counts `netwide` seconds not logged |
+| `HGN 1 netwide players=8 spiking=6 lossy=2 rttmax=420 lossmax=12` | a second in which at least half of 3 or more players spiked or lost 5 % or more at once (at most one line per 10 s, 30 an hour) | a cause the players share: the host's network or the route to it. A server frame hitch alone does not raise the round trip (calibrated, see DESIGN.md "Network calibration"), so one next to a hitch points at an overloaded host |
 | `HGN 1 stop s=... frames=... worst=...` | clean shutdown | session totals |
 
 **Hitch:** a frame of 100 ms or more that is also at least three times the server's normal frame time. Huginn
@@ -124,8 +128,8 @@ Huginn only observes; it never changes, stops or slows other mods.
 "The players stutter, but is it the server?" Huginn can ask the players' games. In the game options, tab **Huginn**,
 each player can switch on **Share performance with the server** (off by default, saved with the game's settings).
 Their game then measures its own frames the same way the server does and sends one short summary per minute: frames,
-worst frame, frames of 50 and 100 ms or more, the slowest second and, where the game reports it, its memory. No name,
-no other data. The server checks each report (at most one per 50 s and player, plausible values only) and writes it
+worst frame, frames of 50 and 100 ms or more, the slowest second, where the game reports it its memory, and its ping
+and packet loss (the loss on its way to the server, which the server cannot see itself). No name, no other data. The server checks each report (at most one per 50 s and player, plausible values only) and writes it
 as a `client` line; the platform comes from the server, not from the client. Switching it on or off takes effect
 with the next minute. After joining, the game waits 30 seconds before it measures, so the first report comes about
 a minute and a half after the join.
@@ -142,12 +146,14 @@ set `"clients": false` in `huginn.json`.
 A text you can post for your players (English and German):
 
 > **Help us find the lag:** In the game options, tab **Huginn**, switch on **Share performance with the server**.
-> Your game then sends its frame rate and frame times to our server once a minute, so we can tell server lag from lag
-> on your side. No name and no other data are sent, and you can switch it off at any time.
+> Your game then sends its frame rate, frame times, ping and packet loss to our server once a minute, so we can tell
+> server lag from lag on your side or on your connection. No name and no other data are sent, and you can switch it
+> off at any time.
 
 > **Hilf uns, die Ruckler zu finden:** In den Spieloptionen, Reiter **Huginn**, **Leistungsdaten an den Server
-> senden** einschalten. Dein Spiel schickt dann einmal pro Minute Bildrate und Frame-Zeiten an unseren Server, damit
-> wir Server-Lag von Lag auf deiner Seite unterscheiden können. Kein Name, keine anderen Daten, jederzeit abschaltbar.
+> senden** einschalten. Dein Spiel schickt dann einmal pro Minute Bildrate, Frame-Zeiten, Ping und Paketverlust an
+> unseren Server, damit wir Server-Lag von Lag auf deiner Seite oder deiner Verbindung unterscheiden können. Kein
+> Name, keine anderen Daten, jederzeit abschaltbar.
 
 **Never start a live server with `-scrDefine HGN_TEST`.** That switch compiles Huginn's test stalls, which hold
 frames on purpose for testing; the log then warns `HGN test stalls are on`.
@@ -492,7 +498,7 @@ messages as they are, player names included.
 | CLIENTS (Huginn, opt-in) | joins by platform; PC against consoles (FPS median, share of bad minutes); per platform its totals and its reporting players (pseudonym only): minutes, FPS median, slowest minute and second, worst frame, memory, and the stutter minutes (a frame of 100 ms or more), split by whether the server ran smoothly at the time; findings for clients that stutter on their own, stutter together with the server, run below 30 FPS, for consoles or PCs struggling much more than the other side (or both alike), or whose reports the server refused |
 | STARTUP | how long the server needed until it listens for players, the script module (files, classes, static memory, compile time) and how many script files the mods ship, the engine's start-up phases of 100 ms or more, and the longest stretches without a log line; if the server did not start, the reason it logged |
 | MESSAGES | warnings, errors and script exceptions at start-up (until the world is loaded; they cost no play time) and while running, per mod, the loudest message groups while running with their rate, and the most frequent errors at start-up. A message is mapped to a mod by a script path it names (for an exception: the topmost stack frame in a mod, marked "stack"), by a `$Mod:` path or by a resource file the mod ships; a script path no mod ships means the game's own code (`vanilla`); a line that starts with a tag such as `[MCF]` goes to the mod whose script files start with it (`MCF_*.c`; when a framework and its add-ons share it, the framework); an error without a file of its own goes to the file the engine was loading at the time (the context line before it, `GetResourceObject @"…"`, `Config load @"…"`), and to the mod when only one ships that file. **Errors while loading files** lists those files with the mods that ship them: an `Unknown class` in a config several mods ship is usually one mod written for an older game version |
-| SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals; **network**: per connected client the packet loss (`PktLoss` of the `-logStats` line: the % of the server's packets to that client lost or late; loss from the client to the server does not show) and round trip time, the intervals in which most clients lost packets at once (a shared cause: the host's network or the route to it) and the connections with the most loss (`C<n>` is the connection index, the next player reuses it; the log does not say who it is). the intervals in which most clients had a **lag spike** at once (a round trip of twice their own median and 100 ms more; the round trip is measured by the network layer, a server frame hitch alone does not raise it, so a shared spike is the host's network, and one together with a hitch points at an overloaded host). Losses and spikes of single connections are the players' own lines. Charts shows **Packet loss**, **Round trip time** with one line per connection (spikes many players share stand above each other; the tooltip lists the five highest) and **Clients affected at once** (the share of the clients with a lag spike or losing packets per interval) |
+| SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals; **network**: per connected client the packet loss (`PktLoss` of the `-logStats` line: the % of the server's packets to that client lost or late; loss from the client to the server does not show) and round trip time, the intervals in which most clients lost packets at once (a shared cause: the host's network or the route to it) and the connections with the most loss (`C<n>` is the connection index, the next player reuses it; the log does not say who it is). the intervals in which most clients had a **lag spike** at once (a round trip of twice their own median and 100 ms more; the round trip is measured by the network layer, a server frame hitch alone does not raise it, so a shared spike is the host's network, and one together with a hitch points at an overloaded host). Losses and spikes of single connections are the players' own lines. With Huginn (0.11.10 and later) the block adds each player's connection measured every second (`net` lines): per player by pseudonym and platform the loss server to player, the seconds with 5 % or more, the round trip and its spikes, and from the opt-in client probe the loss on the player's way up; the seconds in which most players were hit at once (`netwide`), checked against Huginn's hitch times. With these lines the network findings come from Huginn (`net_widespread`, `net_players`, `net_upload_loss`), not from the coarser `-logStats` snapshots. Charts shows **Packet loss**, **Round trip time** with one line per connection (spikes many players share stand above each other; the tooltip lists the five highest) and **Clients affected at once** (the share of the clients with a lag spike or losing packets per interval) |
 | SERVER PERFORMANCE (ServerPerformanceByCryneX) | when that mod is loaded: its FPS estimates (one every few minutes, each over a few seconds), the dynamic entities it counts, the frame time per 1000 entities, a timeline and its FPS alerts. Without `-logStats` this is the only FPS timeline; it shows a slow decline well, but no frame times or hitches |
 | TIMELINE | one sparkline per measure over the session (see "Charts and events") |
 | OTHER MODS' REPORTS | mods that report their own work as over budget (Kova x ATAK, for example "player-store write 35 ms, budget 20 ms": a disk write that holds the server frame), and BetterViewDistance running without a network limit |

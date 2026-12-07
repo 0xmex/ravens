@@ -56,6 +56,9 @@ var advice = map[string]string{
 	// network
 	"packet_loss_widespread": "Ask the host about the network at those times (uplink load, other traffic, DDoS filtering, routing); if the server also hitched then, check whether the host machine was overloaded.",
 	"lag_spikes_widespread":  "Ask the host about the network at those times (uplink load, DDoS filtering, routing); if the server also hitched then, check whether the host machine was overloaded (other servers or processes on it).",
+	"net_widespread":         "Ask the host about the network at those times (uplink load, DDoS filtering, routing); if the server also hitched then, check whether the host machine was overloaded (other servers or processes on it).",
+	"net_players":            "Nothing to change on the server: those players' connections (Wi-Fi, other downloads, the route). Ask them, by platform and time, whether they noticed lag.",
+	"net_upload_loss":        "Those players lose packets on their way up (their game reports it): Wi-Fi, a busy upload (streaming, cloud sync) or their provider; nothing on the server.",
 	"packet_loss_clients":    "Nothing to change on the server: single players' connections (Wi-Fi, other downloads, the route). The log does not say which player a connection index is; ask the players who report lag.",
 }
 

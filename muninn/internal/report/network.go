@@ -22,7 +22,15 @@ const (
 // printNetwork prints the NETWORK lines of the SERVER PERFORMANCE section.
 func (a *Analysis) printNetwork(p func(string, ...any), multiDay bool) {
 	n := a.net
+	if n.Values == 0 && !a.hn.present() {
+		return
+	}
 	if n.Values == 0 {
+		p("  network      per player (Huginn):")
+		a.printNetHuginn(p, multiDay)
+		for _, f := range a.networkFindings() {
+			p("  ! %s", f.Text)
+		}
 		return
 	}
 	when := func(t time.Time) string {
@@ -63,6 +71,7 @@ func (a *Analysis) printNetwork(p func(string, ...any), multiDay bool) {
 		}
 		p("    most loss  %s", strings.Join(parts, "; "))
 	}
+	a.printNetHuginn(p, multiDay)
 	for _, f := range a.networkFindings() {
 		p("  ! %s", f.Text)
 	}
@@ -100,8 +109,11 @@ func lossyClients(n logstats.NetSummary) []logstats.NetClient {
 	return out
 }
 
-// networkFindings judges the packet loss.
+// networkFindings judges the packet loss: from Huginn's per-second values when the log has them, else from -logStats.
 func (a *Analysis) networkFindings() []Finding {
+	if a.hn.present() {
+		return a.netHuginnFindings()
+	}
 	n := a.net
 	if n.Values == 0 {
 		return nil
@@ -164,6 +176,8 @@ type jsonNetwork struct {
 	LagWithHitch int          `json:"lag_spikes_with_server_hitch"`
 	LagIntervals []jsonRttSpk `json:"lag_spike_intervals,omitempty"`
 	Clients      []jsonNetCl  `json:"connections_most_loss,omitempty"` // connection index C<n>, reused by the next player
+	// Huginn: each player's connection every second (net and netwide lines) and its way up (client probe)
+	Huginn *jsonNetHuginn `json:"huginn,omitempty"`
 }
 
 type jsonWideLoss struct {
@@ -193,6 +207,9 @@ type jsonNetCl struct {
 func (a *Analysis) jsonNetwork() *jsonNetwork {
 	n := a.net
 	if n.Values == 0 {
+		if h := a.jsonNetHuginn(); h != nil {
+			return &jsonNetwork{Huginn: h, RttMs: map[string]float64{}}
+		}
 		return nil
 	}
 	j := &jsonNetwork{Intervals: n.Intervals, Values: n.Values, LossyPct: r1(n.LossyShare()), LossP95: r1(n.LossP95),
@@ -216,5 +233,6 @@ func (a *Analysis) jsonNetwork() *jsonNetwork {
 		j.Clients = append(j.Clients, jsonNetCl{ID: fmt.Sprintf("C%d", c.ID), Intervals: c.Intervals,
 			LossyPct: r1(pct(c.Lossy, c.Intervals)), MaxLoss: c.MaxLoss, RttP50: r1(c.RttMedian)})
 	}
+	j.Huginn = a.jsonNetHuginn()
 	return j
 }

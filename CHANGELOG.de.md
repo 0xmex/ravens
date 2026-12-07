@@ -20,6 +20,13 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   Pakete vom Server zum Client, die verloren gingen oder zu spät kamen, Rtt die volle Umlaufzeit, die ein
   Server-Hänger nicht erhöht. Charts zeigt **Packet loss**, **Round trip time** mit einer Linie
   je Verbindung und **Clients affected at once**.
+- Huginn misst auf dem Server jede Sekunde die Verbindung jedes Spielers (`net`-Zeilen je Spieler und Minute,
+  `netwide`-Zeilen für Sekunden, in denen die meisten Spieler gleichzeitig laggen oder Pakete verlieren;
+  `huginn.json`-Schlüssel `net`); die Spieler senden dafür nichts. Die freiwillige Client-Messung meldet zusätzlich
+  Ping und Paketverlust auf dem Weg des Spielers zum Server, den der Server selbst nicht sieht (der Optionstext sagt
+  das in 13 Sprachen). Muninn zeigt das je Spieler mit Pseudonym und Plattform, gleicht gemeinsame Sekunden mit
+  Huginns Hänger-Zeiten ab und nimmt seine Netzwerk-Befunde daraus (`net_widespread`, `net_players`,
+  `net_upload_loss`); Charts markiert die gemeinsamen Sekunden.
 - Empfehlungen: Jeder Befund hat Muninns ersten Schritt (`advice` in findings.json), und report.txt beginnt mit
   **WHAT TO DO**: die Befunde, Probleme zuerst, jeweils mit ihrem Schritt. Eine KI, die findings.json liest, nimmt
   ihn als Ausgangspunkt (docs/AI.md).

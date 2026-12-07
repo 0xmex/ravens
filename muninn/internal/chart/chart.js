@@ -43,6 +43,7 @@
     ["join", "joins", 6],
     ["left", "leaves", 2],
     ["client", "client stutter", 5],
+    ["netwide", "players lagging at once", 3],
   ];
   const KIND = Object.fromEntries(KINDS.map(([id, label, slot]) => [id, { label, slot }]));
 

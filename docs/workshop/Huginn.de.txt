@@ -24,7 +24,8 @@ WAS HUGINN MACHT
 - Ereignisse rund um einen Ruckler: Beitritte, Spawns, Tode, Platzierungen im Game Master, und aus welchen Mods die beteiligten Entities stammen.
 - Entities pro Mod alle 5 Minuten: Wer füllt deine Welt mit Entities, und wie wächst das über den Abend?
 - Das Modset im Log: jede geladene Mod mit ihrer GUID, damit der Bericht Mods beim Namen nennen kann.
-- Client-Messung auf Wunsch: Spieler können in den Spieloptionen (Reiter Huginn) „Leistungsdaten an den Server senden“ einschalten. Ihr Spiel schickt dann einmal pro Minute seine Bildrate, ohne Namen, ohne andere Daten. So unterscheidest du Server-Lag von Lag auf Spielerseite, PC und Konsolen nebeneinander.
+- Die Verbindung jedes Spielers, jede Sekunde vom Server gemessen: Ping und Paketverlust je Spieler und Plattform und die Sekunden, in denen viele Spieler gleichzeitig laggen. So unterscheidest du ein Problem im Netz deines Hosters vom WLAN eines einzelnen Spielers. Die Spieler senden dafür nichts.
+- Client-Messung auf Wunsch: Spieler können in den Spieloptionen (Reiter Huginn) „Leistungsdaten an den Server senden“ einschalten. Ihr Spiel schickt dann einmal pro Minute Bildrate, Ping und Paketverlust, ohne Namen, ohne andere Daten. So unterscheidest du Server-Lag von Lag auf Spielerseite oder an ihrer Verbindung, PC und Konsolen nebeneinander.
 - Alle 13 Sprachen des Spiels (Englisch als Quelle, Deutsch geprüft, die anderen sind Entwürfe, die Muttersprachler gern korrigieren dürfen).
 
 

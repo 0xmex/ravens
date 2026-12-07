@@ -19,6 +19,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   docs/DESIGN.md): PktLoss is the % of the server's packets to the client lost or late, Rtt the full round trip,
   which a server frame hitch does not raise. Charts
   has **Packet loss**, **Round trip time** with one line per connection, and **Clients affected at once**.
+- Huginn measures each player's connection on the server every second (`net` lines per player and minute,
+  `netwide` lines for seconds in which most players lag or lose packets at once; `huginn.json` key `net`); nothing
+  is sent by the players for it. The opt-in client probe also reports the player's own ping and the packet loss on
+  its way to the server, which the server cannot see (the options text says so in 13 languages). Muninn shows it
+  per player by pseudonym and platform, checks shared seconds against Huginn's hitch times and takes its network
+  findings from it (`net_widespread`, `net_players`, `net_upload_loss`); Charts marks the shared seconds.
 - Advice: every finding carries Muninn's first step (`advice` in findings.json), and report.txt starts with
   **WHAT TO DO**: the findings, problems first, each with its step. An AI reading findings.json takes it as a
   starting point (docs/AI.md).
