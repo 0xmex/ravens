@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.10] - 2026-12-07 (network: packet loss and round trip per player, advice per finding, initcost -local)
+
 ### Added
 - `muninn initcost -local <project folder>`: estimates the start-up cost of a mod in the making from its unpacked
   Workbench project, with the Workshop mods it needs, against no mods (script files, classes, static memory, share

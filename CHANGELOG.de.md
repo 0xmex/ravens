@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.10] - 2026-12-07 (Netzwerk: Paketverlust und Round Trip je Spieler, Empfehlung je Befund, initcost -local)
+
 ### Hinzugefügt
 - `muninn initcost -local <Projektordner>`: schätzt die Startkosten einer Mod in Arbeit aus ihrem entpackten
   Workbench-Projekt, mit den Workshop-Mods, die sie braucht, gegen einen Start ohne Mods (Skriptdateien, Klassen,
