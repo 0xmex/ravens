@@ -39,6 +39,9 @@ const (
 	// bareLogStats is the interval of -logStats without a value: "logs every seconds" (BI wiki, Startup Parameters).
 	bareLogStats = 1000
 	worstN       = 5 // worst intervals in the text report
+	// recommendedMaxFPS is the top of Bohemia's -maxFPS range for dedicated servers ("as of 0.9.8 it is heavily
+	// recommended to use this startup parameter, set to a value in the 60..120 range", BI wiki, Server Hosting).
+	recommendedMaxFPS = 120
 	// loadTolerance is the relative difference in peak players or AI above which two sessions are not comparable
 	// without care.
 	loadTolerance = 0.25
@@ -725,6 +728,13 @@ func hints(s *session, sum logstats.Summary) []Finding {
 				add("logstats_coarse", "warning", fmt.Sprintf("-logStats %d gives a coarse timeline (recommended: -logStats %d)", n, recommendedLogStats))
 				coarseHint = true
 			}
+		}
+		_, capSet := s.params.Get("maxFPS")
+		switch c := s.maxFPS(); {
+		case !capSet:
+			add("max_fps_missing", "warning", "-maxFPS is missing: the server runs uncapped and takes all the CPU it gets (Bohemia recommends -maxFPS 60 to 120)")
+		case c > recommendedMaxFPS:
+			add("max_fps_above_recommended", "info", fmt.Sprintf("-maxFPS %.0f is above Bohemia's recommended 60 to %d: the FPS above that are spare capacity, not smoother play; a drop from %.0f that stays at %d or more is no problem", c, recommendedMaxFPS, c, recommendedMaxFPS))
 		}
 		if lvl, ok := s.params.Get("logLevel"); ok && quietLevel(lvl) {
 			add("log_level_quiet", "problem", fmt.Sprintf("-logLevel %s hides normal log lines, the stats lines included (recommended: leave -logLevel out)", lvl))

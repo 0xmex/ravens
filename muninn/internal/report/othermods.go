@@ -316,10 +316,23 @@ func (a *Analysis) otherModFindings() []Finding {
 		}
 		out = append(out, f)
 	}
+	hours := a.sessionHours()
 	for _, b := range m.Budgets {
-		out = append(out, Finding{ID: "mod_over_budget", Severity: "warning",
+		f := Finding{ID: "mod_over_budget", Severity: "warning",
 			Text:     "the mod reports its own work as over budget: " + budgetText(b),
-			Evidence: []string{fmt.Sprintf("line %d: %s", b.First, short(b.Example))}})
+			Evidence: []string{fmt.Sprintf("line %d: %s", b.First, short(b.Example))}}
+		if hours > 0 {
+			// Weight (Ben, 7 December 2026): an AI read "2 times in 15 h" as a cause of noticeable hitches and invented
+			// settings to change. Rare reports are context, frequent ones are worth checking.
+			rate := float64(b.Count) / hours
+			if rate < overBudgetPerHour {
+				f.Severity = "info"
+				f.Text += fmt.Sprintf(" in %.1f h of session: rare, each one a single slow frame, negligible", hours)
+			} else {
+				f.Text += fmt.Sprintf(" in %.1f h of session, %.1f per hour", hours, rate)
+			}
+		}
+		out = append(out, f)
 	}
 	if m.BVDUnlimited > 0 {
 		out = append(out, Finding{ID: "bvd_no_network_limit", Severity: "warning",
@@ -328,6 +341,22 @@ func (a *Analysis) otherModFindings() []Finding {
 			Evidence: []string{fmt.Sprintf("line %d", m.BVDLine)}})
 	}
 	return out
+}
+
+// overBudgetPerHour is the rate of a mod's over-budget reports from which they are a warning; below it they are
+// rare single slow frames (info).
+const overBudgetPerHour = 1.0
+
+// sessionHours is the length of the session in hours from the -logStats lines, else from CryneX's values; 0 when
+// the log has no timestamps.
+func (a *Analysis) sessionHours() float64 {
+	if !a.sum.First.IsZero() && a.sum.Last.After(a.sum.First) {
+		return a.sum.Last.Sub(a.sum.First).Hours()
+	}
+	if !a.cx.First.IsZero() && a.cx.Last.After(a.cx.First) {
+		return a.cx.Last.Sub(a.cx.First).Hours()
+	}
+	return 0
 }
 
 // peakShare is the share of the session's peak player count from which a CryneX value counts as "at load".

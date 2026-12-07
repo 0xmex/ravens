@@ -7,23 +7,25 @@ import "strings"
 // in the admin's terms, and only what the data supports. Findings without an entry carry no advice.
 var advice = map[string]string{
 	// requirements (the log or the start parameters)
-	"no_header":             "Keep the first lines of console.log: they carry the date and the UTC offset.",
-	"timestamps_none":       "Start the server with -logTime datetime, so every line has a date and time.",
-	"timestamps_no_date":    "Start the server with -logTime datetime: without the date, sessions past midnight are cut.",
-	"no_command_line":       "Keep the log's first lines (CLI Params): they show the start parameters Muninn checks.",
-	"logstats_missing":      "Add -logStats 10000 to the start parameters: one line of server performance every 10 seconds.",
-	"logstats_off":          "Add -logStats 10000 to the start parameters: one line of server performance every 10 seconds.",
-	"logstats_no_lines":     "The server was started with -logStats but logged no stats line: check -logLevel and that the session ran long enough.",
-	"logstats_invalid":      "Give -logStats in milliseconds, e.g. -logStats 10000.",
-	"logstats_coarse":       "Set -logStats to 10000 (10 s) or less if the host panel allows it; Huginn gives the exact hitch seconds either way.",
-	"stats_interval_coarse": "Set -logStats to 10000 (10 s) or less if the host panel allows it; Huginn gives the exact hitch seconds either way.",
-	"log_level_quiet":       "Leave -logLevel out of the start parameters: a quieter level hides the lines Muninn reads.",
-	"log_level_hides_all":   "Leave -logLevel out of the start parameters: this level hides the lines Muninn reads.",
-	"no_huginn":             "Add Huginn (6B0B5C75E278A8F2) to the server's mods for exact hitch times and events and entities per mod.",
-	"mods_unknown":          "Run muninn with -addons <the server's mod folder>, or pick the mod folder on the page, so messages are mapped to mods.",
-	"too_short":             "Compare sessions of at least 30 stats intervals (5 minutes with -logStats 10000), with players if possible.",
-	"load_differs":          "Compare sessions with similar player and AI numbers, or read the change together with the load.",
-	"fps_from_other_mod":    "Add -logStats 10000 for the engine's own figures; the other mod's FPS are estimates.",
+	"no_header":                 "Keep the first lines of console.log: they carry the date and the UTC offset.",
+	"timestamps_none":           "Start the server with -logTime datetime, so every line has a date and time.",
+	"timestamps_no_date":        "Start the server with -logTime datetime: without the date, sessions past midnight are cut.",
+	"no_command_line":           "Keep the log's first lines (CLI Params): they show the start parameters Muninn checks.",
+	"logstats_missing":          "Add -logStats 10000 to the start parameters: one line of server performance every 10 seconds.",
+	"logstats_off":              "Add -logStats 10000 to the start parameters: one line of server performance every 10 seconds.",
+	"logstats_no_lines":         "The server was started with -logStats but logged no stats line: check -logLevel and that the session ran long enough.",
+	"logstats_invalid":          "Give -logStats in milliseconds, e.g. -logStats 10000.",
+	"logstats_coarse":           "Set -logStats to 10000 (10 s) or less if the host panel allows it; Huginn gives the exact hitch seconds either way.",
+	"stats_interval_coarse":     "Set -logStats to 10000 (10 s) or less if the host panel allows it; Huginn gives the exact hitch seconds either way.",
+	"log_level_quiet":           "Leave -logLevel out of the start parameters: a quieter level hides the lines Muninn reads.",
+	"log_level_hides_all":       "Leave -logLevel out of the start parameters: this level hides the lines Muninn reads.",
+	"max_fps_above_recommended": "Set -maxFPS to 60 to 120, as Bohemia recommends: higher caps only use CPU. When you judge the server's performance, a drop from a high cap to 120 or more is no problem; the frame times and hitches tell what players feel.",
+	"max_fps_missing":           "Add -maxFPS 60 (Bohemia recommends 60 to 120): without a cap the server takes all the CPU it gets.",
+	"no_huginn":                 "Add Huginn (6B0B5C75E278A8F2) to the server's mods for exact hitch times and events and entities per mod.",
+	"mods_unknown":              "Run muninn with -addons <the server's mod folder>, or pick the mod folder on the page, so messages are mapped to mods.",
+	"too_short":                 "Compare sessions of at least 30 stats intervals (5 minutes with -logStats 10000), with players if possible.",
+	"load_differs":              "Compare sessions with similar player and AI numbers, or read the change together with the load.",
+	"fps_from_other_mod":        "Add -logStats 10000 for the engine's own figures; the other mod's FPS are estimates.",
 
 	// server performance
 	"hitch_share":                    "Look at the worst intervals and Huginn's hitch lines: what spawned, which mod's entities, and whether hitches follow a pattern (every N minutes, with player numbers).",
@@ -44,7 +46,7 @@ var advice = map[string]string{
 	"init_budget_exceeded":           "The modset has used up the shared room for static initializers: leave out a mod with many statics (the script budget on Muninn's page shows them).",
 
 	// other mods' reports
-	"mod_over_budget":      "The mod measures itself as too slow: check its settings (intervals, ranges) or report it to its author.",
+	"mod_over_budget":      "The mod measures itself against its own budget; each report is one slow frame. A few in a long session are negligible. If they are frequent (several an hour) or long (100 ms or more), report them to the mod's author with the line; check its documentation for settings before suggesting any.",
 	"other_mod_alerts":     "Read the alerts together with Huginn's hitch lines: the alert names the time, the hitch line what happened.",
 	"bvd_no_network_limit": "Set a network limit in the mod's server config, as its warning says.",
 

@@ -480,7 +480,7 @@ func TestMessages(t *testing.T) {
 			t.Errorf("finding %s missing: %+v", id, f.Findings)
 		}
 	}
-	if f.Modset[0].Version != "1.2.3" || f.Modset[1].Package != "missing" {
+	if f.Modset[0].Version != "1.2.3" || f.Modset[1].Package != "not_in_folder" {
 		t.Errorf("modset %+v", f.Modset)
 	}
 }
@@ -919,5 +919,67 @@ func TestGameVersion(t *testing.T) {
 	}
 	if f.Session.Game != "1.9.0.42" {
 		t.Errorf("game version %q", f.Session.Game)
+	}
+}
+
+func TestHintsMaxFPS(t *testing.T) {
+	tests := []struct {
+		name, cli, want string // want: the finding id, empty for none
+	}{
+		{"missing", "-server x -logStats 10000 -logTime datetime", "max_fps_missing"},
+		{"above", "-server x -logStats 10000 -logTime datetime -maxFPS 360", "max_fps_above_recommended"},
+		{"top of the range", "-server x -logStats 10000 -logTime datetime -maxFPS 120", ""},
+		{"recommended", "-server x -logStats 10000 -logTime datetime -maxFPS 60", ""},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &session{header: logfile.Header{Found: true}, format: logfile.FormatDateTime,
+				params: cliparams.Parse(tc.cli), hasCLI: true}
+			var got []string
+			for _, f := range hints(s, withStats) {
+				if strings.HasPrefix(f.ID, "max_fps") {
+					got = append(got, f.ID)
+				}
+			}
+			if (tc.want == "" && len(got) != 0) || (tc.want != "" && (len(got) != 1 || got[0] != tc.want)) {
+				t.Fatalf("want %q, got %q", tc.want, got)
+			}
+			for _, f := range hints(s, withStats) {
+				if strings.HasPrefix(f.ID, "max_fps") && advice[f.ID] == "" {
+					t.Errorf("%s has no advice", f.ID)
+				}
+			}
+		})
+	}
+}
+
+// TestOverBudgetWeight: reports below one an hour are info and called negligible, more are a warning with the rate.
+func TestOverBudgetWeight(t *testing.T) {
+	rare := strings.Replace(otherModsLog(), "2026-12-05 20:45:00.000 SCRIPT    (W): [GAZ_ATAK]", "2026-12-05 20:45:00.000 SCRIPT    (W): [OTHER]", 1)
+	for _, tc := range []struct {
+		name, log, sev, text string
+	}{
+		{"rare", rare, "info", "20 ms) in 2.0 h of session: rare"},
+		{"frequent", otherModsLog(), "warning", "in 2.0 h of session, 1.0 per hour"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a, err := Analyse(Input{Name: "console.log", R: strings.NewReader(tc.log)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			n := 0
+			for _, f := range a.otherModFindings() {
+				if f.ID != "mod_over_budget" {
+					continue
+				}
+				n++
+				if f.Severity != tc.sev || !strings.Contains(f.Text, tc.text) {
+					t.Errorf("got %s %q", f.Severity, f.Text)
+				}
+			}
+			if n != 1 {
+				t.Fatalf("%d over-budget findings", n)
+			}
+		})
 	}
 }

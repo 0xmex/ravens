@@ -9,6 +9,21 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Findings `max_fps_missing` (warning: the server runs without `-maxFPS`) and `max_fps_above_recommended` (info:
+  `-maxFPS` above Bohemia's recommended 60 to 120, so FPS above that are spare capacity and a drop from the cap is no
+  problem by itself).
+- Admin guide and AI guide: a section "Server FPS and frame time" on why the longest frames matter for players and
+  the mean FPS does not, with Bohemia's recommendation and tracker reports.
+
+### Changed
+- `mod_over_budget` weighs the reports against the session: below one an hour it is info ("rare, negligible"), from
+  one an hour on a warning with the rate. Its advice no longer suggests settings the mod may not have.
+- findings.json: `about` tells an AI how to read server FPS and to weigh findings by how often they happened;
+  `package` in `modset` is `not_in_folder` instead of `missing` and explained in `about.terms`: it only means the mod
+  folder given to Muninn lacked the package, not that the server missed the mod. An AI had read "missing" as
+  "install these mods".
+
 ## [0.11.16] - 2026-12-07 (right mods in the reports for mod authors)
 
 Version 0.11.15 was tagged but never released (GitHub's release run failed to start); 0.11.16 carries its changes.

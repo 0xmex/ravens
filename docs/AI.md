@@ -35,6 +35,25 @@ details; you do not need the design notes.
    `messages.mods_known` false: messages are not mapped to mods; the admin can give Muninn the mod folder. Without
    `-logStats`: no FPS timeline.
 5. Lists are cut to the lengths in `limits`. A missing entry is not proof of absence.
+6. Weigh each finding by how often it happened over the session (`session.duration_s`): a few slow frames in many
+   hours are negligible. Do not suggest settings a mod is not known to have; say "check its documentation" instead.
+
+## Server FPS and frame time
+
+Server FPS are not what players see. Each server frame is one step of the simulation (AI, physics, vehicles, hits)
+and of the network replication; the server is the authority, the players' games show its results. What players feel
+is a **long frame**: while it runs, actions, vehicles and AI wait for everyone, whatever FPS their own games have.
+Tracker reports show the effects: server FPS in the teens gave 1 to 2 s delays on actions (T179973), vehicles jump on
+a struggling server (T175799, ARGF-819).
+
+- Bohemia recommends capping the server with `-maxFPS` at **60 to 120** (BI wiki, Server Hosting). FPS above that are
+  spare capacity, not smoother play. A server capped at 360 that drops to 180 under load is fine; the drop looks
+  large only because of the cap. Findings `max_fps_above_recommended` and `max_fps_missing` say when the cap is off.
+- Judge the server by `performance.frame_max_ms` (p95, p99) and the hitches (`hitch_share_percent`, `huginn.hitches`),
+  not by the mean or median FPS: a server at 200 FPS on average with one 500 ms frame stalls everyone for half a
+  second.
+- There is no official threshold at which players notice a slow server. Hosting guides name 30 FPS; that is a rule
+  of thumb, not Bohemia's. Muninn counts a frame of 100 ms or more as a hitch.
 
 ## Fields
 
@@ -43,10 +62,10 @@ details; you do not need the design notes.
 | `about` | this guide in short, plus links to this page for the same Muninn version |
 | `session` | log name, start and end, UTC offset, timestamp format, line count |
 | `parameters` | the server's command line, passwords and paths removed |
-| `modset` | the mods in load order, sorted by name here: GUID, addon ID, version, `requires`, `required_by`, number of scripts; `package: "missing"` means Muninn had no package for it; `official: true` marks the game's own addons (core, data, DLCs such as Rally), which are no mods |
+| `modset` | the mods in load order, sorted by name here: GUID, addon ID, version, `requires`, `required_by`, number of scripts; `package: "not_in_folder"` means the mod folder given to Muninn had no package for it (it says nothing about the server, which loaded the mod); `official: true` marks the game's own addons (core, data, DLCs such as Rally), which are no mods |
 | `performance.frame_max_ms` | the worst frame per `-logStats` interval, as p50/p95/p99/max over the session. 16.7 ms is 60 FPS; 100 ms or more is a visible stutter |
 | `performance.hitch_share_percent` | share of intervals with a frame of 100 ms or more |
-| `performance.fps_median`, `max_fps` | server FPS and its `-maxFPS` cap. An idle server sits at the cap, so a median well below it means load |
+| `performance.fps_median`, `max_fps` | server FPS and its `-maxFPS` cap. An idle server sits at the cap, so a median well below it means load, not a problem by itself: 120 FPS is 8.3 ms a frame (see "Server FPS and frame time") |
 | `performance.peak` | the most players, AI agents, AI characters (soldiers) and vehicles at once |
 | `performance.entities` | dynamic entities, min and max; `ms_per_1000` is how much the average frame grows per 1000 entities (linear fit, `r` its correlation; from 0.5 it is a finding) |
 | `performance.mem_mb_per_hour` | memory trend of `-logStats` Mem, which counts only what the engine tracks: use the trend, not the value |
@@ -85,6 +104,8 @@ details; you do not need the design notes.
 | `log_level_quiet`, `log_level_hides_all` | `-logLevel` hides the normal lines | leave `-logLevel` out |
 | `timestamps_none`, `timestamps_no_date`, `no_header`, `no_command_line` | the log lacks times, dates or the header | start with `-logTime datetime` |
 | `no_huginn` | Huginn is not loaded | add Huginn for exact hitch times |
+| `max_fps_missing` | the server runs without `-maxFPS` and takes all the CPU it gets | `-maxFPS 60` (Bohemia: 60 to 120) |
+| `max_fps_above_recommended` | `-maxFPS` above 120: FPS above that are spare capacity | `-maxFPS` 60 to 120; read FPS drops from the high cap with that in mind |
 | `hitch_share` | many intervals had a 100 ms frame | look at `huginn.hitches` or `worst_intervals` for what happened then |
 | `hitches_with_spawns` | hitches came with spawns or Game Master placements | AI spawn waves; check the mods named |
 | `entity_load`, `entity_growth` | frame time follows the entity count; a mod's entities keep growing | cleanup (bodies, wrecks, dropped items), the growing mod's settings |
@@ -94,7 +115,8 @@ details; you do not need the design notes.
 | `startup_errors`, `slow_startup`, `startup_failed` | errors and slow phases at start-up, or a failed start | start-up only, no play time lost (unless it failed) |
 | `script_limit_crash`, `init_budget_exceeded` | the modset hit an engine script limit | `muninn initcost -limits`; the community data shows what each mod takes |
 | `mods_unknown` | errors could not be mapped to mods | give Muninn the mod folder (`-addons`) |
-| `fps_from_other_mod`, `other_mod_alerts`, `mod_over_budget`, `bvd_no_network_limit` | from other mods' lines | see the text; other mods' FPS values are estimates |
+| `fps_from_other_mod`, `other_mod_alerts`, `bvd_no_network_limit` | from other mods' lines | see the text; other mods' FPS values are estimates |
+| `mod_over_budget` | a mod measured its own work as over its own budget; the text gives the count, the session hours and the rate. Below one an hour it is `info` ("rare ... negligible"), from one an hour on `warning` | rare: nothing to do; frequent or 100 ms and more: report to the mod's author with the line |
 | `packet_loss_widespread` | in 3 or more `-logStats` intervals at least half of 3 or more clients lost packets at once (`network.widespread_intervals`) | a shared cause: the host's network, or a server hitch at that time (`server_frame_max_ms`) |
 | `lag_spikes_widespread` | in 3 or more intervals at least half of 3 or more clients had a round trip spike at once (2x their own median and +100 ms; `network.lag_spike_intervals`) | the host's network or the route to it; a server frame hitch alone does not raise the round trip, so spikes together with hitches point at an overloaded host |
 | `net_widespread` | Huginn: 3 or more seconds in which at least half of 3 or more players spiked or lost packets at once (`network.huginn.at_once`) | the host's network or the route; `at_once_near_server_hitch` > 0 points at an overloaded host |

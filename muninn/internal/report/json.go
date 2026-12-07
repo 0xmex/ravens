@@ -72,7 +72,7 @@ type jsonAddon struct {
 	Requires   []string `json:"requires,omitempty"`    // GUIDs
 	RequiredBy []string `json:"required_by,omitempty"` // names of mods in the modset
 	Scripts    *int     `json:"scripts,omitempty"`
-	Package    string   `json:"package,omitempty"` // "missing" when -addons had no package for it, or what was not readable
+	Package    string   `json:"package,omitempty"` // "not_in_folder" when the mod folder given to Muninn had no package for it, or what was not readable
 }
 
 type jsonMsgs struct {
@@ -258,7 +258,7 @@ func (a *Analysis) Findings() Findings {
 				j.Requires = append(j.Requires, d.GUID)
 			}
 		} else if missing[ad.GUID] {
-			j.Package = "missing"
+			j.Package = "not_in_folder"
 		}
 		j.RequiredBy = req[ad.GUID]
 		sort.Strings(j.RequiredBy)

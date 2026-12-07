@@ -20,6 +20,7 @@ Recommended:
 | --- | --- |
 | `-logStats 10000` | One engine stats line every 10 s: FPS, frame time (avg, min, max), memory, players, AI, vehicles, dynamic entities. Each line carries the worst frame of its interval, so 10 s locates a drop six times better than 60 s. About 3 MB of log per day. |
 | `-logTime datetime` | Every log line starts with date and time. Without it lines carry only the time of day, and sessions past midnight become guesswork. |
+| `-maxFPS 60` (up to 120) | Bohemia's recommended cap for dedicated servers (60 to 120). Without a cap the server takes all the CPU it gets; above 120 the extra FPS are spare capacity, not smoother play (see "Server FPS and frame time" below). Muninn reports a missing cap (`max_fps_missing`) and one above 120 (`max_fps_above_recommended`). |
 | no `-logLevel` | With `-logLevel warning` (or error, fatal) the engine drops every normal line: the command line, the addon list, the stats lines and Huginn's lines. |
 
 Pitfalls:
@@ -546,7 +547,7 @@ messages as they are, player names included.
 | SESSION | start time, timestamp format, start parameters (passwords hidden), number of addons |
 | WHAT TO DO | every finding of the session, problems first, each with Muninn's first step (`advice` in findings.json): a starting point the same for every log, not a verdict; the sections below give the details, and an AI with findings.json can weigh it against them |
 | REQUIREMENTS | missing or weak parameters, checked against the log content (for example "stats lines missing although `-logStats` is set") |
-| MODSET | with `-addons`: each mod with version, addon ID, number of script files and the mods that require it; mods without a package |
+| MODSET | with `-addons`: each mod with version, addon ID, number of script files and the mods that require it; mods without a package in the given folder (`package: "not_in_folder"` in findings.json: only that folder lacks it, the server loaded the mod) |
 | HUGINN (mod) | Huginn's frames and worst frame, long frames, its own cost, the ten worst hitch events with time, players, AI, the worst frame in the 30 s before (a high value there means the trouble started earlier), the entities at that time and what happened in the hitch frames and the 10 s before (spawns, deaths, joins, with the mods involved), and what was logged from 2 s before the hitch to Huginn's line (errors and exceptions first, up to 8 kinds, each with its time from the hitch: an exception or error right at +0.0 s is a strong lead); the mods most often involved in hitches; the events of the session; then the entities per addon, first against last count with the growth per hour (a mod whose entities keep growing is a candidate for a leak) |
 | CLIENTS (Huginn, opt-in) | joins by platform; PC against consoles (FPS median, share of bad minutes); per platform its totals and its reporting players (pseudonym only): minutes, FPS median, slowest minute and second, worst frame, memory, and the stutter minutes (a frame of 100 ms or more), split by whether the server ran smoothly at the time; findings for clients that stutter on their own, stutter together with the server, run below 30 FPS, for consoles or PCs struggling much more than the other side (or both alike), or whose reports the server refused |
 | STARTUP | how long the server needed until it listens for players, the script module (files, classes, static memory, compile time) and how many script files the mods ship, the engine's start-up phases of 100 ms or more, and the longest stretches without a log line; if the server did not start, the reason it logged |
@@ -554,7 +555,7 @@ messages as they are, player names included.
 | SERVER PERFORMANCE | from `-logStats`: the max frame time per interval (median, p95, p99, worst) is the main measure; share of intervals with a hitch; FPS next to the `-maxFPS` cap; peak load; dynamic entities and how much frame time each 1000 entities cost; memory trend; the worst intervals; **network**: per connected client the packet loss (`PktLoss` of the `-logStats` line: the % of the server's packets to that client lost or late; loss from the client to the server does not show) and round trip time, the intervals in which most clients lost packets at once (a shared cause: the host's network or the route to it) and the connections with the most loss (`C<n>` is the connection index, the next player reuses it; the log does not say who it is). the intervals in which most clients had a **lag spike** at once (a round trip of twice their own median and 100 ms more; the round trip is measured by the network layer, a server frame hitch alone does not raise it, so a shared spike is the host's network, and one together with a hitch points at an overloaded host). Losses and spikes of single connections are the players' own lines. With Huginn (0.11.10 and later) the block adds each player's connection measured every second (`net` lines): per player by pseudonym and platform the loss server to player, the seconds with 5 % or more, the round trip and its spikes, and from the opt-in client probe the loss on the player's way up; the seconds in which most players were hit at once (`netwide`), checked against Huginn's hitch times. With these lines the network findings come from Huginn (`net_widespread`, `net_players`, `net_upload_loss`), not from the coarser `-logStats` snapshots. Charts shows **Packet loss**, **Round trip time** with one line per connection (spikes many players share stand above each other; the tooltip lists the five highest) and **Clients affected at once** (the share of the clients with a lag spike or losing packets per interval). **Disconnects** (0.11.13 and later): every player connection that ended, from the engine's RPL lines, as a timeout (the server heard nothing any more), left (the client closed it) or ended by the server (kick, ban, error, with the engine's group and reason codes), each next to its connection's round trip and loss in the 3 minutes before and whether most players lagged at once then. Timeouts during shared lag point at the host's network (`disconnect_timeouts_widespread`), timeouts after lag on that connection alone at the player's line (`disconnect_timeouts_own`), timeouts without any lag before at a client crash or a cut connection (`disconnect_timeouts`). In Charts they are events (timeouts and the server's ends start switched on). Every line of a chart can be hidden and shown by clicking its name, and the chart height is chosen above the charts |
 | SERVER PERFORMANCE (ServerPerformanceByCryneX) | when that mod is loaded: its FPS estimates (one every few minutes, each over a few seconds), the dynamic entities it counts, the frame time per 1000 entities, a timeline and its FPS alerts. Without `-logStats` this is the only FPS timeline; it shows a slow decline well, but no frame times or hitches |
 | TIMELINE | one sparkline per measure over the session (see "Charts and events") |
-| OTHER MODS' REPORTS | mods that report their own work as over budget (Kova x ATAK, for example "player-store write 35 ms, budget 20 ms": a disk write that holds the server frame), and BetterViewDistance running without a network limit |
+| OTHER MODS' REPORTS | mods that report their own work as over budget (Kova x ATAK, for example "player-store write 35 ms, budget 20 ms": a disk write that holds the server frame), and BetterViewDistance running without a network limit. The finding `mod_over_budget` gives the count against the session's hours: below one report an hour it is info and negligible (each report is one slow frame), from one an hour on a warning |
 
 Compare: one row per session with frame time, hitches and load, a start-up row (time, compile time, script files,
 classes, static memory), the largest addons by entities (with Huginn), the
@@ -581,6 +582,29 @@ the evenings slower.
 (`"kind": "compare"`) holds each session's figures, the changes against the first session and the real changes
 between neighbours with their 95 % ranges and verdicts, the modset changes, and the findings `regression`,
 `improvement`, `load_differs` and `too_short`. On the page **Save findings.json** works for the comparison too.
+
+### Server FPS and frame time
+
+Server FPS are not what players see. Every server frame is one step of the simulation (AI, physics, vehicles, hits)
+and of the network replication; the server decides, the players' games show its results. What players feel is a
+**long frame**: while it runs, actions, vehicles and AI wait for everyone, whatever FPS their own games reach. Reports
+on Bohemia's tracker show it: server FPS in the teens gave delays of 1 to 2 s on actions
+([T179973](https://feedback.bistudio.com/T179973)), vehicles jump on a struggling server
+([T175799](https://feedback.bistudio.com/T175799), [ARGF-819](https://report.bistudio.com/issues/ARGF-819)), many AI
+and bodies pull the FPS below 10 ([T177729](https://feedback.bistudio.com/T177729)).
+
+What follows for reading the report:
+
+- **Cap the server at 60 to 120 FPS.** Bohemia recommends `-maxFPS` in that range
+  ([Server Hosting](https://community.bistudio.com/wiki/Arma_Reforger:Server_Hosting)). Above it the server only uses
+  more CPU; on a shared host that CPU is missing elsewhere.
+- **A drop from a high cap is no problem.** A server at `-maxFPS 360` that falls to 180 with 22 players still runs a
+  frame in 5.5 ms; the drop looks large only because of the cap. Compare the FPS with 60 to 120, not with the cap.
+- **Look at the longest frames, not the mean.** A server at 200 FPS on average with one frame of 500 ms holds
+  everyone for half a second. Muninn therefore ranks by the max frame time per interval (p95, p99) and by the hitches
+  (100 ms or more); with Huginn every hitch to the second.
+- **There is no official threshold.** Hosting guides say players notice below 30 server FPS; that is a rule of
+  thumb, not Bohemia's. Read the frame times together with what players report.
 
 ### Finding a heavy mod
 
