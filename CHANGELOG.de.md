@@ -9,6 +9,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Script budget: Die eigenen Addons des Spiels (core, data) zählen nicht mehr als ungemessene Mods; ihre Scripts
+  stecken schon im Platz, den das Spiel lässt.
+
 ## [0.11.6] - 2026-12-07 (Script-Budget)
 
 ### Hinzugefügt

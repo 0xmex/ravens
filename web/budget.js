@@ -14,6 +14,9 @@ const RavensBudget = (() => {
         "when it runs out, the server crashes in #InitGlobals." },
   ];
   const COLORED = 7; // series colors --s1..--s7; the rest is "other mods"
+  // the game's own addons (data = ArmaReforger.gproj, core): always loaded, their scripts are in the room the game
+  // leaves (the start without mods), so they are no mods here (same list as muninn/internal/report/messages.go)
+  const GAME = new Set(["58D0FB3206B6F859", "5614BBCCBB55ED1C"]);
 
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -63,7 +66,7 @@ const RavensBudget = (() => {
 
   function render(target, findings) {
     target.textContent = "";
-    const modset = findings.modset || [];
+    const modset = (findings.modset || []).filter((m) => !GAME.has(m.guid));
     const game = findings.session && findings.session.game_version;
     const head = el("div", "ic-head");
     head.append(el("h2", "", "Script budget"));

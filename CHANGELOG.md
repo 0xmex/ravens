@@ -9,6 +9,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Fixed
+- Script budget: the game's own addons (core, data) are no longer counted as mods without a measurement; their
+  scripts are part of the room the game leaves.
+
 ## [0.11.6] - 2026-12-07 (script budget)
 
 ### Added
