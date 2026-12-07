@@ -118,6 +118,13 @@ func runInitcost(args []string, w io.Writer) error {
 		}
 		return out, nil
 	}
+	o.ModGone = func(guid string) (bool, error) {
+		_, err := ws.Mod(guid)
+		if errors.Is(err, workshop.ErrNotFound) {
+			return true, nil
+		}
+		return false, err
+	}
 	if err := initcost.Measure(o, w); err != nil {
 		return err
 	}

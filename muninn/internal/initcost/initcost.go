@@ -75,6 +75,10 @@ type Options struct {
 	// fails because a mod or a dependency is no longer on the Workshop ("Addon ... was not found on workshop"): the
 	// mods that need it are left out and the start is tried again.
 	ModDeps func(guid string) ([]string, error)
+	// ModGone tells whether the Workshop has no page for a mod any more (nil: offline). When the server does not name
+	// the missing mod ("assetDependenciesUnresolvable": a dependency was removed), every mod and dependency of the
+	// modset is looked up.
+	ModGone func(guid string) (bool, error)
 }
 
 // run is one server start.
@@ -260,7 +264,7 @@ func Measure(o Options, w io.Writer) error {
 		}
 		if r.label == "full-1" && r.err != nil && !ro.Read && len(goneOrder) < len(mods) {
 			// mods the Workshop does not have any more: leave them and the mods that need them out, start again
-			missing := notOnWorkshop(newestLog(filepath.Join(out, r.label)))
+			missing := findGone(newestLog(filepath.Join(out, r.label)), mods, o, w)
 			if drop := unavailable(mods, missing, names, o.ModDeps); len(drop) > 0 {
 				for _, g := range mods {
 					if why, ok := drop[g]; ok {
@@ -1578,4 +1582,40 @@ func orGUID(name, guid string) string {
 		return guid
 	}
 	return name + " (" + guid + ")"
+}
+
+// findGone returns the mods a failed start could not download: those its log names, or, when it names none but
+// failed to fetch the mods' details, the mods and dependencies the Workshop has no page for (one lookup each).
+func findGone(log string, mods []string, o Options, w io.Writer) map[string]bool {
+	missing := notOnWorkshop(log)
+	if len(missing) > 0 || o.ModDeps == nil || o.ModGone == nil {
+		return missing
+	}
+	b, _ := os.ReadFile(log)
+	if !strings.Contains(string(b), "Failed to fetch addon details") {
+		return missing
+	}
+	seen := map[string]bool{}
+	var all []string
+	add := func(g string) {
+		g = strings.ToUpper(g)
+		if !seen[g] && !vanillaGUIDs[g] {
+			seen[g] = true
+			all = append(all, g)
+		}
+	}
+	for _, g := range mods {
+		add(g)
+		ds, _ := o.ModDeps(g)
+		for _, d := range ds {
+			add(d)
+		}
+	}
+	fmt.Fprintf(w, "      the Workshop could not resolve the mods: looking up %d mods and dependencies ...\n", len(all))
+	for _, g := range all {
+		if gone, err := o.ModGone(g); err == nil && gone {
+			missing[g] = true
+		}
+	}
+	return missing
 }

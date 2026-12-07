@@ -69,6 +69,9 @@ func (c *Client) page(u string) ([]byte, error) {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, fmt.Errorf("%s: %w", u, ErrNotFound) // a removed mod's page (7 December 2026: CIE Marder 1A3)
+	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("%s: %s", u, resp.Status)
 	}
@@ -113,6 +116,9 @@ type jsonUser struct {
 
 var guidRe = regexp.MustCompile(`^[0-9A-F]{16}$`)
 
+// ErrNotFound: the Workshop has no page for the mod (removed, hidden or private).
+var ErrNotFound = errors.New("not on the Workshop (removed or private?)")
+
 // Mod reads a mod's page.
 func (c *Client) Mod(guid string) (Mod, error) {
 	if !guidRe.MatchString(guid) {
@@ -134,7 +140,7 @@ func (c *Client) Mod(guid string) (Mod, error) {
 	}
 	a := d.Props.PageProps.Asset
 	if a == nil || a.ID != guid {
-		return Mod{}, fmt.Errorf("%s: not on the Workshop (removed or private?)", guid)
+		return Mod{}, fmt.Errorf("%s: %w", guid, ErrNotFound)
 	}
 	if a.CurrentVersionNumber == "" {
 		return Mod{}, fmt.Errorf("%s: no current version", guid)
