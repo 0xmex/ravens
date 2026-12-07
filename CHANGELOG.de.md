@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.15] - 2026-12-07 (richtige Mods in den Berichten für Mod-Autoren)
+
 ### Behoben
 - Die Berichte für Mod-Autoren gaben einer falschen Mod die Schuld an einer fehlenden Datei, wenn das anfordernde
   Prefab von mehreren Mods geändert wird (Smokeable Smokes für Ratnik-Ausrüstung aus `Character_USSR_BaseLoadout.et`,
