@@ -29,6 +29,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   **WHAT TO DO**: the findings, problems first, each with its step. An AI reading findings.json takes it as a
   starting point (docs/AI.md).
 
+### Fixed
+- Client probe: the player's choice to share performance was lost every time the game left a modded server (the
+  game drops unknown settings in the vanilla main menu), so players had to switch it on again on every visit.
+  Huginn now also keeps it in `huginn_client.json` in the player's profile and restores it when a world with Huginn
+  loads.
+
 ## [0.11.9] - 2026-12-07 (modset measured as a whole, static initializer fix, removed Workshop mods)
 
 ### Added

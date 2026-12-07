@@ -31,6 +31,12 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   **WHAT TO DO**: die Befunde, Probleme zuerst, jeweils mit ihrem Schritt. Eine KI, die findings.json liest, nimmt
   ihn als Ausgangspunkt (docs/AI.md).
 
+### Behoben
+- Client-Messung: Die Entscheidung des Spielers, Leistungsdaten zu senden, ging jedes Mal verloren, wenn das Spiel
+  einen Server mit Mods verließ (im Vanilla-Hauptmenü verwirft das Spiel unbekannte Einstellungen); Spieler mussten
+  sie bei jedem Besuch neu einschalten. Huginn hält sie jetzt zusätzlich in `huginn_client.json` im Profil des
+  Spielers und stellt sie wieder her, sobald eine Welt mit Huginn lädt.
+
 ## [0.11.9] - 2026-12-07 (Modset als Ganzes gemessen, Static-Initializer-Fix, entfernte Workshop-Mods)
 
 ### Hinzugefügt

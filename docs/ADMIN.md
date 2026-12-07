@@ -131,7 +131,9 @@ Their game then measures its own frames the same way the server does and sends o
 worst frame, frames of 50 and 100 ms or more, the slowest second, where the game reports it its memory, and its ping
 and packet loss (the loss on its way to the server, which the server cannot see itself). No name, no other data. The server checks each report (at most one per 50 s and player, plausible values only) and writes it
 as a `client` line; the platform comes from the server, not from the client. Switching it on or off takes effect
-with the next minute. After joining, the game waits 30 seconds before it measures, so the first report comes about
+with the next minute. The choice lasts: Huginn also keeps it in `huginn_client.json` in the player's profile folder,
+because the game drops the setting of a mod whenever it shows the main menu without mods (the Huginn tab is only
+there on a server with Huginn). After joining, the game waits 30 seconds before it measures, so the first report comes about
 a minute and a half after the join.
 
 Ask your players to switch it on before an evening you want to analyse; a few players are enough. Muninn's
