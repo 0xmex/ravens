@@ -3,8 +3,8 @@
 ## Project
 
 - **Ravens**, performance analytics for Arma Reforger servers (named 5 December 2026, after Odin's ravens). Two parts:
-  **Huginn**, the mod that collects on the server and opt-in on clients (Workshop: "Huginn - Server Performance
-  Monitor (Ravens)"), and **Muninn**, the offline analyser that remembers and evaluates (`muninn` / `muninn.exe`).
+  **Huginn**, the mod that collects on the server and opt-in on clients (Workshop: "Huginn (Ravens) Server
+  Monitor", 30 characters, chosen by Ben on 7 December 2026), and **Muninn**, the offline analyser that remembers and evaluates (`muninn` / `muninn.exe`).
   Started 5 December 2026 as a side project next to Quartermaster (QM, `~/arma/quartermaster`). Folder `~/arma/ravens`.
 - Goal: make it easier for admins to analyse a modset and test new mods. Output: Muninn writes `report.txt` and
   `findings.json` (for an AI) from the downloaded logs. Huginn only writes log lines into console.log, no files on the

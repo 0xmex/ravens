@@ -1,6 +1,6 @@
 TITEL
 ----------------------------------------------------------------------
-Huginn - Server Performance Monitor (Ravens)
+Huginn (Ravens) Server Monitor
 
 
 KURZBESCHREIBUNG (Summary)
