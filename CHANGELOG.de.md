@@ -9,6 +9,24 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.17] - 2026-12-07 (Server-FPS richtig gelesen)
+
+### Hinzugefügt
+- Befunde `max_fps_missing` (Warnung: der Server läuft ohne `-maxFPS`) und `max_fps_above_recommended` (Hinweis:
+  `-maxFPS` über Bohemias empfohlenen 60 bis 120; FPS darüber sind Reserve, ein Abfall vom Cap ist für sich kein
+  Problem).
+- Admin-Anleitung und KI-Anleitung: Abschnitt „Server FPS and frame time“, warum für Spieler die längsten Frames
+  zählen und nicht die mittleren FPS, mit Bohemias Empfehlung und Meldungen aus dem Tracker.
+
+### Geändert
+- `mod_over_budget` setzt die Meldungen ins Verhältnis zur Sitzung: unter einer pro Stunde ist es ein Hinweis
+  („rare, negligible“), ab einer pro Stunde eine Warnung mit der Rate. Der Ratschlag schlägt keine Einstellungen mehr
+  vor, die die Mod vielleicht gar nicht hat.
+- findings.json: `about` erklärt einer KI, wie Server-FPS zu lesen sind und dass Befunde nach ihrer Häufigkeit zu
+  gewichten sind; `package` in `modset` heißt `not_in_folder` statt `missing` und steht in `about.terms`: nur der
+  Mod-Ordner, den Muninn bekam, hatte das Paket nicht, der Server hatte die Mod. Eine KI hatte „missing“ als
+  „diese Mods installieren“ gelesen.
+
 ## [0.11.16] - 2026-12-07 (richtige Mods in den Berichten für Mod-Autoren)
 
 Version 0.11.15 wurde getaggt, aber nie veröffentlicht (GitHubs Release-Lauf startete nicht); 0.11.16 enthält ihre Änderungen.

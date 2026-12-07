@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.17] - 2026-12-07 (server FPS read right)
+
 ### Added
 - Findings `max_fps_missing` (warning: the server runs without `-maxFPS`) and `max_fps_above_recommended` (info:
   `-maxFPS` above Bohemia's recommended 60 to 120, so FPS above that are spare capacity and a drop from the cap is no
