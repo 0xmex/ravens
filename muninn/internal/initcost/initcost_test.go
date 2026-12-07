@@ -224,6 +224,12 @@ func TestAlone(t *testing.T) {
 	if got := strings.Join(needs("CORE", mods, pkgs), ","); got != "CORE" {
 		t.Errorf("needs CORE: %s", got)
 	}
+	// -mods naming only TOP (the measuring workflow): CORE joins the modset, so TOP still needs it
+	if all := withNeeded([]string{"TOP"}, pkgs); strings.Join(all, ",") != "TOP,CORE" {
+		t.Errorf("withNeeded: %v", all)
+	} else if got := strings.Join(needs("TOP", all, pkgs), ","); got != "TOP,CORE" {
+		t.Errorf("needs TOP from -mods TOP: %s", got)
+	}
 	names := map[string]string{"CORE": "Core", "TOP": "Top", "OTHER": "Other"}
 	van := &run{label: "vanilla", removed: mods, game: startupModule(100, 200, 1000, 500), loadMs: 3000,
 		lim: &limits{Types: 4557, Statics: 774}}

@@ -14,6 +14,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   measuring workflow of the community data uses it: its plan gives every mod to one group, and resolving lists
   there measured the same mods (RHS, WCS_Armaments) in several groups of one run.
 
+### Fixed
+- `muninn initcost -alone` with `-mods` (the community data's measuring workflow) took a mod whose needed mods were
+  not in the list for a mod that needs nothing: the server loaded them anyway, so its value held theirs, "needs"
+  was empty and its own share equalled the value. The needed mods now join the modset from the packages (measured
+  alone only when listed). Found in 34 community entries, e.g. Silence PVE - Kunar: own share 104, in truth 9.
+
 ## [0.11.10] - 2026-12-07 (network: packet loss and round trip per player, advice per finding, initcost -local)
 
 ### Added

@@ -14,6 +14,13 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   Mess-Workflow der Community-Daten nutzt das: Sein Plan gibt jede Mod genau einer Gruppe, und das Auflösen der
   Listen hat dieselben Mods (RHS, WCS_Armaments) in mehreren Gruppen eines Laufs gemessen.
 
+### Behoben
+- `muninn initcost -alone` mit `-mods` (der Mess-Workflow der Community-Daten) hielt eine Mod, deren benötigte Mods
+  nicht in der Liste standen, für abhängigkeitslos: Der Server lud sie trotzdem, ihr Wert enthielt deren Kosten,
+  „needs“ war leer und der eigene Anteil gleich dem Wert. Die benötigten Mods kommen jetzt aus den Paketen zum
+  Modset dazu (einzeln gemessen nur, wenn sie in der Liste stehen). Betroffen waren 34 Community-Einträge, z. B.
+  Silence PVE - Kunar: eigener Anteil 104, tatsächlich 9.
+
 ## [0.11.10] - 2026-12-07 (Netzwerk: Paketverlust und Round Trip je Spieler, Empfehlung je Befund, initcost -local)
 
 ### Hinzugefügt

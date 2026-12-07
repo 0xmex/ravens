@@ -325,12 +325,18 @@ func Measure(o Options, w io.Writer) error {
 				from = 1
 			}
 			if o.Alone {
-				// each mod with the mods it needs, on the vanilla start's scenario
+				// each mod with the mods it needs, on the vanilla start's scenario. The mods it needs join the
+				// modset even when the list does not name them (-mods in the measuring workflow): the server
+				// loads them anyway, and without them here a mod counted as needing nothing, its value held
+				// theirs and its own share equalled it (found 7 December 2026 in the community data)
+				targets := mods
+				mods = withNeeded(mods, pkgs)
+				v.removed = mods
 				version := map[string]string{}
 				for _, p := range pkgs {
 					version[p.GUID] = p.Version
 				}
-				for _, g := range mods {
+				for _, g := range targets {
 					keep := needs(g, mods, pkgs)
 					ar := &run{label: "alone-" + g, target: g, alone: true, removed: without(mods, keep), world: v.world}
 					if miss := missingPackages(g, pkgs); len(miss) > 0 {
@@ -610,6 +616,24 @@ func scenarioOwner(scenario string, pkgs []modpkg.Package) string {
 
 // needs returns g and every mod it needs, directly or through others, in the modset's order (mods it needs that are
 // not in the modset are loaded by the server on its own).
+// withNeeded returns mods followed by every mod they need (from the packages) that mods does not list.
+func withNeeded(mods []string, pkgs []modpkg.Package) []string {
+	out := append([]string(nil), mods...)
+	have := map[string]bool{}
+	for _, g := range mods {
+		have[g] = true
+	}
+	for i := 0; i < len(out); i++ {
+		for _, d := range depsOf(out[i], pkgs) {
+			if !have[d] {
+				have[d] = true
+				out = append(out, d)
+			}
+		}
+	}
+	return out
+}
+
 func needs(g string, mods []string, pkgs []modpkg.Package) []string {
 	keep := map[string]bool{g: true}
 	todo := []string{g}

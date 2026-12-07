@@ -540,6 +540,11 @@ without what the needed mods bring.
   mods over 20 units the error is 9 % median, 18 % at the 80th percentile, 92 % worst; the modset sums to 4499 against
   4561 measured. In-sample (two parameters fitted on the same mods) and with the packages of Ben's client, whose
   versions can differ from the measured ones. Usable as a marked estimate for mods not measured yet, not as a value.
+- **Out of sample it does not hold** (checked the same day): on 41 other mods of the community data with clean
+  entries (11 over 20 units) the error is 32 % median, 60 % at the 80th percentile; fitted on those mods instead,
+  the weights change from 1.16 to 0.28 per generic type. The model does not capture the mechanism, so it is not
+  shown anywhere. The check also found 34 community entries with an empty "needs" (fixed in initcost, see the
+  changelog), which had made the first, in-sample numbers look better than they are.
 
 ## Parked: diag server ("Slow script")
 
