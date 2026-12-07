@@ -2,6 +2,7 @@ package initcost
 
 import (
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -305,5 +306,33 @@ func TestOwnShare(t *testing.T) {
 	d.alone, d.target = true, "D"
 	if own := ownShare(d, van, append(runs, d)); own != nil {
 		t.Errorf("D without its base start: %+v", own)
+	}
+}
+
+func TestOfficialAddons(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "addons", "rally"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gp := "GameProject {\n ID \"RallyDLC\"\n GUID \"6566A2D70498DA6B\"\n Dependencies {\n  \"58D0FB3206B6F859\"\n }\n}\n"
+	if err := os.WriteFile(filepath.Join(dir, "addons", "rally", "RallyDLC.gproj"), []byte(gp), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	off := officialAddons(dir)
+	if off["6566A2D70498DA6B"] != "rally" || len(off) != 1 {
+		t.Fatalf("official %v", off)
+	}
+	cfg := map[string]any{"game": map[string]any{"mods": []any{
+		map[string]any{"modId": "6566A2D70498DA6B"}, map[string]any{"modId": "AAAA00000000000A"}, map[string]any{"modId": "58D0FB3206B6F859"}}}}
+	var out strings.Builder
+	mods := dropOfficial(cfg, []string{"6566A2D70498DA6B", "AAAA00000000000A", "58D0FB3206B6F859"}, off, &out)
+	if len(mods) != 1 || mods[0] != "AAAA00000000000A" {
+		t.Errorf("mods %v", mods)
+	}
+	if l := get(cfg, "game", "mods").([]any); len(l) != 1 {
+		t.Errorf("config mods %v", l)
+	}
+	if !strings.Contains(out.String(), "rally") {
+		t.Errorf("note %q", out.String())
 	}
 }

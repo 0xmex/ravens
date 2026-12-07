@@ -65,6 +65,7 @@ type jsonAddon struct {
 	GUID       string   `json:"guid"`
 	ID         string   `json:"addon_id,omitempty"` // from the package (addon.gproj)
 	Version    string   `json:"version,omitempty"`
+	Official   bool     `json:"official,omitempty"`    // the game's own addon (core, data, a DLC such as Rally): no mod
 	Requires   []string `json:"requires,omitempty"`    // GUIDs
 	RequiredBy []string `json:"required_by,omitempty"` // names of mods in the modset
 	Scripts    *int     `json:"scripts,omitempty"`
@@ -243,7 +244,7 @@ func (a *Analysis) Findings() Findings {
 	}
 	req := requiredBy(a.pkgs)
 	for _, ad := range s.addons {
-		j := jsonAddon{Name: ad.Name, GUID: ad.GUID}
+		j := jsonAddon{Name: ad.Name, GUID: ad.GUID, Official: ad.Official}
 		if p, ok := pkgByGUID[ad.GUID]; ok {
 			n := len(p.Scripts)
 			j.ID, j.Version, j.Scripts, j.Package = p.ID, p.Version, &n, p.Problem

@@ -9,6 +9,15 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Offizielle Addons: Die eigenen Addons des Spiels (core, data und DLCs wie Rally) werden an ihrem Pfad im
+  `./addons`-Ordner des Servers erkannt. Der Bericht nennt sie getrennt („146 mods, game and DLC core, data, rally“),
+  findings.json markiert sie mit `"official": true`, `initcost` misst sie nicht (das Spiel lädt sie bei jedem Start,
+  auch ohne Mods, sie stecken also im Start ohne Mods; ein Start würde sie im Workshop suchen) und das Script-Budget
+  lässt sie weg.
+- Script budget: Auf einem Server, der gestartet ist, wird eine Summe der eigenen Anteile über einem Limit als
+  Überschätzung erklärt (Mods mit gemeinsamen generischen Typen zählen diese jeweils mit), statt als Überschreitung.
+
 ### Behoben
 - Mod-Pakete, deren Projektdatei nicht `addon.gproj` heißt (ACE-Dev-Builds: `dev.gproj`, `BetterViewDistance.gproj`,
   ...), wurden nicht gefunden: Namen, Versionen und Abhängigkeiten fehlten im Bericht, in `initcost` und auf der

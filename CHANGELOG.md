@@ -9,6 +9,15 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Official addons: the game's own addons (core, data and DLCs such as Rally) are recognized by their path in the
+  server's `./addons` folder. The report names them apart ("146 mods, game and DLC core, data, rally"),
+  findings.json marks them `"official": true`, `initcost` does not measure them (the game loads them in every start,
+  also without mods, so they are in the start without mods; a start would try to download them from the Workshop)
+  and the script budget leaves them out.
+- Script budget: on a server that started, a sum of own shares over a limit is explained as an overestimate (mods
+  that share generic types count them each) instead of being reported as over the limit.
+
 ### Fixed
 - Mod packages whose project file is not named `addon.gproj` (ACE's dev builds: `dev.gproj`,
   `BetterViewDistance.gproj`, ...) were not found: their names, versions and dependencies were missing in the report,

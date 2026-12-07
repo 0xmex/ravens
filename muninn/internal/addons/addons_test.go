@@ -8,13 +8,18 @@ func TestParse(t *testing.T) {
 		want Addon
 	}{
 		{`gproj: '/srv/addons/MFDFramework_64EE818E08AFCF94/addon.gproj' guid: '64EE818E08AFCF94' (packed)`,
-			Addon{"MFDFramework", "64EE818E08AFCF94", true, 0}},
+			Addon{"MFDFramework", "64EE818E08AFCF94", true, 0, false}},
 		{`gproj: '/home/u/mods/QM_Core/addon.gproj' guid: '6B036E23C9D5EFD9'`,
-			Addon{"QM_Core", "6B036E23C9D5EFD9", false, 0}},
+			Addon{"QM_Core", "6B036E23C9D5EFD9", false, 0, false}},
 		{`gproj: 'C:\Server\addons\My Mod_6A53544AB569AFF1\addon.gproj' guid: '6a53544ab569aff1' (packed)`,
-			Addon{"My Mod", "6A53544AB569AFF1", true, 0}},
+			Addon{"My Mod", "6A53544AB569AFF1", true, 0, false}},
 		{`gproj: '/game/addons/data/ArmaReforger.gproj' guid: '58D0FB3206B6F859'`,
-			Addon{"data", "58D0FB3206B6F859", false, 0}},
+			Addon{"data", "58D0FB3206B6F859", false, 0, false}},
+		// the game's own addons, relative to the server folder (Linux and Windows servers)
+		{`gproj: './addons/rally/RallyDLC.gproj' guid: '6566A2D70498DA6B' (packed)`,
+			Addon{"rally", "6566A2D70498DA6B", true, 0, true}},
+		{`gproj: '.\addons\core\core.gproj' guid: '5614BBCCBB55ED1C'`,
+			Addon{"core", "5614BBCCBB55ED1C", false, 0, true}},
 	}
 	for _, tc := range tests {
 		got, ok := Parse(tc.text)

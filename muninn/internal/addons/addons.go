@@ -5,7 +5,10 @@
 //	gproj: '/path/addons/MFDFramework_64EE818E08AFCF94/addon.gproj' guid: '64EE818E08AFCF94' (packed)
 //	gproj: '/path/to/QM_Core/addon.gproj' guid: '6B036E23C9D5EFD9'
 //
-// Workshop downloads live in folders named <Name>_<GUID>; local projects use their own folder name.
+// Workshop downloads live in folders named <Name>_<GUID>; local projects use their own folder name. The game's own
+// addons (core, data and the DLCs such as Rally) lie in the server's addons folder and are logged relative to it:
+//
+//	gproj: './addons/rally/RallyDLC.gproj' guid: '6566A2D70498DA6B' (packed)
 package addons
 
 import (
@@ -21,6 +24,9 @@ type Addon struct {
 	GUID   string
 	Packed bool // loaded from a packed Workshop download
 	Order  int  // position in the Set, in the order added (the log's load order); set by Add
+	// Official: one of the game's own addons (core, data, a DLC), from the server's ./addons folder. The game loads
+	// them in every start, also without mods (Rally, 1.9.0.42), so they are part of what the game itself takes.
+	Official bool
 }
 
 var gprojRe = regexp.MustCompile(`^gproj: '(.*)' guid: '([0-9A-Fa-f]+)'( \(packed\))?`)
@@ -41,7 +47,7 @@ func Parse(text string) (Addon, bool) {
 	if i := strings.LastIndexByte(dir, '_'); i > 0 && strings.EqualFold(dir[i+1:], guid) {
 		name = dir[:i]
 	}
-	return Addon{Name: name, GUID: guid, Packed: m[3] != ""}, true
+	return Addon{Name: name, GUID: guid, Packed: m[3] != "", Official: strings.HasPrefix(p, "./addons/")}, true
 }
 
 // Set is a modset keyed by GUID.
@@ -73,4 +79,31 @@ func Diff(a, b Set) (added, removed []Addon) {
 	byName(added)
 	byName(removed)
 	return added, removed
+}
+
+// Mods returns the addons that are no official game addons.
+func (s Set) Mods() int {
+	n := 0
+	for _, a := range s {
+		if !a.Official {
+			n++
+		}
+	}
+	return n
+}
+
+// OfficialNames lists the official addons by name, in load order.
+func (s Set) OfficialNames() []string {
+	var l []Addon
+	for _, a := range s {
+		if a.Official {
+			l = append(l, a)
+		}
+	}
+	sort.Slice(l, func(i, j int) bool { return l[i].Order < l[j].Order })
+	var out []string
+	for _, a := range l {
+		out = append(out, a.Name)
+	}
+	return out
 }

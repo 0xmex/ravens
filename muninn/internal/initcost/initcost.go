@@ -91,7 +91,71 @@ type run struct {
 	engine  string
 }
 
+// vanillaGUIDs are the game's own addons: core, data and the DLCs. They lie in the server's addons folder, and the
+// game loads them in every start, also without mods (Rally in 1.9.0.42), so they are part of the start without mods
+// and never measured as mods. Measure adds what the server folder holds (officialAddons).
 var vanillaGUIDs = map[string]bool{"58D0FB3206B6F859": true, "5614BBCCBB55ED1C": true}
+
+var gprojGUIDRe = regexp.MustCompile(`(?m)^\s*GUID\s+"([0-9A-Fa-f]{16})"`)
+
+// officialAddons reads the game's own addons from <server>/addons/<name>/<name>.gproj: GUID to folder name.
+func officialAddons(serverDir string) map[string]string {
+	out := map[string]string{}
+	dirs, _ := os.ReadDir(filepath.Join(serverDir, "addons"))
+	for _, d := range dirs {
+		if !d.IsDir() {
+			continue
+		}
+		files, _ := os.ReadDir(filepath.Join(serverDir, "addons", d.Name()))
+		for _, f := range files {
+			if !strings.HasSuffix(f.Name(), ".gproj") {
+				continue
+			}
+			b, err := os.ReadFile(filepath.Join(serverDir, "addons", d.Name(), f.Name()))
+			if err != nil {
+				continue
+			}
+			if m := gprojGUIDRe.FindSubmatch(b); m != nil {
+				out[strings.ToUpper(string(m[1]))] = d.Name()
+			}
+		}
+	}
+	return out
+}
+
+// dropOfficial takes the game's own addons out of the modset (and the config's mod list): the server has them, a
+// start would try to download them from the Workshop and fail ("Failed to fetch addon details").
+func dropOfficial(cfg map[string]any, mods []string, official map[string]string, w io.Writer) []string {
+	var keep, dropped []string
+	for _, g := range mods {
+		if name, ok := official[g]; ok || vanillaGUIDs[g] {
+			if name == "" {
+				name = g
+			}
+			dropped = append(dropped, name)
+			continue
+		}
+		keep = append(keep, g)
+	}
+	if len(dropped) == 0 {
+		return mods
+	}
+	fmt.Fprintf(w, "not measured, part of the game (core, data, DLC; in the start without mods): %s\n", strings.Join(dropped, ", "))
+	if list, ok := get(cfg, "game", "mods").([]any); ok {
+		var out []any
+		for _, m := range list {
+			e, _ := m.(map[string]any)
+			id, _ := e["modId"].(string)
+			id = strings.ToUpper(strings.TrimSpace(id))
+			if _, off := official[id]; off || vanillaGUIDs[id] {
+				continue
+			}
+			out = append(out, m)
+		}
+		set(cfg, out, "game", "mods")
+	}
+	return keep
+}
 
 // Measure runs (or with Read: reads) the starts and writes the result to w and to <Out>/initcost.txt.
 func Measure(o Options, w io.Writer) error {
@@ -108,6 +172,13 @@ func Measure(o Options, w io.Writer) error {
 	cfg, mods, names, err := modset(o)
 	if err != nil {
 		return err
+	}
+	official := officialAddons(o.ServerDir)
+	for g := range official {
+		vanillaGUIDs[g] = true
+	}
+	if mods = dropOfficial(cfg, mods, official, w); len(mods) == 0 {
+		return errors.New("no mods left to measure: the modset only names the game's own addons")
 	}
 	scenario := o.Scenario
 	if scenario == "" {

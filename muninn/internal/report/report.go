@@ -258,7 +258,11 @@ func (a *Analysis) Text(w io.Writer) error {
 		if s.addonsFromHuginn {
 			from = " (from Huginn, the gproj lines are missing)"
 		}
-		p("  addons       %d loaded%s", len(s.addons), from)
+		if off := s.addons.OfficialNames(); len(off) > 0 {
+			p("  addons       %d loaded%s: %d mods, game and DLC %s", len(s.addons), from, s.addons.Mods(), strings.Join(off, ", "))
+		} else {
+			p("  addons       %d loaded%s", len(s.addons), from)
+		}
 	}
 
 	p("")

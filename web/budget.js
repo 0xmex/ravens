@@ -22,9 +22,11 @@ const RavensBudget = (() => {
       after: "The files these lines name only came after the budget ran out; they are not the cause." },
   ];
   const COLORED = 7; // series colors --s1..--s7; the rest is "other mods"
-  // the game's own addons (data = ArmaReforger.gproj, core): always loaded, their scripts are in the room the game
-  // leaves (the start without mods), so they are no mods here (same list as muninn/internal/report/messages.go)
+  // the game's own addons (core, data, DLCs such as Rally): findings.json marks them "official" (logged from the
+  // server's ./addons folder); the game loads them in every start, so their scripts are in the room the game leaves.
+  // core and data by GUID too, for findings.json of Muninn before 0.11.8.
   const GAME = new Set(["58D0FB3206B6F859", "5614BBCCBB55ED1C"]);
+  const official = (m) => m.official || GAME.has(m.guid);
 
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
@@ -74,7 +76,8 @@ const RavensBudget = (() => {
 
   function render(target, findings) {
     target.textContent = "";
-    const modset = (findings.modset || []).filter((m) => !GAME.has(m.guid));
+    const modset = (findings.modset || []).filter((m) => !official(m));
+    const dlc = (findings.modset || []).filter((m) => official(m) && !GAME.has(m.guid)).map((m) => m.name);
     const game = findings.session && findings.session.game_version;
     const head = el("div", "ic-head");
     head.append(el("h2", "", "Script budget"));
@@ -83,6 +86,7 @@ const RavensBudget = (() => {
       link(DATA, "community data"), " (each mod measured with muninn initcost -alone -limits). Only that public table is downloaded. ",
       link(GUIDE, "What are the script limits?"));
     head.append(intro);
+    if (dlc.length) intro.append(` The game's DLCs (${dlc.join(", ")}) are part of the game here: it loads them in every start.`);
     target.append(head);
     if (!modset.length) {
       target.append(el("p", "ic-muted", "No modset in this log (no \"Loaded addons\" list)."));
@@ -92,11 +96,18 @@ const RavensBudget = (() => {
     target.append(wait);
     loadIndex().then((idx) => {
       wait.remove();
-      draw(target, modset, game, idx);
+      draw(target, modset, game, idx, started(findings));
     }).catch((e) => {
       wait.className = "ic-bad";
       wait.textContent = `The community data could not be loaded (${e.message || e}). It needs a connection to ${INDEX}.`;
     });
+  }
+
+  // started: the log shows a finished start (start-up time) and no failure from a script limit, so the modset fits
+  // under both limits whatever the sum of the shares says.
+  function started(f) {
+    const ids = new Set((f.findings || []).map((x) => x.id));
+    return !!(f.startup && f.startup.ready_seconds) && !ids.has("script_limit_crash") && !ids.has("init_budget_exceeded") && !ids.has("startup_failed");
   }
 
   function link(href, text) {
@@ -107,7 +118,7 @@ const RavensBudget = (() => {
     return a;
   }
 
-  function draw(target, modset, game, idx) {
+  function draw(target, modset, game, idx, ok) {
     const games = [...new Set(idx.filter((e) => e.guid === "vanilla" && e.status !== "withdrawn").map((e) => e.game_version))].sort(cmpVersion);
     let used = game;
     const note = el("p", "ic-muted ic-small");
@@ -133,7 +144,7 @@ const RavensBudget = (() => {
     const color = new Map(top.map((r, i) => [r.mod.guid, i + 1]));
 
     const meters = el("div", "ic-meters");
-    for (const l of LIMITS) meters.append(meter(l, vanilla[l.key], measured, color));
+    for (const l of LIMITS) meters.append(meter(l, vanilla[l.key], measured, color, ok));
     target.append(note, meters);
 
     const legend = el("ul", "bg-legend");
@@ -154,7 +165,7 @@ const RavensBudget = (() => {
     notes.append(p1);
     if (other.length) notes.append(el("p", "", `${count(other.length, "mod uses", "mods use")} the values of another version of that mod (marked ≈ in the table).`));
     if (unknown.length) notes.append(el("p", "", `The log does not name the versions of ${count(unknown.length, "mod", "mods")}, so the newest measured version is used (marked ≈). Pick the server's mod folder above for the exact versions.`));
-    notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs). Mods that use the same generic types pay for them once on the server, so the sum is a little high; a mod with a negative share replaces vanilla scripts and frees room. For the exact room run muninn initcost -limits on the modset."));
+    notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs). Mods that use the same generic types pay for them once on the server, so the sum is too high, with many mods by several per cent; a mod with a negative share replaces vanilla scripts and frees room. For the exact room run muninn initcost -limits on the modset."));
     target.append(notes, table(rows, color));
   }
 
@@ -165,7 +176,7 @@ const RavensBudget = (() => {
   }
 
   // meter: one limit as a bar, vanilla's room split into the colored mods, the other mods and what is free.
-  function meter(l, room, measured, color) {
+  function meter(l, room, measured, color, ok) {
     const box = el("div", "ic-meter");
     box.append(el("h3", "", l.title), el("p", "ic-muted", l.explain));
     const over = el("p", "ic-muted ic-small bg-over");
@@ -175,7 +186,11 @@ const RavensBudget = (() => {
     const sum = take.reduce((a, t) => a + t.v, 0);
     const free = room - sum;
     const line = el("p", "ic-figure");
-    line.append(el("strong", "", fmt(free)), ` free of ${fmt(room)} that the game leaves; the measured mods take ${fmt(sum)} (${Math.round((100 * sum) / room)} %)`);
+    if (free < 0 && ok) {
+      line.append(el("strong", "", "under the limit"), ` (this server started), although the shares add up to ${fmt(sum)} of ${fmt(room)}`);
+    } else {
+      line.append(el("strong", "", fmt(free)), ` free of ${fmt(room)} that the game leaves; the measured mods take ${fmt(sum)} (${Math.round((100 * sum) / room)} %)`);
+    }
     box.append(line);
     const bar = el("div", "bg-bar");
     bar.setAttribute("role", "img");
@@ -190,7 +205,12 @@ const RavensBudget = (() => {
     if (other) bar.append(segment("bg-other", (100 * other) / scale, `other measured mods: ${fmt(other)} (${pct(other, room)})`));
     if (free > 0) bar.append(segment("bg-free", (100 * free) / scale, `free: ${fmt(free)} (${pct(free, room)})`));
     box.append(bar);
-    if (free < 0) box.append(el("p", "ic-bad", `By this sum the modset is ${fmt(-free)} over the limit.`));
+    if (free < 0 && ok) {
+      box.append(el("p", "ic-muted ic-small", "The sum is too high: mods that use the same generic types or share code count them each in their own share, " +
+        "the server only once. This modset is close to the limit; measure it as a whole (muninn initcost -limits) for the exact room."));
+    } else if (free < 0) {
+      box.append(el("p", "ic-bad", `By this sum the modset is ${fmt(-free)} over the limit. The sum is a little high (shared generic types count once on the server); measure the modset as a whole (muninn initcost -limits) to be sure.`));
+    }
     return box;
   }
 

@@ -41,7 +41,7 @@ details; you do not need the design notes.
 | `about` | this guide in short, plus links to this page for the same Muninn version |
 | `session` | log name, start and end, UTC offset, timestamp format, line count |
 | `parameters` | the server's command line, passwords and paths removed |
-| `modset` | the mods in load order, sorted by name here: GUID, addon ID, version, `requires`, `required_by`, number of scripts; `package: "missing"` means Muninn had no package for it |
+| `modset` | the mods in load order, sorted by name here: GUID, addon ID, version, `requires`, `required_by`, number of scripts; `package: "missing"` means Muninn had no package for it; `official: true` marks the game's own addons (core, data, DLCs such as Rally), which are no mods |
 | `performance.frame_max_ms` | the worst frame per `-logStats` interval, as p50/p95/p99/max over the session. 16.7 ms is 60 FPS; 100 ms or more is a visible stutter |
 | `performance.hitch_share_percent` | share of intervals with a frame of 100 ms or more |
 | `performance.fps_median`, `max_fps` | server FPS and its `-maxFPS` cap. An idle server sits at the cap, so a median well below it means load |

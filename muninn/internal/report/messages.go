@@ -46,7 +46,7 @@ func loadPackages(src ModSource, s *session) (pkgs []modpkg.Package, missing []s
 	}
 	var guids []string
 	for _, a := range s.addons {
-		if !vanillaGUID(a.GUID) {
+		if !vanillaGUID(a.GUID) && !a.Official {
 			guids = append(guids, a.GUID)
 		}
 	}
