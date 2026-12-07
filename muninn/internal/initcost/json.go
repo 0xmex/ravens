@@ -107,7 +107,8 @@ func writeJSON(path, scenario string, runs []*run, names map[string]string, pkgs
 		for _, p := range pkgs {
 			version[p.GUID] = p.Version
 		}
-		for _, g := range mods {
+		// the mod lists are loaded too (and appear in a log's modset), with the mods they replaced
+		for _, g := range append(append([]string{}, mods...), collections...) {
 			rep.Modset = append(rep.Modset, Mod{GUID: g, Name: names[g], Version: version[g]})
 		}
 	}
