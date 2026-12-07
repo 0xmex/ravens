@@ -214,8 +214,11 @@ func (l loadError) byText(modsKnown bool) string {
 	switch {
 	case !modsKnown:
 		return "shipped by: unknown (give the mod folder: muninn -addons, or the page's mod folder)"
-	case len(l.By) == 0 && len(l.RefBy) > 0:
-		return fmt.Sprintf("in no mod of the modset (missing or a wrong path), named by %s of %s", l.Ref, strings.Join(l.RefBy, ", "))
+	case len(l.By) == 0 && len(l.RefBy) == 1:
+		return fmt.Sprintf("in no mod of the modset (missing or a wrong path), named by %s of %s", l.Ref, l.RefBy[0])
+	case len(l.By) == 0 && len(l.RefBy) > 1:
+		return fmt.Sprintf("in no mod of the modset (missing or a wrong path), named by %s, which %d mods change: %s (the reference is in one of them)",
+			l.Ref, len(l.RefBy), strings.Join(l.RefBy, ", "))
 	case len(l.By) == 0:
 		return "shipped by no mod of the modset: a game file, or the mod is missing from the mod folder"
 	case len(l.By) == 1:
@@ -240,7 +243,7 @@ func loadErrors(m logmsg.Summary, ix ownerIndex) []loadError {
 				l = &loadError{File: fileName(g, k), Ref: g.LoadRefs[k]}
 				if ix != nil {
 					l.By = ix.Owners(l.File)
-					if len(l.By) == 0 && l.Ref != "" {
+					if len(l.By) == 0 && l.Ref != "" && logmsg.Missing(g.Key) {
 						l.RefBy = ix.Owners(l.Ref)
 					}
 				}
@@ -417,6 +420,7 @@ var (
 	quotedRe   = regexp.MustCompile(`'([^']*)'`)
 	codeLikeRe = regexp.MustCompile(`^[A-Za-z_#{][A-Za-z0-9_./:#{}-]*$`)
 	camelRe    = regexp.MustCompile(`[a-z][A-Z]`)
+	letterRe   = regexp.MustCompile(`\pL`)
 )
 
 func newRedactor(m logmsg.Summary) *redactor {
@@ -439,7 +443,8 @@ func (r *redactor) text(s string) string {
 	s = homeRe.ReplaceAllString(s, "~")
 	s = quotedRe.ReplaceAllStringFunc(s, func(q string) string {
 		in := q[1 : len(q)-1]
-		if in == "" || in == "<player>" || in == "<id>" {
+		if in == "" || in == "<player>" || in == "<id>" || !letterRe.MatchString(in) {
+			// no letters, no name: '<<', '==' (7 December 2026, merge conflict markers in a prefab)
 			return q
 		}
 		if codeLikeRe.MatchString(in) && (strings.ContainsAny(in, "_./:#{") || camelRe.MatchString(in)) {

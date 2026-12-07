@@ -226,3 +226,24 @@ func TestReferrer(t *testing.T) {
 		t.Errorf("Wrong GUID/name: %+v", w)
 	}
 }
+
+// A prefab that several mods change names a missing file: none of them is blamed, any could hold the reference
+// (7 December 2026, Character_USSR_BaseLoadout.et in 4 mods). Numbers in a resource path stay.
+func TestReferrerShared(t *testing.T) {
+	log := `2026-12-06 20:00:00.000 PROFILING    : Game::LoadEntities took: 10.0 ms
+2026-12-06 20:00:01.000     WORLD        : Entity prefab load @"{3ECA3A935BC069B9}Prefabs/Characters/BaseLoadout.et"
+2026-12-06 20:00:01.000      RESOURCES (E): Wrong GUID/name for resource @"{719F264A65BF217A}Prefabs/Ratnik/Helmet_6B47_Close.et" in property "Prefab"
+`
+	ix := modpkg.NewIndex([]modpkg.Package{
+		{ID: "A", GUID: "C000000000000001", Files: []string{"Prefabs/Characters/BaseLoadout.et"}},
+		{ID: "B", GUID: "C000000000000002", Files: []string{"Prefabs/Characters/BaseLoadout.et"}},
+	})
+	s := collect(t, log, ix)
+	w := find(s, "Wrong GUID/name")
+	if w == nil || w.Mod != "unknown" {
+		t.Errorf("shared referrer blamed: %+v", w)
+	}
+	if !strings.Contains(w.Key, "Helmet_6B47_Close.et") {
+		t.Errorf("numbers in the path normalized: %q", w.Key)
+	}
+}

@@ -65,3 +65,11 @@ func TestVersionNewer(t *testing.T) {
 		}
 	}
 }
+
+func TestRedactKeepsPunctuation(t *testing.T) {
+	r := &redactor{names: []string{"Jane"}}
+	if got := r.text("Unknown keyword/data '<<' at offset N(N), 'Jane Doe' said 'hello there'"); got !=
+		"Unknown keyword/data '<<' at offset N(N), '…' said '…'" {
+		t.Errorf("redacted: %q", got)
+	}
+}

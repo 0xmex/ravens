@@ -9,6 +9,17 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Die Berichte für Mod-Autoren gaben einer falschen Mod die Schuld an einer fehlenden Datei, wenn das anfordernde
+  Prefab von mehreren Mods geändert wird (Smokeable Smokes für Ratnik-Ausrüstung aus `Character_USSR_BaseLoadout.et`,
+  das 4 Mods ändern): solche Dateien werden keiner davon mehr zugeordnet; report.txt nennt alle, „the reference is in
+  one of them“. Ein anforderndes Prefab trägt nur bei fehlenden Dateien die Schuld, nicht bei Fehlern im Inhalt einer
+  Spieldatei.
+- Zahlen in Ressourcenpfaden wurden in Meldungstexten durch N ersetzt (`Helmet_6B47_Close.et` als
+  `Helmet_NBN_Close.et`), wodurch auch verschiedene Dateien in einer Meldungsgruppe landeten. Sie bleiben jetzt.
+- Text in Anführungszeichen ohne Buchstaben bleibt in den bereinigten Texten erhalten (`Unknown keyword/data '<<'`,
+  Merge-Konfliktmarker in einem Prefab, stand als `'…'` da).
+
 ## [0.11.14] - 2026-12-07 (Berichte für Mod-Autoren, Reiter Dependencies, geteilte Mod-Pakete)
 
 ### Behoben

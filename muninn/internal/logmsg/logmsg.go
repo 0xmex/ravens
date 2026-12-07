@@ -106,14 +106,16 @@ var (
 	// doubled channel of some context lines: "WORLD        : WORLD        : CreateEntities"
 	innerChannelRe = regexp.MustCompile(`^[A-Z][A-Z0-9_]* *: `)
 	numRe          = regexp.MustCompile(`0x[0-9A-Fa-f]+|\d+(\.\d+)?`)
-	guidRe         = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}`)
-	uuidRe         = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
-	atPathRe       = regexp.MustCompile(`@"((?i:scripts)/[^",]+\.c)`)
-	stackRe        = regexp.MustCompile(`^((?i:scripts)/\S+\.c):\d+`)
-	resourceRe     = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}([^"'\s]+)`)
-	addonFSRe      = regexp.MustCompile(`\$([A-Za-z0-9_]+):([^"'\s]+)`)
-	playerRe       = regexp.MustCompile(`### (?:Creating|Updating) player: .*?Name=([^,]*)(?:,|$)`)
-	identityRe     = regexp.MustCompile(`IdentityId=([0-9a-fA-F-]{36})`)
+	// a resource as {GUID}path: kept whole by normalize, so the numbers in a file name stay (7 December 2026:
+	// Helmet_6B47_Close.et grouped as Helmet_NBN_Close.et)
+	guidRe     = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}[^"'\n]*`)
+	uuidRe     = regexp.MustCompile(`[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}`)
+	atPathRe   = regexp.MustCompile(`@"((?i:scripts)/[^",]+\.c)`)
+	stackRe    = regexp.MustCompile(`^((?i:scripts)/\S+\.c):\d+`)
+	resourceRe = regexp.MustCompile(`\{[0-9A-Fa-f]{16}\}([^"'\s]+)`)
+	addonFSRe  = regexp.MustCompile(`\$([A-Za-z0-9_]+):([^"'\s]+)`)
+	playerRe   = regexp.MustCompile(`### (?:Creating|Updating) player: .*?Name=([^,]*)(?:,|$)`)
+	identityRe = regexp.MustCompile(`IdentityId=([0-9a-fA-F-]{36})`)
 	// an engine context line naming the file it loads: GetResourceObject, Config load, Prefab load, Entity prefab
 	// load, SpawnEntityPrefab (live log, 6 December 2026)
 	loadingRe = regexp.MustCompile(`^(?:GetResourceObject|Config load|Prefab load|Entity prefab load|SpawnEntityPrefab) @"\{[0-9A-Fa-f]{16}\}([^"]+)"`)
@@ -566,10 +568,12 @@ func attribute(g *Group, ix *modpkg.Index) (mod, via string) {
 		}
 	}
 	// the file is in no mod (missing, or a wrong path): the mod whose file names it
-	if len(g.Paths) == 0 && noOwner(ix, g.Loading) && noOwner(ix, g.Resources) {
+	if len(g.Paths) == 0 && Missing(g.Key) && noOwner(ix, g.Loading) && noOwner(ix, g.Resources) {
+		// only when one mod ships it: overrides of a prefab or config stack up in load order, so with several
+		// (7 December 2026: Character_USSR_BaseLoadout.et in 4 mods) any of them can hold the reference
 		for _, r := range g.Referrers {
-			if o := ix.Owners(r); len(o) > 0 {
-				return o[len(o)-1], "referrer"
+			if o := ix.Owners(r); len(o) == 1 {
+				return o[0], "referrer"
 			}
 		}
 	}
@@ -578,6 +582,13 @@ func attribute(g *Group, ix *modpkg.Index) (mod, via string) {
 	}
 	return "unknown", ""
 }
+
+// missingRe matches the messages about a file that is not there or not under that name.
+var missingRe = regexp.MustCompile(`(?i)failed to open|wrong guid/name|not found|can't open|cannot open|unable to (open|load)`)
+
+// Missing tells whether a message is about a missing file: only then the file that named it is to blame (an error
+// in the content of a game file, "Unknown keyword ... Emote_HoldSign.conf", is not the fault of who loads it).
+func Missing(text string) bool { return missingRe.MatchString(text) }
 
 // noOwner tells whether no mod ships any of the files.
 func noOwner(ix *modpkg.Index, files []string) bool {

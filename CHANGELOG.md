@@ -9,6 +9,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Fixed
+- Reports for mod authors blamed the wrong mod for a missing file named by a prefab that several mods change (Smokeable
+  Smokes for Ratnik gear named by `Character_USSR_BaseLoadout.et`, which 4 mods change): such files are no longer put
+  on any of them; report.txt names all, "the reference is in one of them". A referring prefab is only blamed for
+  missing files, not for errors in the content of a game file.
+- Numbers in resource paths were replaced by N in message texts (`Helmet_6B47_Close.et` shown as
+  `Helmet_NBN_Close.et`), which also put different files into one message group. They now stay.
+- Quoted text without letters is kept in the redacted texts (`Unknown keyword/data '<<'`, merge conflict markers in a
+  prefab, was shown as `'…'`).
+
 ## [0.11.14] - 2026-12-07 (reports for mod authors, Dependencies tab, split mod packages)
 
 ### Fixed
