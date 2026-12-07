@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.12] - 2026-12-07 (community data: fixed load order, game version a mod was built for; budget estimate notice)
+
 ### Added
 - `muninn data built-for`: fills in, from the Workshop, the game version each measured mod version was published
   for (`built_for` in the community data; the Workshop page lists the last 10 versions, older ones get "unknown").

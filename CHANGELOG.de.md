@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.12] - 2026-12-07 (Community-Daten: feste Ladereihenfolge, Spielversion einer Mod; Hinweis zur Budget-Schätzung)
+
 ### Hinzugefügt
 - `muninn data built-for`: trägt aus dem Workshop nach, für welche Spielversion jede gemessene Mod-Version
   veröffentlicht wurde (`built_for` in den Community-Daten; die Workshop-Seite nennt die letzten 10 Versionen, ältere
