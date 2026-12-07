@@ -9,9 +9,13 @@ import (
 //
 //	[C3], PktLoss: 2/100, Rtt: 31 ms
 //
-// C<n> is the connection's index (reused when a player leaves). PktLoss is read as lost packets of the last 100
-// (TODO(verify-api): Bohemia does not document it; on a live server with 146 mods, 7 December 2026, the second value
-// was always 100 and the first 0 in 98.5 % of 52,321 values, 92 at most). Rtt is the round trip time.
+// C<n> is the connection's index (reused when a player leaves). Calibrated on the test server on 7 December 2026 with
+// tc netem (tools/netcal.sh, docs/DESIGN.md "Network calibration"):
+//   - PktLoss is the percentage of the packets the server sent to that client that were lost (the second value is
+//     always 100): 1, 5 and 20 % loss server -> client gave a mean of 0.6, 4.0 and 18.9; loss client -> server does
+//     not show at all. Late or reordered packets count as lost too (jitter 50 +/- 40 ms, no loss: mean 2.9, up to 17).
+//   - Rtt is the full round trip in whole ms (50 ms one way: 50, 50 ms each way: 100), measured by the network layer:
+//     a 400 ms server frame did not raise it at all.
 
 // WideShare is the share of clients that must lose packets in one interval for a widespread loss.
 const WideShare = 0.5
@@ -72,7 +76,7 @@ type WideLoss struct {
 	Lossy    int
 	Clients  int
 	MaxLoss  int
-	FrameMax float64 // the server's worst frame in that interval: a server hitch looks like packet loss too
+	FrameMax float64 // the server's worst frame in that interval
 }
 
 // NetClient is one connection index over the session.
@@ -189,8 +193,9 @@ func (n NetSummary) WideWithHitch() int {
 	return k
 }
 
-// RttWideWithHitch counts the shared round trip spikes in which the server also had a hitch (SpikeMs): a server
-// that stands still answers late to everyone, so the clients see it as a round trip spike.
+// RttWideWithHitch counts the shared round trip spikes in which the server also had a hitch (SpikeMs). A frame hitch
+// alone does not raise the round trip (calibrated): both at once point at the host as a whole (CPU or network
+// overloaded), not at the game's frame.
 func (n NetSummary) RttWideWithHitch() int {
 	k := 0
 	for _, w := range n.RttWide {

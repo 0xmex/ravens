@@ -75,7 +75,7 @@ var timelineCharts = []TChart{
 	{"events", "Events per minute (Huginn)", "per minute"},
 	{"messages", "Log messages per minute", "per minute"},
 	{"memory", "Engine memory (-logStats Mem, not the process size)", "MB"},
-	{"loss", "Packet loss per client (-logStats, of the last 100 packets)", "of 100"},
+	{"loss", "Packet loss per client (-logStats, server to client, lost or late)", "%"},
 	{"rtt", "Round trip time, one line per connection (-logStats)", "ms"},
 	{"together", "Clients affected at once (-logStats)", "% of clients"},
 }

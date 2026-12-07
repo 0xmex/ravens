@@ -487,6 +487,38 @@ fixed seed so program and page agree) and a verdict.
 6. **Init cost per mod** command.
 7. Workshop release (console compatible: scripts only, small).
 
+## Network calibration (7 December 2026)
+
+What `-logStats` `PktLoss`/`Rtt` and the engine's `Replication.GetConnectionStats` mean, measured instead of guessed:
+test server and one client (Ben, PC/Proton) on the same machine, game port 2001 on `lo` shaped with tc netem in
+90 s steps (`tools/netcal.sh`), compared with `tools/netcal-eval.py`; Huginn built with `-scrDefine HGN_NETCAL`
+logged the connection stats once a second on both sides. Means per step (first 15 s skipped):
+
+| Step | -logStats PktLoss | server GetPacketLoss | client GetPacketLoss | -logStats Rtt | server / client rtt ms |
+| --- | --- | --- | --- | --- | --- |
+| none | 0 | 0 | 0 | 0 | 0.14 / 0.07 |
+| loss 1 % server -> client | 0.6 | 0.01 | 0 | 0 | 0.14 / 0.08 |
+| loss 5 % server -> client | 4.0 | 0.05 | 0 | 0 | 0.14 / 0.08 |
+| loss 20 % server -> client | 18.9 | 0.19 | 0 | 0 | 0.14 / 0.08 |
+| loss 5 % client -> server | 0 | 0 | 0.04 | 0 | 0.15 / 0.08 |
+| delay 50 ms server -> client | 0 | 0 | 0 | 50 | 50.2 / 50.2 |
+| delay 150 ms server -> client | 0 | 0 | 0 | 150 | 150.2 / 150.1 |
+| delay 50 ms each way | 0 | 0 | 0 | 100 | 100.2 / 100.1 |
+| jitter 50 +/- 40 ms server -> client | 2.9 (up to 17) | 0.03 | 0 | 49.7 (up to 89) | 52.0 / 47.6 |
+| server frame of 400 ms every 10 s | 0 | 0 | 0 | 0 | 0.14 / 0.09 |
+
+- **PktLoss** is the percentage of the packets the *sender* lost on the way out: `-logStats` and the server's stats
+  show server -> client only, a client's stats client -> server only. Reordered or late packets count as lost
+  (jitter without any loss gave up to 17). The engine's value is a share over a short window (seen 1/33, 3/67,
+  22/69), so a single value jumps; the means match the shaped loss.
+- **Rtt** is the full round trip, `-logStats` in whole ms, the stats API with fractions. It is measured by the
+  network layer: a server frame of 400 ms did not raise it at all. A shared round trip spike is therefore the network
+  or an overloaded host, not the game's frame; Muninn's texts say so (finding `lag_spikes_widespread`).
+- **The server gets the stats of every player's connection** (`PlayerController.GetRplIdentity()` passed to
+  `Replication.GetConnectionStats`), from the second after the join (the first call at the join returned null).
+  Huginn can report loss and round trip per player without anything from the client. What a client loses on its
+  way up only its own stats show (opt-in client probe).
+
 ## Parked: diag server ("Slow script")
 
 Parked as an idea on 6 December 2026 (Ben), no longer a release item. Findings so far:

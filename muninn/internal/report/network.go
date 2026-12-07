@@ -31,7 +31,7 @@ func (a *Analysis) printNetwork(p func(string, ...any), multiDay bool) {
 		}
 		return " at " + stamp(t, multiDay)
 	}
-	p("  network      per connected client and interval (-logStats: PktLoss of the last 100 packets, Rtt):")
+	p("  network      per connected client and interval (-logStats: PktLoss = %% of the server's packets to the client lost or late, Rtt):")
 	p("    loss       in %.1f%% of %d values (%d intervals with players); p95 %.0f, worst %d of 100%s",
 		n.LossyShare(), n.Values, n.Intervals, n.LossP95, n.LossWorst, when(n.LossWorstAt))
 	p("    round trip median %.0f ms, p95 %.0f ms, worst %d ms", n.RttMedian, n.RttP95, n.RttWorst)
@@ -112,11 +112,11 @@ func (a *Analysis) networkFindings() []Finding {
 		for _, w := range n.Wide[:min(5, len(n.Wide))] {
 			ev = append(ev, wideText(w, false))
 		}
-		text := fmt.Sprintf("%d intervals in which most connected clients lost packets at the same time: a cause they share "+
-			"(the server, its host or the network in between), not one player's connection", len(n.Wide))
+		text := fmt.Sprintf("%d intervals in which most connected clients lost packets (or got them late) at the same time: a "+
+			"cause they share, the host's network or the route to it, not one player's connection", len(n.Wide))
 		if h := n.WideWithHitch(); h > 0 {
-			text += fmt.Sprintf("; %d of them came with a server hitch (a frame of %.0f ms or more), which the clients see as "+
-				"lost or late packets too", h, logstats.SpikeMs)
+			text += fmt.Sprintf("; %d of them came with a server hitch (a frame of %.0f ms or more): the host as a whole may "+
+				"have been overloaded", h, logstats.SpikeMs)
 		}
 		out = append(out, Finding{ID: "packet_loss_widespread", Severity: "warning", Text: text, Evidence: ev})
 	}
@@ -125,16 +125,14 @@ func (a *Analysis) networkFindings() []Finding {
 		for _, w := range n.RttWide[:min(5, len(n.RttWide))] {
 			ev = append(ev, rttText(w, false))
 		}
-		h := n.RttWideWithHitch()
-		id, text := "lag_spikes_network", fmt.Sprintf("%d intervals in which most connected clients had a round trip spike at the same "+
-			"time while the server ran smoothly in most of them (%d with a server hitch): a cause they share outside the "+
-			"server's frame, the host's network or the route to it", len(n.RttWide), h)
-		if 2*h >= len(n.RttWide) {
-			id, text = "lag_spikes_server", fmt.Sprintf("%d intervals in which most connected clients had a round trip spike at the "+
-				"same time, %d of them with a server hitch (a frame of %.0f ms or more): the server stood still and answered "+
-				"late to everyone, the network is not the cause there", len(n.RttWide), h, logstats.SpikeMs)
+		text := fmt.Sprintf("%d intervals in which most connected clients had a round trip spike at the same time: a cause "+
+			"they share, the host's network or the route to it (a server frame hitch alone does not raise the round trip)",
+			len(n.RttWide))
+		if h := n.RttWideWithHitch(); h > 0 {
+			text += fmt.Sprintf("; %d of them came with a server hitch (a frame of %.0f ms or more): the host as a whole may "+
+				"have been overloaded (CPU or network)", h, logstats.SpikeMs)
 		}
-		out = append(out, Finding{ID: id, Severity: "warning", Text: text, Evidence: ev})
+		out = append(out, Finding{ID: "lag_spikes_widespread", Severity: "warning", Text: text, Evidence: ev})
 	}
 	if cs := lossyClients(n); len(cs) > 0 && len(n.Wide) < netWideMin {
 		var ev []string
@@ -153,7 +151,7 @@ type jsonNetwork struct {
 	Intervals int                `json:"intervals"` // -logStats intervals with at least one client
 	Values    int                `json:"values"`    // one per client and interval
 	LossyPct  float64            `json:"lossy_pct"` // values with a loss
-	LossP95   float64            `json:"loss_p95"`  // lost packets of the last 100
+	LossP95   float64            `json:"loss_p95"`  // % of the server's packets to the client lost or late
 	LossWorst int                `json:"loss_worst"`
 	RttMs     map[string]float64 `json:"rtt_ms"`
 	// Widespread: intervals in which at least half of 3 or more clients lost packets at once

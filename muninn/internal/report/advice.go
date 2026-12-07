@@ -54,9 +54,8 @@ var advice = map[string]string{
 	"client_reports_refused":     "A client sent values out of range or too often: usually another Huginn version; ask the player to update.",
 
 	// network
-	"packet_loss_widespread": "Check the host's network at those times (bandwidth, other traffic, DDoS protection) and the server's own hitches; if the server ran smoothly then, ask the host about the uplink.",
-	"lag_spikes_server":      "Fix the server hitches at those times first (Huginn's hitch lines and the worst intervals say what happened): the players' lag is the server standing still.",
-	"lag_spikes_network":     "Ask the host about the network at those times (uplink load, DDoS filtering, routing); the server's own frames were fine.",
+	"packet_loss_widespread": "Ask the host about the network at those times (uplink load, other traffic, DDoS filtering, routing); if the server also hitched then, check whether the host machine was overloaded.",
+	"lag_spikes_widespread":  "Ask the host about the network at those times (uplink load, DDoS filtering, routing); if the server also hitched then, check whether the host machine was overloaded (other servers or processes on it).",
 	"packet_loss_clients":    "Nothing to change on the server: single players' connections (Wi-Fi, other downloads, the route). The log does not say which player a connection index is; ask the players who report lag.",
 }
 

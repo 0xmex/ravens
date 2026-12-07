@@ -12,7 +12,8 @@
 //! - Replication.GetConnectionStats(RplIdentity), RplConnectionStats.GetRoundTripTimeInMs(), .GetPacketLoss()
 //!   (0..1, the HUD shows Math.Ceil(value * 100) %): scripts/Game/UI/HUD/StatsPanel/SCR_StatsPanel_Latency.c:6-8,
 //!   SCR_StatsPanel_PacketLoss.c:6-8, used there only with RplIdentity.Local() (SCR_StatsPanelBase.c:80).
-//!   TODO(verify-api): whether the server gets values for a remote identity; this test is what checks it.
+//!   On the server it works for remote identities from the second after the join (checked 7 December 2026,
+//!   docs/DESIGN.md "Network calibration").
 //! - PlayerManager.GetPlayers(out array<int>): scripts/Game/generated/Network/PlayerManager.c:30;
 //!   GetPlayerController(int): PlayerManager.c:56; PlayerController.GetRplIdentity(): generated/Player/PlayerController.c:55
 //!   (used for every player in scripts/Game/GameMode/SCR_BaseGameMode.c:907).

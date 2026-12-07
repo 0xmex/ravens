@@ -15,7 +15,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   packets together (a shared cause: the host's network or a server hitch) or each on their own (their connection);
   findings `packet_loss_widespread` and `packet_loss_clients`. Lag spikes many players share at once (a round trip
   of twice their own median and 100 ms more) are counted and checked against server hitches in the same interval:
-  findings `lag_spikes_server` (the server stood still) and `lag_spikes_network` (the server ran smoothly). Charts
+  finding `lag_spikes_widespread`. What PktLoss and Rtt mean was calibrated on a test server (tools/netcal.sh,
+  docs/DESIGN.md): PktLoss is the % of the server's packets to the client lost or late, Rtt the full round trip,
+  which a server frame hitch does not raise. Charts
   has **Packet loss**, **Round trip time** with one line per connection, and **Clients affected at once**.
 - Advice: every finding carries Muninn's first step (`advice` in findings.json), and report.txt starts with
   **WHAT TO DO**: the findings, problems first, each with its step. An AI reading findings.json takes it as a

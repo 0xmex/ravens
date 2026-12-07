@@ -15,8 +15,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   gemeinsam Pakete verloren (gemeinsame Ursache: Netz des Hosters oder ein Server-Hänger) oder jeder für sich
   (seine Leitung); Befunde `packet_loss_widespread` und `packet_loss_clients`. Lag-Spitzen, die viele Spieler
   gleichzeitig haben (Round Trip mindestens doppelt so hoch wie der eigene Median und 100 ms mehr), werden gezählt
-  und mit Server-Hängern im selben Intervall abgeglichen: Befunde `lag_spikes_server` (der Server stand still) und
-  `lag_spikes_network` (der Server lief flüssig). Charts zeigt **Packet loss**, **Round trip time** mit einer Linie
+  und mit Server-Hängern im selben Intervall abgeglichen: Befund `lag_spikes_widespread`. Was PktLoss und Rtt
+  bedeuten, ist auf einem Testserver kalibriert (tools/netcal.sh, docs/DESIGN.md): PktLoss ist der Anteil der
+  Pakete vom Server zum Client, die verloren gingen oder zu spät kamen, Rtt die volle Umlaufzeit, die ein
+  Server-Hänger nicht erhöht. Charts zeigt **Packet loss**, **Round trip time** mit einer Linie
   je Verbindung und **Clients affected at once**.
 - Empfehlungen: Jeder Befund hat Muninns ersten Schritt (`advice` in findings.json), und report.txt beginnt mit
   **WHAT TO DO**: die Befunde, Probleme zuerst, jeweils mit ihrem Schritt. Eine KI, die findings.json liest, nimmt
