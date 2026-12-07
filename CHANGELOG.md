@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.8] - 2026-12-07 (official addons, any .gproj)
+
 ### Added
 - Official addons: the game's own addons (core, data and DLCs such as Rally) are recognized by their path in the
   server's `./addons` folder. The report names them apart ("146 mods, game and DLC core, data, rally"),

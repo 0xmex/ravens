@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.8] - 2026-12-07 (offizielle Addons, jede .gproj)
+
 ### Hinzugefügt
 - Offizielle Addons: Die eigenen Addons des Spiels (core, data und DLCs wie Rally) werden an ihrem Pfad im
   `./addons`-Ordner des Servers erkannt. Der Bericht nennt sie getrennt („146 mods, game and DLC core, data, rally“),
