@@ -35,11 +35,11 @@ func (d Dirs) Packages(guids []string) []Package {
 	return out
 }
 
-// candidates lists the package folders: each -addons folder itself if it holds addon.gproj, else its subfolders.
+// candidates lists the package folders: each -addons folder itself if it holds a .gproj, else its subfolders.
 func (d Dirs) candidates() []string {
 	var out []string
 	for _, dir := range d {
-		if _, err := os.Stat(filepath.Join(dir, "addon.gproj")); err == nil {
+		if gprojIn(dir) != "" {
 			out = append(out, dir)
 			continue
 		}
@@ -56,8 +56,35 @@ func (d Dirs) candidates() []string {
 	return out
 }
 
+// gprojIn is the project file of a package folder: addon.gproj, else the first *.gproj by name ("" when none).
+// Many Workshop mods name it after the project (dev.gproj of ACE's dev builds, BetterViewDistance.gproj, ...).
+func gprojIn(dir string) string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	best := ""
+	for _, e := range entries {
+		n := e.Name()
+		if e.IsDir() || !IsGproj(n) {
+			continue
+		}
+		if n == "addon.gproj" {
+			return n
+		}
+		if best == "" || n < best {
+			best = n
+		}
+	}
+	return best
+}
+
 func loadDir(dir string) (Package, bool) {
-	g, err := os.Open(filepath.Join(dir, "addon.gproj"))
+	name := gprojIn(dir)
+	if name == "" {
+		return Package{}, false
+	}
+	g, err := os.Open(filepath.Join(dir, name))
 	if err != nil {
 		return Package{}, false
 	}

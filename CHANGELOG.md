@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Fixed
+- Mod packages whose project file is not named `addon.gproj` (ACE's dev builds: `dev.gproj`,
+  `BetterViewDistance.gproj`, ...) were not found: their names, versions and dependencies were missing in the report,
+  in `initcost` and on the page, and such a measurement could not be submitted. Muninn now takes any `<name>.gproj`.
+
 ## [0.11.7] - 2026-12-07 (script budget explained)
 
 ### Changed

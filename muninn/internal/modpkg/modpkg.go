@@ -299,3 +299,6 @@ func Summary(pkgs []Package) string {
 	}
 	return fmt.Sprintf("%d mod packages, %d script files", len(pkgs), scripts)
 }
+
+// IsGproj tells a project file (<name>.gproj) of a mod package; the Workshop's manifests end in _manifest.json.
+func IsGproj(name string) bool { return strings.HasSuffix(name, ".gproj") && name != ".gproj" }

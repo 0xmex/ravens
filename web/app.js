@@ -206,7 +206,7 @@ function init() {
   }
   $("pick-mods").addEventListener("change", async (e) => {
     mods = Array.from(e.target.files, (f) => ({ path: f.webkitRelativePath || f.name, file: f }));
-    const packages = mods.filter((m) => m.path.endsWith("/addon.gproj") || m.path === "addon.gproj").length;
+    const packages = new Set(mods.filter((m) => /\.gproj$/.test(m.path)).map((m) => m.path.replace(/[^/]*$/, ""))).size; // any <name>.gproj, one per folder
     $("mods-status").textContent = `${packages} mod packages in the folder`;
     cache = new Map();
     if (sessions.length > 0) await show($("view").value);

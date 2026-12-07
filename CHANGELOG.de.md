@@ -9,6 +9,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Mod-Pakete, deren Projektdatei nicht `addon.gproj` heißt (ACE-Dev-Builds: `dev.gproj`, `BetterViewDistance.gproj`,
+  ...), wurden nicht gefunden: Namen, Versionen und Abhängigkeiten fehlten im Bericht, in `initcost` und auf der
+  Seite, und so eine Messung ließ sich nicht einreichen. Muninn nimmt jetzt jede `<Name>.gproj`.
+
 ## [0.11.7] - 2026-12-07 (Script-Budget erklärt)
 
 ### Geändert

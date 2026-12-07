@@ -2,6 +2,9 @@ package modpkg
 
 import (
 	"bytes"
+	"io"
+	"os"
+	"path"
 	"strings"
 	"testing"
 )
@@ -35,5 +38,31 @@ func TestFromFiles(t *testing.T) {
 	one := FromFiles([]File{file("addon.gproj", []byte(gproj)), file("data.pak", pakWith("scripts/A.c"))}, []string{"AAAA00000000000A"})
 	if len(one) != 1 || len(one[0].Scripts) != 1 {
 		t.Errorf("single folder %+v", one)
+	}
+}
+
+// Many Workshop mods name the project file after the project (ACE's dev builds: dev.gproj), 7 December 2026.
+func TestOtherGprojName(t *testing.T) {
+	files := []File{
+		file("addons/ACECoreDev_AAAA00000000000A/dev.gproj", []byte(gproj)),
+		file("addons/ACECoreDev_AAAA00000000000A/dev.gproj_1.5.42_manifest.json", []byte("{}")),
+		file("addons/ACECoreDev_AAAA00000000000A/ServerData.json", []byte(serverDataJSON)),
+		file("addons/ACECoreDev_AAAA00000000000A/data.pak", pakWith("scripts/Game/Demo/A.c")),
+	}
+	if p := FromFiles(files, []string{"AAAA00000000000A"}); len(p) != 1 || p[0].Version != "1.2.3" {
+		t.Errorf("files: %+v", p)
+	}
+	dir := t.TempDir() + "/ACECoreDev_AAAA00000000000A"
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range files {
+		b, _ := io.ReadAll(io.NewSectionReader(f.R, 0, f.Size))
+		if err := os.WriteFile(dir+"/"+path.Base(f.Path), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p := Dirs([]string{path.Dir(dir)}).Packages([]string{"AAAA00000000000A"}); len(p) != 1 || p[0].Version != "1.2.3" {
+		t.Errorf("dirs: %+v", p)
 	}
 }
