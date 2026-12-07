@@ -34,7 +34,7 @@ var advice = map[string]string{
 	"startup_failed":                 "Read the first error in the report: a mod written for another game version, a missing dependency, or a script limit (see the script budget).",
 	"startup_errors":                 "Errors at start-up usually come from a mod written for another game version or a missing dependency: update or remove the named mod.",
 	"load_errors":                    "The first mod named in load order that ships the file is usually the cause: update it, or check that its dependencies are loaded.",
-	"script_exceptions":              "Script exceptions break features of the named mods: report them to the mod's author with the lines from the log.",
+	"script_exceptions":              "Script exceptions break features of the named mods. Check first that the server runs the mod's newest version; then report it to the mod's author once, unless it was reported already. The template per mod is in FOR MOD AUTHORS (mod-reports.md, the page's Mod authors tab).",
 	"log_flood":                      "A mod that floods the log costs disk and some frame time: check its debug or log settings, or report it.",
 	"disconnect_timeouts_widespread": "Ask the host about the network at those times (the timeouts line up with lag all players shared); a server hitch alone does not raise the round trip.",
 	"disconnect_timeouts_own":        "Nothing to change on the server: ask the named players about their connection (Wi-Fi, route); the timeouts follow lag on their line alone.",

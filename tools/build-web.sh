@@ -18,7 +18,7 @@ V="${COMMIT:0:12}"
 sed -i -e "s|href=\"style.css\"|href=\"style.css?v=$V\"|" -e "s|src=\"wasm_exec.js\"|src=\"wasm_exec.js?v=$V\"|" \
   -e "s|src=\"app.js\"|src=\"app.js?v=$V\"|" -e "s|href=\"chart.css\"|href=\"chart.css?v=$V\"|" \
   -e "s|src=\"chart.js\"|src=\"chart.js?v=$V\"|" -e "s|src=\"initcost.js\"|src=\"initcost.js?v=$V\"|" \
-  -e "s|src=\"budget.js\"|src=\"budget.js?v=$V\"|" "$OUT/index.html"
+  -e "s|src=\"budget.js\"|src=\"budget.js?v=$V\"|" -e "s|src=\"reports.js\"|src=\"reports.js?v=$V\"|" "$OUT/index.html"
 sed -i "s|fetch(\"muninn.wasm\")|fetch(\"muninn.wasm?v=$V\")|" "$OUT/app.js"
 for ref in "style.css?v=$V" "wasm_exec.js?v=$V" "app.js?v=$V" "chart.css?v=$V" "chart.js?v=$V" "initcost.js?v=$V" "budget.js?v=$V"; do
   grep -qF "$ref" "$OUT/index.html" || { echo "build-web: $ref not set in index.html" >&2; exit 1; }

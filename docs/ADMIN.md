@@ -484,6 +484,30 @@ Why it is worth it:
 When to measure again: after a game update, after mod updates that add scripts, and when the page says the
 modset differs by more than a few mods.
 
+### Reporting errors to mod authors
+
+With the mod folder (`-addons`, or the page's mod folder) Muninn puts exceptions and errors on the mods they come
+from and writes, per mod, a template for its author: `mod-reports.md` next to `report.txt`, the section FOR MOD
+AUTHORS in the report, `mod_reports` in findings.json and the page's Mod authors tab (with a copy button). Muninn sends
+nothing, and the templates hold no player names, IDs or server addresses.
+
+Each mod gets a state:
+
+- **UPDATE FIRST**: the Workshop has a newer version than the server runs. Update, and look whether the error is still
+  there. Only `muninn -workshop` asks the Workshop (one page per mod with errors); the page cannot.
+- **CHECK FIRST**: the mod is inferred, not named by its own script: a prefab or config of the mod names a file that
+  is in no mod, its script is only deeper in the stack, or the stack runs through other mods as well. Look at the
+  lines in the log before you blame the mod.
+- **READY TO REPORT**: the error is in the mod's own code or files.
+
+Before you report: look whether it was reported already, on the mod's Workshop page (description and comments), the
+mod's own Discord or GitHub, and the Arma Discord (#enf_showcases). A popular mod runs on many servers; the same
+report from every admin helps nobody.
+
+A file that is in no mod ("Failed to open", "Wrong GUID/name") is put on the mod whose prefab or config was loaded
+right before and named it: the report says `named by <prefab> of <mod>`. Mods split over several archives
+(`data.pak`, `data001.pak`, ...) are read whole.
+
 ### findings.json: asking an AI
 
 `findings.json` is a compact summary of one session for AI assistants: a few KB even for a day-long session, so it

@@ -47,7 +47,9 @@ type Findings struct {
 	Startup     *jsonStartup   `json:"startup,omitempty"`
 	Messages    *jsonMsgs      `json:"messages,omitempty"`
 	OtherMods   *jsonOtherMods `json:"other_mods,omitempty"`
-	Findings    []Finding      `json:"findings"`
+	// ModReports: per mod its exceptions and errors for its author, with whether to report (needs the mod folder)
+	ModReports []jsonModReport `json:"mod_reports,omitempty"`
+	Findings   []Finding       `json:"findings"`
 }
 
 type jsonSession struct {
@@ -279,6 +281,7 @@ func (a *Analysis) Findings() Findings {
 		f.Messages = a.jsonMessages(red)
 	}
 	f.OtherMods = a.jsonOtherMods()
+	f.ModReports = a.jsonModReports()
 	f.Clients = a.jsonClients()
 	f.Network = a.jsonNetwork()
 	f.Findings = a.allFindings(red)

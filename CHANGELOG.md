@@ -15,6 +15,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   reads all of them (`-addons`, the page's mod folder, initcost).
 
 ### Added
+- Reports for mod authors: per mod the exceptions and errors of the session with a template to copy, and a state:
+  update first (a newer Workshop version, with `muninn -workshop`), check first (the mod is inferred) or ready to
+  report. In `mod-reports.md`, report.txt (FOR MOD AUTHORS), findings.json (`mod_reports`) and the page's new Mod
+  authors tab. Muninn sends nothing; the checklist asks to look for earlier reports first (Workshop page, the mod's
+  Discord or GitHub, Arma Discord #enf_showcases).
 - A file in no mod (missing, or a wrong path) is put on the mod whose prefab or config named it, the last one loaded
   before it: report.txt says "named by <prefab> of <mod>", findings.json `named_by` and `named_by_in`, the message
   group's mod with `via: referrer` (7 December 2026: ArsArmaBelt.xob, named by a belt prefab of RussianArmedForces-Core).

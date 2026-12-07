@@ -171,6 +171,7 @@ async function show(key) {
     $("limits").hidden = key === "compare"; // the lengths are for a single session's lists
     $("tab-charts").hidden = !result.timeline;
     $("tab-budget").hidden = !result.findings; // single sessions only
+    $("tab-authors").hidden = !result.findings;
     $("tabs").hidden = !result.timeline && !result.findings;
     showTab(tab, result);
     status("");
@@ -182,12 +183,13 @@ async function show(key) {
 // showTab shows the report or the charts of result; the charts are drawn when first shown.
 function showTab(which, result) {
   if (which === "charts" && !result.timeline) which = "report";
-  if (which === "budget" && !result.findings) which = "report";
-  for (const t of ["report", "charts", "budget"]) {
+  if ((which === "budget" || which === "authors") && !result.findings) which = "report";
+  for (const t of ["report", "charts", "budget", "authors"]) {
     $(t).hidden = which !== t;
     $(`tab-${t}`).setAttribute("aria-selected", String(which === t));
   }
-  $("report-tools").hidden = which === "budget";
+  $("report-tools").hidden = which === "budget" || which === "authors";
+  if (which === "authors") RavensReports.render($("authors"), result.modreports, mods.length > 0);
   if (which === "budget" && budgeted !== result) {
     budgeted = result;
     // initcost.json files picked with the log: a measurement of the whole modset gives the exact room
@@ -218,7 +220,7 @@ function init() {
   $("pick-files").addEventListener("change", (e) => start(fromInput(e.target)));
   $("pick-folder").addEventListener("change", (e) => start(fromInput(e.target)));
   $("view").addEventListener("change", (e) => show(e.target.value));
-  for (const which of ["report", "charts", "budget"]) {
+  for (const which of ["report", "charts", "budget", "authors"]) {
     $(`tab-${which}`).addEventListener("click", () => {
       tab = which;
       const result = cache.get($("view").value);

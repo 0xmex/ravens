@@ -163,21 +163,23 @@ func (s *session) maxFPS() float64 {
 
 // Analysis is one session, read once and evaluated, for the text report and findings.json.
 type Analysis struct {
-	s        *session
-	sum      logstats.Summary // Worst holds up to max(worstN, opts.Intervals) samples
-	findings []Finding        // the requirement hints
-	net      logstats.NetSummary
-	hn       netHuginn
-	opts     Options
-	msgs     logmsg.Summary
-	start    startup.Summary
-	ix       *modpkg.Index    // the packages' files, nil without Input.Mods
-	pkgs     []modpkg.Package // read from Input.Mods, nil without
-	missing  []string         // modset GUIDs without a package (only with Input.Mods)
-	mods     modperf.Summary  // other mods' performance lines
-	cx       logstats.Summary // CryneX's health values as samples
-	cl       clientSummary    // Huginn's client probe
-	disc     []Disconnect     // player connections that ended, with their values before
+	s          *session
+	sum        logstats.Summary // Worst holds up to max(worstN, opts.Intervals) samples
+	findings   []Finding        // the requirement hints
+	net        logstats.NetSummary
+	hn         netHuginn
+	opts       Options
+	msgs       logmsg.Summary
+	start      startup.Summary
+	ix         *modpkg.Index     // the packages' files, nil without Input.Mods
+	pkgs       []modpkg.Package  // read from Input.Mods, nil without
+	missing    []string          // modset GUIDs without a package (only with Input.Mods)
+	mods       modperf.Summary   // other mods' performance lines
+	cx         logstats.Summary  // CryneX's health values as samples
+	cl         clientSummary     // Huginn's client probe
+	disc       []Disconnect      // player connections that ended, with their values before
+	modReports []ModReport       // per mod, for its author; built on first use
+	latest     map[string]string // mod GUID -> current Workshop version (muninn -workshop), nil when not checked
 }
 
 // Options set the length of the lists in findings.json. The text report does not change with them.
@@ -292,6 +294,7 @@ func (a *Analysis) Text(w io.Writer) error {
 	a.printClients(p)
 
 	a.printMessages(p)
+	a.printModReports(p)
 
 	p("")
 	p("SERVER PERFORMANCE (-logStats)")

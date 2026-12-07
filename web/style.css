@@ -245,3 +245,17 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .bg-estimate p + p { margin-top: .4rem; }
 .bg-whole { margin: 0.6rem 0 1rem; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent, #1f6fd1); }
 .ic-whole-hint { margin: 1rem 0; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent); }
+
+/* Mod authors tab */
+.mr-before { margin: .3rem 0; padding-left: 1.3rem; }
+.mr-card { padding: .9rem 1.1rem; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--ok-fg); border-radius: 10px; box-shadow: var(--shadow); }
+.mr-card.mr-check_first { border-left-color: var(--warn); }
+.mr-card.mr-update_first { border-left-color: var(--err); }
+.mr-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem .8rem; }
+.mr-top h3 { margin: 0; font-size: 1rem; }
+.mr-state { font-size: .75rem; font-weight: 700; letter-spacing: .03em; padding: .1rem .45rem; border-radius: 5px; background: var(--ok-bg); color: var(--ok-fg); }
+.mr-check_first .mr-state { background: var(--warn-bg); color: var(--warn); }
+.mr-update_first .mr-state { background: var(--err); color: var(--accent-fg); }
+.mr-why { margin: .35rem 0; font-size: .9rem; }
+.mr-tools { display: flex; gap: .8rem; align-items: center; }
+.mr-template { white-space: pre-wrap; font-size: .8rem; margin: .4rem 0 0; }

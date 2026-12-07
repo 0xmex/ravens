@@ -6,8 +6,9 @@
 //	muninn.version, muninn.commit, muninn.go  strings (go: the Go version it was built with)
 //	muninn.report({name, file})          Promise<string>, the report of one session
 //	muninn.analyse({name, file}[, {intervals, hitches, messages}[, [{path, file}, ...]]])
-//	                                     Promise<{report, findings, timeline}>, the report, findings.json and the
-//	                                     timeline (JSON, for the charts) of one session;
+//	                                     Promise<{report, findings, timeline, modreports}>, the report, findings.json, the
+//	                                     timeline (JSON, for the charts) and the reports for mod authors (JSON, "null"
+//	                                     without mod folder or errors) of one session;
 //	                                     the optional numbers set the list lengths of findings.json (default 10);
 //	                                     the optional files are a mod folder (path relative, "/" separators) whose
 //	                                     packages map the log messages to mods (like muninn -addons)
@@ -66,7 +67,7 @@ func main() {
 			if err != nil {
 				return nil, err
 			}
-			var txt, fj, tl strings.Builder
+			var txt, fj, tl, mr strings.Builder
 			if err := a.Text(&txt); err != nil {
 				return nil, err
 			}
@@ -76,7 +77,11 @@ func main() {
 			if err := a.TimelineJSON(&tl); err != nil {
 				return nil, err
 			}
-			return map[string]any{"report": txt.String(), "findings": fj.String(), "timeline": tl.String()}, nil
+			if err := a.ModReportsJSON(&mr); err != nil {
+				return nil, err
+			}
+			return map[string]any{"report": txt.String(), "findings": fj.String(), "timeline": tl.String(),
+				"modreports": mr.String()}, nil
 		})
 	}))
 	api.Set("compare", js.FuncOf(func(_ js.Value, args []js.Value) any {

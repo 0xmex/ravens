@@ -15,6 +15,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   of the modset“. Muninn liest jetzt alle (`-addons`, der Mod-Ordner der Seite, initcost).
 
 ### Hinzugefügt
+- Berichte für Mod-Autoren: je Mod die Exceptions und Fehler der Sitzung mit einer Vorlage zum Kopieren und einem
+  Status: erst updaten (neuere Workshop-Version, mit `muninn -workshop`), erst prüfen (Mod nur erschlossen) oder
+  meldbar. In `mod-reports.md`, report.txt (FOR MOD AUTHORS), findings.json (`mod_reports`) und dem neuen Reiter
+  „Mod authors“ der Seite. Muninn verschickt nichts; die Checkliste bittet, zuerst nach früheren Meldungen zu suchen
+  (Workshop-Seite, Discord oder GitHub der Mod, Arma-Discord #enf_showcases).
 - Eine Datei, die in keiner Mod steckt (fehlt oder falscher Pfad), wird der Mod zugeordnet, deren Prefab oder Config
   sie anfordert, also dem zuletzt davor geladenen: report.txt nennt „named by <Prefab> of <Mod>“, findings.json
   `named_by` und `named_by_in`, die Meldungsgruppe die Mod mit `via: referrer` (7. Dezember 2026: ArsArmaBelt.xob,

@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
+//	muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-workshop] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
 //	muninn compare [-o <folder>] [-n] <session> <session> [<session> ...]
 //	muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
 //	muninn initcost -config <server config.json> | -mods <GUID>,... [options]
@@ -14,6 +14,10 @@
 // (default 10, 0 to 100); the printed report and report.txt do not change. -chart also writes chart.html: the
 // session's charts on one time axis with event filters, one file that opens offline in any browser (with -n it is
 // the only file written).
+//
+// With mod packages it also writes mod-reports.md: per mod with exceptions or errors a template for its author
+// (nothing is sent). -workshop asks the Workshop for the newest version of each of those mods, so the reports say
+// which to update first.
 //
 // -addons names a folder with the mod packages: the server's addons folder or the game's Workshop download folder
 // (one subfolder <Name>_<GUID> per mod). Muninn then lists each mod's version and dependencies and maps log messages
@@ -47,9 +51,10 @@ import (
 	"github.com/0xmex/ravens/muninn/internal/chart"
 	"github.com/0xmex/ravens/muninn/internal/modpkg"
 	"github.com/0xmex/ravens/muninn/internal/report"
+	"github.com/0xmex/ravens/muninn/internal/workshop"
 )
 
-const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-intervals N] [-hitches N] [-messages N]
+const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-workshop] [-intervals N] [-hitches N] [-messages N]
               <session log folder | console.log>
        muninn compare [-o <folder>] [-n] <session> <session> [<session> ...]
        muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
@@ -149,6 +154,9 @@ type options struct {
 	chart   bool // write chart.html
 	limits  report.Options
 	addons  []string // folders with mod packages (-addons)
+	// workshop: read the current version of every mod with errors from the Workshop (-workshop), so the reports
+	// for mod authors say when to update first
+	workshop bool
 }
 
 // parseOptions reads the options of a single-session run and the session.
@@ -166,6 +174,8 @@ func parseOptions(args []string) (options, error) {
 			o.noFiles = true
 		case a == "-chart":
 			o.chart = true
+		case a == "-workshop":
+			o.workshop = true
 		case a == "-addons":
 			if i+1 >= len(args) {
 				return o, fmt.Errorf("-addons needs a folder")
@@ -218,6 +228,9 @@ func run(path string, o options) error {
 	if err != nil {
 		return err
 	}
+	if o.workshop {
+		latestVersions(a)
+	}
 	if err := a.Text(os.Stdout); err != nil {
 		return err
 	}
@@ -246,7 +259,35 @@ func run(path string, o options) error {
 		return err
 	}
 	fmt.Fprintf(os.Stderr, "muninn: wrote %s and %s\n", txt, js)
+	if md := a.ModReportsMarkdown(); md != "" {
+		p := filepath.Join(o.outDir, "mod-reports.md")
+		if err := os.WriteFile(p, []byte(md), 0o644); err != nil {
+			return err
+		}
+		fmt.Fprintf(os.Stderr, "muninn: wrote %s (templates for mod authors; nothing is sent)\n", p)
+	}
 	return nil
+}
+
+// latestVersions reads the current Workshop version of every mod with a report and gives them to the analysis; a
+// page that does not answer leaves that mod unchecked.
+func latestVersions(a *report.Analysis) {
+	c := workshop.New()
+	latest := map[string]string{}
+	rs := a.Reports()
+	fmt.Fprintf(os.Stderr, "muninn: reading the Workshop versions of %d mods ...\n", len(rs))
+	for _, r := range rs {
+		if r.GUID == "" {
+			continue
+		}
+		m, err := c.Mod(r.GUID)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "muninn: %s: %v\n", r.Name, err)
+			continue
+		}
+		latest[r.GUID] = m.Version
+	}
+	a.SetLatestVersions(latest)
 }
 
 // writeFile creates path and fills it with fn.
