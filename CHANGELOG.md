@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- `muninn initcost -no-lists`: measures a mod list as one mod instead of measuring its mods one by one. The
+  measuring workflow of the community data uses it: its plan gives every mod to one group, and resolving lists
+  there measured the same mods (RHS, WCS_Armaments) in several groups of one run.
+
 ## [0.11.10] - 2026-12-07 (network: packet loss and round trip per player, advice per finding, initcost -local)
 
 ### Added

@@ -60,7 +60,11 @@ type Options struct {
 	Read      bool // evaluate the runs in Out again, start nothing
 	Complete  bool // with Read: start the runs that Out does not hold yet (an older measurement, a newer Muninn)
 	KeepMods  bool // keep the mods the server downloaded into Cache during this measurement
-	Limits    bool // also measure the headroom of the script limits (limits.go), for the full modset and per mod
+	// NoLists: a mod list is measured as one mod (with what it needs), its mods are not measured one by one. For the
+	// measuring workflow, whose plan already gives every mod to exactly one group: resolving lists there measured the
+	// same needed mods in several groups of one run (7 December 2026: RHS in three).
+	NoLists bool
+	Limits  bool // also measure the headroom of the script limits (limits.go), for the full modset and per mod
 	// Alone measures each mod with only the mods it needs against the start without mods, instead of leaving it out
 	// of the full modset: the value that does not depend on the modset (community data, docs/DESIGN.md).
 	Alone bool
@@ -299,7 +303,7 @@ func Measure(o Options, w io.Writer) error {
 				}
 			}
 			fullLabel := "full-%d"
-			if flat, lists := flatten(mods, pkgs, owner); len(lists) > 0 {
+			if flat, lists := flatten(mods, pkgs, owner); len(lists) > 0 && !o.NoLists {
 				// the config names mod lists: their mods are measured one by one against the modset without
 				// the lists; the first start (config as given) gives the lists' own content
 				r.first = true

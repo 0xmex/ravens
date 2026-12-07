@@ -9,6 +9,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `muninn initcost -no-lists`: misst eine Mod-Liste als eine Mod, statt ihre Mods einzeln zu messen. Der
+  Mess-Workflow der Community-Daten nutzt das: Sein Plan gibt jede Mod genau einer Gruppe, und das Auflösen der
+  Listen hat dieselben Mods (RHS, WCS_Armaments) in mehreren Gruppen eines Laufs gemessen.
+
 ## [0.11.10] - 2026-12-07 (Netzwerk: Paketverlust und Round Trip je Spieler, Empfehlung je Befund, initcost -local)
 
 ### Hinzugefügt

@@ -44,6 +44,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.BoolVar(&o.Limits, "limits", false, "also measure how much room the modset leaves under the two script limits all scripts share, and each mod's share (about 1 minute per start of the measurement)")
 	fs.BoolVar(&o.Alone, "alone", false, "measure each mod with only the mods it needs against a start without mods, instead of leaving it out of the full modset (the value for community data; -runs is not used)")
 	fs.BoolVar(&o.Whole, "whole", false, "measure only the full modset and the start without mods, not each mod's share: with -limits the room the modset leaves (for the script budget on Muninn's page; -runs 1 saves a start)")
+	fs.BoolVar(&o.NoLists, "no-lists", false, "measure a mod list (a mod without scripts that only pulls in other mods) as one mod instead of measuring its mods one by one")
 	fs.BoolVar(&o.KeepMods, "keep-mods", false, "keep the mods the server downloaded during the measurement (they are removed at the end; mods already in -cache always stay)")
 	fs.BoolVar(&submit, "submit", false, "with -alone -limits: submit the measurement to the community data without asking (opens the form in the browser)")
 	fs.BoolVar(&skipKnown, "skip-known", false, "with -alone: do not measure mods the community data already holds for this game version, mod version and versions of the mods they need (downloads its public index)")
