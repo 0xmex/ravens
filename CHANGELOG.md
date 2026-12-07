@@ -9,7 +9,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
-## [0.11.15] - 2026-12-07 (right mods in the reports for mod authors)
+## [0.11.16] - 2026-12-07 (right mods in the reports for mod authors)
+
+Version 0.11.15 was tagged but never released (GitHub's release run failed to start); 0.11.16 carries its changes.
 
 ### Fixed
 - Reports for mod authors blamed the wrong mod for a missing file named by a prefab that several mods change (Smokeable

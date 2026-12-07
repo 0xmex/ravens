@@ -9,7 +9,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
-## [0.11.15] - 2026-12-07 (richtige Mods in den Berichten für Mod-Autoren)
+## [0.11.16] - 2026-12-07 (richtige Mods in den Berichten für Mod-Autoren)
+
+Version 0.11.15 wurde getaggt, aber nie veröffentlicht (GitHubs Release-Lauf startete nicht); 0.11.16 enthält ihre Änderungen.
 
 ### Behoben
 - Die Berichte für Mod-Autoren gaben einer falschen Mod die Schuld an einer fehlenden Datei, wenn das anfordernde
