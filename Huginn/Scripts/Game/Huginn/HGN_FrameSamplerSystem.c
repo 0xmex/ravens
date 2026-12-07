@@ -9,6 +9,7 @@
 //!   HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,...,312,... frames=60,60,...,41,...
 //!     evh=spawn:6 ev10=join:1 evmods=SilencePVEMod:6,DCOAI:6     (HGN_EventCounter)
 //!   HGN 1 ents why=timer total=38211 vanilla=30102 ... (HGN_EntityCensus, every 5 minutes and after a hitch)
+//!   HGN 1 net id=3 s=60 rtt=21 ... / HGN 1 netwide players=8 ... (HGN_NetMonitor: each player's connection)
 //!   HGN 1 stop s=180 frames=10790 worst=124
 //!
 //! The mod only observes. Per frame it does a few additions and comparisons, no allocation, no logging.
@@ -123,6 +124,7 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected ref HGN_EntityCensus m_Census; // null when switched off in huginn.json
 	protected ref HGN_EventCounter m_Events;
 	protected ref HGN_ClientHub m_Clients;
+	protected ref HGN_NetMonitor m_Net;
 
 #ifdef HGN_NETCAL
 	protected ref HGN_NetCal m_NetCal = new HGN_NetCal();
@@ -165,6 +167,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_Events.TrySubscribe();
 		m_Clients = new HGN_ClientHub(HGN_FORMAT, m_Config.m_bClients);
 		m_Clients.TrySubscribe();
+		m_Net = new HGN_NetMonitor(HGN_FORMAT, m_Config.m_bNet);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -183,6 +186,14 @@ class HGN_FrameSamplerSystem : GameSystem
 	{
 		if (m_Clients)
 			m_Clients.OnClientMinute(playerId, seconds, frames, worstMs, n50, n100, low, memMB);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! A client's own connection in its minute, from HGN's RPC in SCR_PlayerController.
+	void OnClientNet(int playerId, int rtt, int rttMax, int loss, int lossMax)
+	{
+		if (m_Clients)
+			m_Clients.OnClientNet(playerId, rtt, rttMax, loss, lossMax);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -410,6 +421,9 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_fSecondWorstMs = 0;
 		m_Events.CloseSecond();
 		m_Clients.TrySubscribe();
+		int start = System.GetTickCount();
+		m_Net.Second(start);
+		m_iSelfMs += System.GetTickCount() - start;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -440,8 +454,8 @@ class HGN_FrameSamplerSystem : GameSystem
 	//------------------------------------------------------------------------------------------------
 	//! Prints the minute summary and starts the next minute.
 	//! System.GetTickCount() has whole milliseconds only, so the cost per frame (microseconds) cannot be measured;
-	//! self covers the hitch lines, the entity census and the previous minute line, the only places where Huginn
-	//! does more than arithmetic.
+	//! self covers the hitch lines, the entity census, the connection stats and the previous minute line, the only
+	//! places where Huginn does more than arithmetic.
 	protected void CloseMinute()
 	{
 		int start = System.GetTickCount();
@@ -470,6 +484,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		PrintFormat("%1", line, level: LogLevel.NORMAL);
 		if (!m_bServerPrinted)
 			PrintServer();
+		m_Net.Minute();
 
 		m_fMinuteMs = 0;
 		m_iMinuteFrames = 0;

@@ -18,6 +18,24 @@ modded class SCR_PlayerController
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! Called on the client before HGN_SendClientMinute: its own connection in the minute. A separate RPC because
+	//! the minute RPC cannot take more parameters ("Too many parameters for 'Rpc' method" with 11, test server,
+	//! 7 December 2026; 7 work).
+	void HGN_SendClientNet(int rtt, int rttMax, int loss, int lossMax)
+	{
+		Rpc(RpcAsk_HGN_ClientNet, rtt, rttMax, loss, lossMax);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
+	protected void RpcAsk_HGN_ClientNet(int rtt, int rttMax, int loss, int lossMax)
+	{
+		HGN_FrameSamplerSystem sampler = HGN_FrameSamplerSystem.GetInstance();
+		if (sampler)
+			sampler.OnClientNet(GetPlayerId(), rtt, rttMax, loss, lossMax);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Server)]
 	protected void RpcAsk_HGN_ClientMinute(int seconds, int frames, int worstMs, int n50, int n100, int low, int memMB)
 	{

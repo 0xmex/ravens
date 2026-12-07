@@ -41,6 +41,15 @@ class HGN_ClientProbeSystem : GameSystem
 
 	protected float m_fSecondMs;
 	protected int m_iSecondFrames;
+
+	// the own connection, once a second (client -> server loss is only visible here; docs/DESIGN.md "Network
+	// calibration"); Replication.GetConnectionStats(RplIdentity.Local()) as in
+	// scripts/Game/UI/HUD/StatsPanel/SCR_StatsPanel_Latency.c:6-8 and SCR_StatsPanelBase.c:80
+	protected int m_iNetSeconds;
+	protected float m_fRttSum;
+	protected float m_fRttMax;
+	protected float m_fLossSum;
+	protected float m_fLossMax;
 #ifdef HGN_NETCAL
 	protected ref HGN_NetCal m_NetCal = new HGN_NetCal();
 #endif
@@ -103,10 +112,30 @@ class HGN_ClientProbeSystem : GameSystem
 				m_iMinuteLow = m_iSecondFrames;
 			m_fSecondMs = 0;
 			m_iSecondFrames = 0;
+			SampleConnection();
 		}
 
 		if (m_fMinuteMs >= HGN_MINUTE_MS)
 			CloseMinute();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void SampleConnection()
+	{
+		if (!Replication.IsRunning() || Replication.IsServer() || !HGN_ClientSettings.IsSending())
+			return;
+		RplConnectionStats stats = Replication.GetConnectionStats(RplIdentity.Local());
+		if (!stats)
+			return;
+		float rtt = stats.GetRoundTripTimeInMs();
+		float loss = stats.GetPacketLoss();
+		m_iNetSeconds++;
+		m_fRttSum += rtt;
+		m_fLossSum += loss;
+		if (rtt > m_fRttMax)
+			m_fRttMax = rtt;
+		if (loss > m_fLossMax)
+			m_fLossMax = loss;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -122,6 +151,20 @@ class HGN_ClientProbeSystem : GameSystem
 					low = 0;
 				int seconds = Math.Round(m_fMinuteMs / 1000);
 				int worst = m_fMinuteWorstMs;
+				// connection: mean and worst round trip in ms, mean and worst loss in per mille; -1 without values
+				int rtt = -1;
+				int rttMax = -1;
+				int loss = -1;
+				int lossMax = -1;
+				if (m_iNetSeconds > 0)
+				{
+					rtt = Math.Round(m_fRttSum / m_iNetSeconds);
+					rttMax = Math.Round(m_fRttMax);
+					loss = Math.Round(1000 * m_fLossSum / m_iNetSeconds);
+					lossMax = Math.Round(1000 * m_fLossMax);
+				}
+				if (m_iNetSeconds > 0)
+					controller.HGN_SendClientNet(rtt, rttMax, loss, lossMax);
 				controller.HGN_SendClientMinute(seconds, m_iMinuteFrames, worst, m_iMinuteLong, m_iMinuteHitch, low,
 					System.MemoryAllocationKB() / 1024);
 			}
@@ -133,5 +176,10 @@ class HGN_ClientProbeSystem : GameSystem
 		m_iMinuteLong = 0;
 		m_iMinuteHitch = 0;
 		m_iMinuteLow = -1;
+		m_iNetSeconds = 0;
+		m_fRttSum = 0;
+		m_fRttMax = 0;
+		m_fLossSum = 0;
+		m_fLossMax = 0;
 	}
 }
