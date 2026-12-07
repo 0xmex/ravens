@@ -200,6 +200,17 @@ const RavensBudget = (() => {
     for (const l of LIMITS) meters.append(meter(l, vanilla[l.key], measured, color, ok));
     target.append(note);
     if (wnote) target.append(wnote);
+    else {
+      // without a measurement of the whole modset the bars are a sum, and the sum overstates: say so before the bars
+      const est = el("div", "bg-estimate");
+      const p = el("p", "");
+      p.append(el("strong", "", "Estimate. "), "The bars add up each mod's share from the community data. The server most likely uses ",
+        "less room than shown: code that several mods share (generic types above all) counts once there, here once per mod. ",
+        "For the exact figure, measure the modset as a whole and pick the ", el("code", "", "initcost.json"),
+        " together with the log (see \"Exact room for your server\" below).");
+      est.append(p);
+      target.append(est);
+    }
     target.append(meters);
 
     const legend = el("ul", "bg-legend");

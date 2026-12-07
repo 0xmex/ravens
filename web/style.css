@@ -26,6 +26,8 @@
   --ok-fg: #1d6b34;
   --ok-bg: #ebf5ee;
   --err: #c62828;
+  --warn: #8a5a00;
+  --warn-bg: #fdf5e6;
   --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 2px 8px rgba(0, 0, 0, .04);
 }
 @media (prefers-color-scheme: dark) {
@@ -43,6 +45,8 @@
     --ok-fg: #7fcf97;
     --ok-bg: #16231a;
     --err: #ff7b72;
+    --warn: #e3b341;
+    --warn-bg: #2a2212;
     --shadow: none;
   }
 }
@@ -236,5 +240,7 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .bg-explain { margin: 1rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--line, #ccc); border-radius: 8px; }
 .bg-explain summary { cursor: pointer; font-weight: 600; }
 .bg-explain pre { margin: 0.4rem 0; padding: 0.4rem 0.6rem; overflow-x: auto; background: var(--code-bg, rgba(127,127,127,0.12)); border-radius: 4px; }
+.bg-estimate { margin: 0.6rem 0 1rem; padding: 0.5rem 0.8rem; border-left: 3px solid var(--warn); background: var(--warn-bg); }
+.bg-estimate p { margin: 0; }
 .bg-whole { margin: 0.6rem 0 1rem; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent, #1f6fd1); }
 .ic-whole-hint { margin: 1rem 0; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent); }

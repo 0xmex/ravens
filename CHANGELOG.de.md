@@ -9,6 +9,21 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `muninn data built-for`: trägt aus dem Workshop nach, für welche Spielversion jede gemessene Mod-Version
+  veröffentlicht wurde (`built_for` in den Community-Daten; die Workshop-Seite nennt die letzten 10 Versionen, ältere
+  erhalten „unknown“). Der Ablage-Workflow ruft es nach `data add` auf; die Seite der Community-Daten markiert eine
+  Mod-Version, die für ein älteres Spiel gebaut wurde als das, auf dem sie gemessen wurde.
+- Muninns Seite, Reiter Script budget: ein Hinweis über den Balken, dass sie ohne Messung des ganzen Modsets eine
+  Schätzung sind, der Server sehr wahrscheinlich weniger Platz braucht (gemeinsamer Code zählt dort einmal) und wie
+  man den exakten Wert erhält (`initcost.json` von `muninn initcost -whole -limits`, zusammen mit dem Log gewählt).
+
+### Behoben
+- `muninn initcost -alone` lädt jedes Modset in einer festen Reihenfolge (jede Mod nach den Mods, die sie braucht,
+  sonst nach GUID). Die Reihenfolge verschiebt die Werte leicht (RHS mit WCS_Armaments: 2 K statischer Speicher und
+  1 Funktion/Typ), und die Reihenfolge einer `-mods`-Liste wechselt von Lauf zu Lauf; so „wich“ dieselbe Mod in den
+  Community-Daten „ab“ (Bundeswehr Equipment - Stable 3.0.0, #11 gegen #15 und #18).
+
 ## [0.11.11] - 2026-12-07 (Community-Daten: benötigte Mods bei -mods, Mod-Listen einmal gemessen)
 
 ### Hinzugefügt
