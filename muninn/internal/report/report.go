@@ -164,6 +164,7 @@ type Analysis struct {
 	s        *session
 	sum      logstats.Summary // Worst holds up to max(worstN, opts.Intervals) samples
 	findings []Finding        // the requirement hints
+	net      logstats.NetSummary
 	opts     Options
 	msgs     logmsg.Summary
 	start    startup.Summary
@@ -222,6 +223,7 @@ func AnalyseWith(in Input, opts Options) (*Analysis, error) {
 	a.mods = s.mods.Summary()
 	a.cx = logstats.Summarize(crynexSamples(a.mods.Health), 0)
 	a.cl = summarizeClients(s)
+	a.net = logstats.Network(s.samples)
 	return a, nil
 }
 
@@ -264,6 +266,8 @@ func (a *Analysis) Text(w io.Writer) error {
 			p("  addons       %d loaded%s", len(s.addons), from)
 		}
 	}
+
+	a.printAdvice(p)
 
 	p("")
 	p("REQUIREMENTS")
@@ -333,6 +337,7 @@ func (a *Analysis) Text(w io.Writer) error {
 		p("    %s  max %7.1f ms  avg %6.1f ms  FPS %5.1f  players %d  AI %d  entities %d",
 			when, sm.FrameMax, sm.FrameAvg, sm.FPS, sm.Players, sm.AI, sm.StreamDynamic)
 	}
+	a.printNetwork(p, multiDay)
 	a.printOtherMods(p)
 	a.printTimeline(p)
 	return nil
@@ -659,6 +664,8 @@ type Finding struct {
 	Severity string   `json:"severity"` // problem, warning or info
 	Text     string   `json:"text"`
 	Evidence []string `json:"evidence,omitempty"`
+	// Advice is what to do or check next, from Muninn's table per finding (advice.go): a first step, not a verdict.
+	Advice string `json:"advice,omitempty"`
 }
 
 // hints lists missing or weak start parameters and checks them against what the log actually contains.

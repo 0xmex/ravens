@@ -9,6 +9,18 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Network: the packet loss and round trip time of every connected client, from the `-logStats` lines (read before,
+  shown nowhere). The report (SERVER PERFORMANCE, network) and findings.json (`network`) tell whether clients lost
+  packets together (a shared cause: the host's network or a server hitch) or each on their own (their connection);
+  findings `packet_loss_widespread` and `packet_loss_clients`. Lag spikes many players share at once (a round trip
+  of twice their own median and 100 ms more) are counted and checked against server hitches in the same interval:
+  findings `lag_spikes_server` (the server stood still) and `lag_spikes_network` (the server ran smoothly). Charts
+  has **Packet loss**, **Round trip time** with one line per connection, and **Clients affected at once**.
+- Advice: every finding carries Muninn's first step (`advice` in findings.json), and report.txt starts with
+  **WHAT TO DO**: the findings, problems first, each with its step. An AI reading findings.json takes it as a
+  starting point (docs/AI.md).
+
 ## [0.11.9] - 2026-12-07 (modset measured as a whole, static initializer fix, removed Workshop mods)
 
 ### Added

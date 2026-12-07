@@ -11,6 +11,8 @@ import (
 	"github.com/0xmex/ravens/muninn/internal/huginn"
 	"github.com/0xmex/ravens/muninn/internal/logmsg"
 	"github.com/0xmex/ravens/muninn/internal/nearby"
+
+	"github.com/0xmex/ravens/muninn/internal/logstats"
 )
 
 // TimelineVersion is the format version of the timeline data (the charts of the web page and chart.html).
@@ -73,6 +75,9 @@ var timelineCharts = []TChart{
 	{"events", "Events per minute (Huginn)", "per minute"},
 	{"messages", "Log messages per minute", "per minute"},
 	{"memory", "Engine memory (-logStats Mem, not the process size)", "MB"},
+	{"loss", "Packet loss per client (-logStats, of the last 100 packets)", "of 100"},
+	{"rtt", "Round trip time, one line per connection (-logStats)", "ms"},
+	{"together", "Clients affected at once (-logStats)", "% of clients"},
 }
 
 // wall turns a log time into milliseconds of the server's clock.
@@ -120,6 +125,53 @@ func (a *Analysis) Timeline() *Timeline {
 	add("vehicles", "ai", "vehicles", "logStats", false, veh)
 	add("entities", "entities", "dynamic entities (-logStats)", "logStats", false, ent)
 	add("memory", "memory", "memory", "logStats", false, mem)
+
+	// network: per interval the worst and the mean loss of the connected clients, and how many lost packets; the
+	// median and worst round trip
+	var lworst, lmean, lclients, rspike [][2]float64
+	conn := map[int][][2]float64{}
+	var order []int
+	for _, sm := range s.samples {
+		if sm.Time.IsZero() || len(sm.Clients) == 0 {
+			continue
+		}
+		t := float64(wall(sm.Time))
+		worst, sum, lossy, spiking := 0, 0, 0, 0
+		for _, c := range sm.Clients {
+			if _, ok := conn[c.ID]; !ok {
+				order = append(order, c.ID)
+			}
+			conn[c.ID] = append(conn[c.ID], [2]float64{t, float64(c.RttMs)})
+			if logstats.IsRttSpike(c.RttMs, a.net.RttMedians[c.ID]) {
+				spiking++
+			}
+			worst = max(worst, c.PktLoss)
+			sum += c.PktLoss
+			if c.PktLoss > 0 {
+				lossy++
+			}
+		}
+		lworst = append(lworst, [2]float64{t, float64(worst)})
+		lmean = append(lmean, [2]float64{t, float64(sum) / float64(len(sm.Clients))})
+		lclients = append(lclients, [2]float64{t, 100 * float64(lossy) / float64(len(sm.Clients))})
+		rspike = append(rspike, [2]float64{t, 100 * float64(spiking) / float64(len(sm.Clients))})
+	}
+	if a.net.Lossy > 0 {
+		add("loss_worst", "loss", "worst client", "logStats", false, lworst)
+		add("loss_mean", "loss", "mean over the clients", "logStats", false, lmean)
+	}
+	// every connection its own line: spikes many players share stand above each other. C<n> is the engine's
+	// connection index, reused by the next player; no identity.
+	sort.Ints(order)
+	for _, id := range order {
+		add(fmt.Sprintf("rtt_c%d", id), "rtt", fmt.Sprintf("C%d", id), "logStats", false, conn[id])
+	}
+	if len(order) > 0 {
+		add("together_lag", "together", fmt.Sprintf("round trip spike (%.0fx own median, +%.0f ms)", logstats.RttSpikeFactor, logstats.RttSpikeMs), "logStats", false, rspike)
+		if a.net.Lossy > 0 {
+			add("together_loss", "together", "losing packets", "logStats", false, lclients)
+		}
+	}
 
 	// ServerPerformanceByCryneX
 	var cfps, cent, cpl [][2]float64

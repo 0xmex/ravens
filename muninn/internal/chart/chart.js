@@ -21,9 +21,14 @@
     ev_spawn: 1, ev_left: 2, ev_pspawn: 3, ev_edit: 7, ev_join: 6, ev_death: 8,
     msg_warning: 4, msg_exception: 7, msg_error: 8,
     memory: 1,
+    loss_worst: 1, loss_mean: 2, loss_clients: 3,
+    together_lag: 1, together_loss: 2,
     // client FPS: one colour per pseudonym in report order, the shared line of the rest last
     client_A: 1, client_B: 2, client_C: 3, client_D: 4, client_E: 5, client_F: 6, client_G: 7, client_other: 8,
   };
+  // A series' colour slot: fixed per id; a connection's round trip line (rtt_c<n>) by its index, so it keeps its colour.
+  const slot = (id) => SLOT[id] || (/^rtt_c(\d+)$/.test(id) ? (Number(id.slice(5)) % 8) + 1 : 1);
+  const MANY = 8; // from this many series a panel lists them compactly and the tooltip shows the highest only
   const KINDS = [
     ["hitch", "Huginn hitch", 8],
     ["alert", "CryneX alert", 2],
@@ -235,10 +240,12 @@
         const box = el("div", "rv-panel");
         const head = el("div", "rv-head");
         head.append(el("span", "rv-title", c.title), el("span", "rv-sub", `(${c.unit})`));
-        if (series.length > 1) {
+        if (series.length >= MANY) {
+          head.append(el("span", "rv-sub", `${series.length} lines (${series.map((s) => s.label).join(", ")}); hover for the highest`));
+        } else if (series.length > 1) {
           for (const s of series) {
             const item = el("span", "rv-legend");
-            item.append(el("span", `rv-line k${SLOT[s.id] || 1}`), document.createTextNode(s.label));
+            item.append(el("span", `rv-line k${slot(s.id)}`), document.createTextNode(s.label));
             head.append(item);
           }
         } else if (series.length === 1) {
@@ -292,18 +299,18 @@
             else d += `L${px},${py}`;
             prev = p;
           }
-          if (d) plot.append(svg("path", { d }, `rv-series k${SLOT[ser.id] || 1}`));
+          if (d) plot.append(svg("path", { d }, `rv-series k${slot(ser.id)}`));
           if (cut) {
             for (const p of ser.points) {
               if (p[1] <= yTop || p[0] < state.t0 || p[0] > state.t1) continue;
               const px = x(p[0]);
-              plot.append(svg("path", { d: `M${px - 5},12L${px + 5},12L${px},4Z` }, `f${SLOT[ser.id] || 1}`));
+              plot.append(svg("path", { d: `M${px - 5},12L${px + 5},12L${px},4Z` }, `f${slot(ser.id)}`));
             }
           }
           // a single point would be invisible as a path
           if (ser.points.length === 1) {
             const p = ser.points[0];
-            plot.append(svg("circle", { cx: x(p[0]), cy: y(p[1]), r: 4 }, `rv-dot f${SLOT[ser.id] || 1}`));
+            plot.append(svg("circle", { cx: x(p[0]), cy: y(p[1]), r: 4 }, `rv-dot f${slot(ser.id)}`));
           }
         }
         s.append(svg("rect", { x: PAD_L, y: 6, width: plotW, height: H }, "rv-hit"));
@@ -388,14 +395,20 @@
       for (const p of geo.panels) {
         if (p.lane) continue;
         let any = false;
+        let rows = [];
         for (const s of p.series) {
           const v = valueAt(s.points, t, s.gap);
-          if (v === null) continue;
+          if (v !== null) rows.push([s, v]);
+        }
+        const more = p.series.length >= MANY ? Math.max(0, rows.length - 5) : 0;
+        if (more) rows = rows.sort((a, b) => b[1] - a[1]).slice(0, 5);
+        for (const [s, v] of rows) {
           const row = el("div", "rv-tip-row");
-          row.append(el("span", `rv-line k${SLOT[s.id] || 1}`), el("strong", "", num(v)), el("span", "rv-tip-label", ` ${s.label}`));
+          row.append(el("span", `rv-line k${slot(s.id)}`), el("strong", "", num(v)), el("span", "rv-tip-label", ` ${s.label}`));
           tip.append(row);
           any = true;
         }
+        if (more) tip.append(el("div", "rv-tip-row", `and ${more} lower`));
         if (!any) continue;
       }
       // events within 4 px

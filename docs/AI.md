@@ -24,7 +24,9 @@ details; you do not need the design notes.
 ## How to reason
 
 1. Start with `findings`: `problem` (costs performance or breaks something now), `warning` (worth checking),
-   `info` (context). Each has `evidence`: log line numbers or values. Cite them.
+   `info` (context). Each has `evidence`: log line numbers or values. Cite them. Most have `advice`: Muninn's first
+   step for that finding, the same for every log. Use it as a starting point and refine it with the rest of the data
+   (which mod, when, how often); say when the data points elsewhere.
 2. Separate what is measured from what is inferred. A mod near a hitch, in `log_around` or in `mods_in_hitches`, is a
    **lead**. To confirm it, the admin starts the server with and without the mod and runs `muninn compare`.
 3. Check the load before blaming a mod: more players, AI or entities explain slower frames on their own
@@ -54,6 +56,7 @@ details; you do not need the design notes.
 | `huginn.entities_per_addon` | the entity count per mod over time (first, last, per hour) |
 | `huginn.self_ms` | Huginn's own cost over the session |
 | `clients` | opt-in reports of players' games (pseudonyms only): FPS, stutter minutes, platform |
+| `network` | from `-logStats`, per connected client and interval: packet loss (`PktLoss`, read as lost packets of the last 100; not documented by Bohemia), round trip time; intervals in which most clients lost packets together, or had a round trip spike together (`lag_spikes`, with how many came with a server hitch); the connections with the most loss |
 | `startup` | start-up time, script modules (files, classes, static memory, compile time), slow phases, errors at start-up |
 | `messages.startup` / `running` | counts before and after the world was loaded; start-up errors cost no play time |
 | `messages.by_mod` | warnings and up while running, per mod |
@@ -92,6 +95,9 @@ details; you do not need the design notes.
 | `script_limit_crash`, `init_budget_exceeded` | the modset hit an engine script limit | `muninn initcost -limits`; the community data shows what each mod takes |
 | `mods_unknown` | errors could not be mapped to mods | give Muninn the mod folder (`-addons`) |
 | `fps_from_other_mod`, `other_mod_alerts`, `mod_over_budget`, `bvd_no_network_limit` | from other mods' lines | see the text; other mods' FPS values are estimates |
+| `packet_loss_widespread` | in 3 or more `-logStats` intervals at least half of 3 or more clients lost packets at once (`network.widespread_intervals`) | a shared cause: the host's network, or a server hitch at that time (`server_frame_max_ms`) |
+| `lag_spikes_server`, `lag_spikes_network` | in 3 or more intervals at least half of 3 or more clients had a round trip spike at once (2x their own median and +100 ms; `network.lag_spike_intervals`): `_server` when most came with a server hitch (the server stood still), `_network` when the server ran smoothly | `_server`: the hitches; `_network`: the host's network |
+| `packet_loss_clients` | single connections lost packets often while the others did not (`network.connections_most_loss`) | those players' connections, not the server; `C<n>` is a connection index the next player reuses, no identity |
 | `client_lag`, `client_low_fps`, `server_lag_seen_by_clients`, `consoles_struggle`, `pc_struggle`, `all_clients_struggle`, `client_reports_refused` | players' games: lag on their side, on the server's, or by platform | see the text |
 
 An id not listed here: read its text, it stands on its own.

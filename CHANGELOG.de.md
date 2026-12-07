@@ -9,6 +9,19 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Netzwerk: Paketverlust und Round-Trip-Zeit jedes verbundenen Clients aus den `-logStats`-Zeilen (bisher gelesen,
+  aber nirgends gezeigt). Bericht (SERVER PERFORMANCE, network) und findings.json (`network`) sagen, ob Clients
+  gemeinsam Pakete verloren (gemeinsame Ursache: Netz des Hosters oder ein Server-Hänger) oder jeder für sich
+  (seine Leitung); Befunde `packet_loss_widespread` und `packet_loss_clients`. Lag-Spitzen, die viele Spieler
+  gleichzeitig haben (Round Trip mindestens doppelt so hoch wie der eigene Median und 100 ms mehr), werden gezählt
+  und mit Server-Hängern im selben Intervall abgeglichen: Befunde `lag_spikes_server` (der Server stand still) und
+  `lag_spikes_network` (der Server lief flüssig). Charts zeigt **Packet loss**, **Round trip time** mit einer Linie
+  je Verbindung und **Clients affected at once**.
+- Empfehlungen: Jeder Befund hat Muninns ersten Schritt (`advice` in findings.json), und report.txt beginnt mit
+  **WHAT TO DO**: die Befunde, Probleme zuerst, jeweils mit ihrem Schritt. Eine KI, die findings.json liest, nimmt
+  ihn als Ausgangspunkt (docs/AI.md).
+
 ## [0.11.9] - 2026-12-07 (Modset als Ganzes gemessen, Static-Initializer-Fix, entfernte Workshop-Mods)
 
 ### Hinzugefügt

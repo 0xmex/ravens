@@ -43,6 +43,7 @@ type Findings struct {
 	Performance *jsonPerf      `json:"performance,omitempty"`
 	Huginn      *jsonHuginn    `json:"huginn,omitempty"`
 	Clients     *jsonClients   `json:"clients,omitempty"`
+	Network     *jsonNetwork   `json:"network,omitempty"`
 	Startup     *jsonStartup   `json:"startup,omitempty"`
 	Messages    *jsonMsgs      `json:"messages,omitempty"`
 	OtherMods   *jsonOtherMods `json:"other_mods,omitempty"`
@@ -274,20 +275,32 @@ func (a *Analysis) Findings() Findings {
 	if len(a.msgs.Groups) > 0 {
 		f.Messages = a.jsonMessages(red)
 	}
-	f.Findings = append([]Finding{}, a.findings...)
-	f.Findings = append(f.Findings, a.moreFindings()...)
-	f.Findings = append(f.Findings, a.startupFindings(red)...)
-	f.Findings = append(f.Findings, a.messageFindings(red)...)
 	f.OtherMods = a.jsonOtherMods()
-	f.Findings = append(f.Findings, a.otherModFindings()...)
 	f.Clients = a.jsonClients()
-	f.Findings = append(f.Findings, a.clientFindings()...)
-	for i := range f.Findings {
-		if f.Findings[i].Evidence == nil && strings.HasPrefix(f.Findings[i].ID, "log") && s.hasCLI {
-			f.Findings[i].Evidence = []string{"command line: " + short(s.params.Shareable().String())}
+	f.Network = a.jsonNetwork()
+	f.Findings = a.allFindings(red)
+	return f
+}
+
+// allFindings is every finding of the session, in the order of findings.json, each with its advice.
+func (a *Analysis) allFindings(red *redactor) []Finding {
+	s := a.s
+	out := append([]Finding{}, a.findings...)
+	out = append(out, a.moreFindings()...)
+	out = append(out, a.startupFindings(red)...)
+	out = append(out, a.messageFindings(red)...)
+	out = append(out, a.otherModFindings()...)
+	out = append(out, a.clientFindings()...)
+	out = append(out, a.networkFindings()...)
+	for i := range out {
+		if out[i].Evidence == nil && strings.HasPrefix(out[i].ID, "log") && s.hasCLI {
+			out[i].Evidence = []string{"command line: " + short(s.params.Shareable().String())}
+		}
+		if out[i].Advice == "" {
+			out[i].Advice = advice[out[i].ID]
 		}
 	}
-	return f
+	return out
 }
 
 func (a *Analysis) jsonPerformance() *jsonPerf {
