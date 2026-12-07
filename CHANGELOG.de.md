@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.11] - 2026-12-07 (Community-Daten: benötigte Mods bei -mods, Mod-Listen einmal gemessen)
+
 ### Hinzugefügt
 - `muninn initcost -no-lists`: misst eine Mod-Liste als eine Mod, statt ihre Mods einzeln zu messen. Der
   Mess-Workflow der Community-Daten nutzt das: Sein Plan gibt jede Mod genau einer Gruppe, und das Auflösen der

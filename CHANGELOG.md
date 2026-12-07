@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.11] - 2026-12-07 (community data: needed mods with -mods, mod lists measured once)
+
 ### Added
 - `muninn initcost -no-lists`: measures a mod list as one mod instead of measuring its mods one by one. The
   measuring workflow of the community data uses it: its plan gives every mod to one group, and resolving lists
