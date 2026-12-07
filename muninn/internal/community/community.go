@@ -584,19 +584,49 @@ func Body(raw []byte) string {
 	return b.String()
 }
 
-// Summary lists what a measurement holds, readable, for the form.
+// Summary lists what a measurement holds, readable, for the form: every measured mod, then every mod Muninn left
+// out, with the reason, so a reviewer sees what the measurement does not cover.
 func Summary(r *initcost.Report) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "Game %s, %s server, Muninn %s, measured %s\n", r.Game, r.Platform, r.Version, r.Date)
 	if v := r.Vanilla; v != nil && v.Limits != nil {
 		fmt.Fprintf(&b, "Without mods: room for %d functions/types, %d static initializers\n", v.Limits.Types, v.Limits.Statics)
 	}
+	var left []string
 	for _, m := range r.Mods {
+		name := m.Name
+		if name == "" {
+			name = m.GUID
+		}
 		if m.Skipped != "" || m.Limits == nil {
+			why := m.Skipped
+			if why == "" {
+				why = "script limits not measured"
+			}
+			if name != m.GUID {
+				name += " (" + m.GUID + ")"
+			}
+			left = append(left, fmt.Sprintf("- %s: %s\n", name, why))
 			continue
 		}
-		fmt.Fprintf(&b, "- %s %s: functions/types %d, static initializers %d, %d files, %d K\n", m.Name, m.Version,
-			m.Limits.Types, m.Limits.Statics, m.Files, m.StaticKB)
+		fmt.Fprintf(&b, "- %s %s: ", name, m.Version)
+		if m.Files == 0 && m.Classes == 0 && m.StaticKB == 0 && m.Limits.Types == 0 && m.Limits.Statics == 0 {
+			b.WriteString("no scripts\n")
+			continue
+		}
+		fmt.Fprintf(&b, "functions/types %d, static initializers %d, %d files, %d K", m.Limits.Types, m.Limits.Statics,
+			m.Files, m.StaticKB)
+		if o := m.Own; len(m.Needs) > 0 && o != nil && o.Limits != nil {
+			fmt.Fprintf(&b, " (with the mods it needs; its own share: functions/types %d, static initializers %d, %d files)",
+				o.Limits.Types, o.Limits.Statics, o.Files)
+		}
+		b.WriteString("\n")
+	}
+	if len(left) > 0 {
+		fmt.Fprintf(&b, "\nNot measured (%d), left out by Muninn:\n", len(left))
+		for _, l := range left {
+			b.WriteString(l)
+		}
 	}
 	return b.String()
 }

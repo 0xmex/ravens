@@ -36,6 +36,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   einen Server mit Mods verließ (im Vanilla-Hauptmenü verwirft das Spiel unbekannte Einstellungen); Spieler mussten
   sie bei jedem Besuch neu einschalten. Huginn hält sie jetzt zusätzlich in `huginn_client.json` im Profil des
   Spielers und stellt sie wieder her, sobald eine Welt mit Huginn lädt.
+- Community-Daten: Die Zusammenfassung einer Messung führt die von Muninn ausgelassenen Mods mit Grund auf, zeigt
+  Mods ohne Skripte als „no scripts“ statt mit Nullen und nennt neben dem Wert mit den benötigten Mods den eigenen
+  Anteil der Mod. Fehlt das Paket einer Mod, nennt der Grund jetzt den gescheiterten vollen Start als Ursache.
 
 ## [0.11.9] - 2026-12-07 (Modset als Ganzes gemessen, Static-Initializer-Fix, entfernte Workshop-Mods)
 

@@ -333,6 +333,11 @@ func Measure(o Options, w io.Writer) error {
 						// without the packages the mods it needs are unknown: alone it would bring them along
 						// unseen, and its value would be theirs too
 						ar.skipped = "no package of " + strings.Join(miss, ", ") + " (not downloaded): what it needs is unknown"
+						if r.err != nil {
+							// the full start downloads the packages; when it failed (often the Workshop not
+							// answering) that is the cause, and measuring again later helps
+							ar.skipped += "; the full start that downloads them failed: " + r.err.Error()
+						}
 					}
 					if o.Known != nil && r.game1 != "" && version[g] != "" {
 						var ds []Dep

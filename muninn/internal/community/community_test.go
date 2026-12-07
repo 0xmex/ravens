@@ -293,3 +293,19 @@ func TestWithdraw(t *testing.T) {
 		t.Errorf("entry %+v", e)
 	}
 }
+
+func TestSummary(t *testing.T) {
+	r := measurement()
+	r.Mods = append(r.Mods, initcost.Mod{GUID: "DDDD00000000000D", Name: "Map", Version: "1.0", Limits: &initcost.Limits{},
+		Own: &initcost.Share{Limits: &initcost.Limits{}}})
+	s := Summary(r)
+	for _, want := range []string{
+		"- Top Mod 2.1: functions/types 157, static initializers 4, 30 files, 100 K (with the mods it needs; its own share: functions/types 57, static initializers 1, 10 files)",
+		"- Map 1.0: no scripts\n",
+		"Not measured (1), left out by Muninn:\n- Broken (BBBB00000000000B): failed: did not start\n",
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("summary lacks %q:\n%s", want, s)
+		}
+	}
+}

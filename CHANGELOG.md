@@ -34,6 +34,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   game drops unknown settings in the vanilla main menu), so players had to switch it on again on every visit.
   Huginn now also keeps it in `huginn_client.json` in the player's profile and restores it when a world with Huginn
   loads.
+- Community data: the summary of a measurement lists the mods Muninn left out, each with the reason, marks mods
+  without scripts as "no scripts" instead of zeros, and shows a mod's own share next to the value with the mods it
+  needs. A mod skipped because its package was not downloaded now names the failed full start as the cause.
 
 ## [0.11.9] - 2026-12-07 (modset measured as a whole, static initializer fix, removed Workshop mods)
 
