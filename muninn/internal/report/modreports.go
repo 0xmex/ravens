@@ -441,6 +441,7 @@ func (a *Analysis) ModReportsMarkdown() string {
 func (a *Analysis) ModReportsJSON(w io.Writer) error {
 	type page struct {
 		Name     string `json:"name"`
+		GUID     string `json:"guid,omitempty"`
 		Version  string `json:"version,omitempty"`
 		Latest   string `json:"latest,omitempty"`
 		Link     string `json:"link,omitempty"`
@@ -460,7 +461,7 @@ func (a *Analysis) ModReportsJSON(w io.Writer) error {
 		Mods   []page `json:"mods"`
 	}{Before: BeforeReporting}
 	for _, r := range rs {
-		out.Mods = append(out.Mods, page{Name: r.Name, Version: r.Version, Latest: r.Latest, Link: r.Link, State: r.State,
+		out.Mods = append(out.Mods, page{Name: r.Name, GUID: r.GUID, Version: r.Version, Latest: r.Latest, Link: r.Link, State: r.State,
 			Label: stateLabel(r.State), Why: upperFirst(r.Why) + ".", Count: fmt.Sprintf("%d exceptions, %d errors", r.Exceptions, r.Errors),
 			Template: ReportText(r, a.s.game, Version)})
 	}

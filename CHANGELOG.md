@@ -15,6 +15,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   reads all of them (`-addons`, the page's mod folder, initcost).
 
 ### Added
+- Muninn's page: a Dependencies tab draws the modset as a graph (an arrow from each mod to the mods it needs, bigger
+  dots for mods many others need, colours for mods with errors). Zoom with the wheel or the buttons, pan by dragging
+  the background, drag a mod to pin it (double-click frees it), find a mod by name, game addons on request. Needs
+  the mod folder.
 - Reports for mod authors: per mod the exceptions and errors of the session with a template to copy, and a state:
   update first (a newer Workshop version, with `muninn -workshop`), check first (the mod is inferred) or ready to
   report. In `mod-reports.md`, report.txt (FOR MOD AUTHORS), findings.json (`mod_reports`) and the page's new Mod

@@ -508,6 +508,14 @@ A file that is in no mod ("Failed to open", "Wrong GUID/name") is put on the mod
 right before and named it: the report says `named by <prefab> of <mod>`. Mods split over several archives
 (`data.pak`, `data001.pak`, ...) are read whole.
 
+### The Dependencies tab
+
+With the mod folder, the page's Dependencies tab draws the modset: an arrow from each mod to every mod it needs; the
+more mods need one, the bigger its dot. Mods with errors in the session take the colour of their state from the Mod
+authors tab. Point at a mod to see what it needs and what needs it; the wheel zooms, dragging the background pans,
+dragging a mod pins it where you drop it (double-click frees it). Game addons (the base game, DLCs) are hidden unless
+you tick the box, since nearly every mod needs them.
+
 ### findings.json: asking an AI
 
 `findings.json` is a compact summary of one session for AI assistants: a few KB even for a day-long session, so it

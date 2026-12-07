@@ -15,6 +15,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   of the modset“. Muninn liest jetzt alle (`-addons`, der Mod-Ordner der Seite, initcost).
 
 ### Hinzugefügt
+- Muninns Seite: der Reiter „Dependencies“ zeigt das Modset als Graph (ein Pfeil von jeder Mod zu den Mods, die sie
+  braucht, größere Punkte für Mods, die viele andere brauchen, Farben für Mods mit Fehlern). Zoomen mit Mausrad oder
+  Knöpfen, Verschieben durch Ziehen des Hintergrunds, eine Mod ziehen heftet sie fest (Doppelklick löst sie), Suche
+  nach Namen, Spiel-Addons auf Wunsch. Braucht den Mod-Ordner.
 - Berichte für Mod-Autoren: je Mod die Exceptions und Fehler der Sitzung mit einer Vorlage zum Kopieren und einem
   Status: erst updaten (neuere Workshop-Version, mit `muninn -workshop`), erst prüfen (Mod nur erschlossen) oder
   meldbar. In `mod-reports.md`, report.txt (FOR MOD AUTHORS), findings.json (`mod_reports`) und dem neuen Reiter

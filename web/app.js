@@ -11,6 +11,7 @@ let cache = new Map(); // view key -> {report, findings, timeline}; findings and
 let tab = "report"; // "report", "charts" or "budget"
 let drawn = null; // the result whose charts are in #charts
 let budgeted = null; // the result whose script budget is in #budget
+let graphed = null; // the result whose dependency graph is in #deps
 
 async function sha256(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
@@ -40,6 +41,7 @@ function addFiles(list) {
   const found = [];
   initcosts = [];
   budgeted = null;
+  graphed = null;
   for (const { path, file } of list) {
     if (file.name.toLowerCase().endsWith(".json")) {
       initcosts.push({ name: path, file });
@@ -172,6 +174,7 @@ async function show(key) {
     $("tab-charts").hidden = !result.timeline;
     $("tab-budget").hidden = !result.findings; // single sessions only
     $("tab-authors").hidden = !result.findings;
+    $("tab-deps").hidden = !result.findings;
     $("tabs").hidden = !result.timeline && !result.findings;
     showTab(tab, result);
     status("");
@@ -183,12 +186,16 @@ async function show(key) {
 // showTab shows the report or the charts of result; the charts are drawn when first shown.
 function showTab(which, result) {
   if (which === "charts" && !result.timeline) which = "report";
-  if ((which === "budget" || which === "authors") && !result.findings) which = "report";
-  for (const t of ["report", "charts", "budget", "authors"]) {
+  if ((which === "budget" || which === "authors" || which === "deps") && !result.findings) which = "report";
+  for (const t of ["report", "charts", "budget", "deps", "authors"]) {
     $(t).hidden = which !== t;
     $(`tab-${t}`).setAttribute("aria-selected", String(which === t));
   }
-  $("report-tools").hidden = which === "budget" || which === "authors";
+  $("report-tools").hidden = which === "budget" || which === "authors" || which === "deps";
+  if (which === "deps" && graphed !== result) {
+    graphed = result;
+    RavensDeps.render($("deps"), result.findings, result.modreports, mods.length > 0);
+  }
   if (which === "authors") RavensReports.render($("authors"), result.modreports, mods.length > 0);
   if (which === "budget" && budgeted !== result) {
     budgeted = result;
@@ -220,7 +227,7 @@ function init() {
   $("pick-files").addEventListener("change", (e) => start(fromInput(e.target)));
   $("pick-folder").addEventListener("change", (e) => start(fromInput(e.target)));
   $("view").addEventListener("change", (e) => show(e.target.value));
-  for (const which of ["report", "charts", "budget", "authors"]) {
+  for (const which of ["report", "charts", "budget", "deps", "authors"]) {
     $(`tab-${which}`).addEventListener("click", () => {
       tab = which;
       const result = cache.get($("view").value);

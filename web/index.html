@@ -17,6 +17,7 @@
 <script src="initcost.js" defer></script>
 <script src="budget.js" defer></script>
 <script src="reports.js" defer></script>
+<script src="deps.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -94,6 +95,7 @@
           <button id="tab-report" type="button" role="tab" aria-selected="true">Report</button>
           <button id="tab-charts" type="button" role="tab" aria-selected="false">Charts</button>
           <button id="tab-budget" type="button" role="tab" aria-selected="false">Script budget</button>
+          <button id="tab-deps" type="button" role="tab" aria-selected="false">Dependencies</button>
           <button id="tab-authors" type="button" role="tab" aria-selected="false">Mod authors</button>
         </span>
       </div>
@@ -121,6 +123,7 @@
     <pre id="report" tabindex="0"></pre>
     <div id="charts" class="charts" hidden></div>
     <div id="budget" class="initcost rv-chart" hidden></div>
+    <div id="deps" class="initcost" hidden></div>
     <div id="authors" class="initcost" hidden></div>
     <div id="initcost" class="initcost" hidden></div>
   </section>
