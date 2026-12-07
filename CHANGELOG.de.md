@@ -29,6 +29,12 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   `crash.log`) und misst die Static Initializers dann mit einfachen `static int`-Proben erneut, umgerechnet in die
   übliche Einheit (initcost.json `statics_int`, `vanilla_statics_int`; `statics_blocked`, wenn auch das scheitert).
   Die Community-Werte behalten ihre Einheit.
+- `initcost`: Scheitert der erste Start, weil eine Mod oder eine, die sie braucht, nicht mehr im Workshop ist
+  („Addon ... was not found on workshop“, z. B. CIE Marder 1A3, das mehrere Bundeswehr-Mods brauchen), lässt Muninn
+  diese Mods weg (im Workshop nachgeschlagen), sagt warum und startet neu; die weggelassenen Mods stehen als nicht
+  gemessen in der Messung. Und mit `-alone` wird eine Mod, deren Paket (oder das einer Mod, die sie braucht) fehlt,
+  nicht mehr gemessen: allein brächte sie ihre Abhängigkeiten unbemerkt mit, und ihr Wert enthielte deren. Beides
+  ist im Mess-Workflow am 7. Dezember 2026 passiert (fünf Gruppen mit Werten samt Abhängigkeiten, abgelehnt).
 - Seite: Eine `initcost.json`, die nach einem Log gewählt wird, kommt zu den offenen Sitzungen dazu, statt sie zu
   ersetzen (und ein Log nach einer `initcost.json` behält diese), so lassen sich Log und Messung nacheinander wählen.
   Eine `initcost.json` von `-whole` allein zeigt das gemessene Modset und sagt, dass sie zum Log gehört.

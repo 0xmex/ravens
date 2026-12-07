@@ -71,6 +71,10 @@ type Options struct {
 	// version and versions of the mods it needs; it returns the entry's status, "" when unknown. Such mods are not
 	// measured (-skip-known).
 	Known func(game, guid, version string, needs []Dep) string
+	// ModDeps returns the GUIDs of every mod a mod needs, from the Workshop (nil: offline). Used when the first start
+	// fails because a mod or a dependency is no longer on the Workshop ("Addon ... was not found on workshop"): the
+	// mods that need it are left out and the start is tried again.
+	ModDeps func(guid string) ([]string, error)
 }
 
 // run is one server start.
@@ -215,6 +219,8 @@ func Measure(o Options, w io.Writer) error {
 	var pkgs []modpkg.Package
 	var collections []string
 	planned := false
+	gone := map[string]string{} // mods left out because they or what they need are not on the Workshop: the reason
+	var goneOrder []string
 	for i := 0; i < len(plan); i++ {
 		r := plan[i]
 		r.mods = without(mods, r.removed)
@@ -251,6 +257,26 @@ func Measure(o Options, w io.Writer) error {
 			}
 		} else if !ro.Read {
 			fmt.Fprintf(w, "skip  %d/%d %s: %s\n", i+1, total, r.label, r.skipped)
+		}
+		if r.label == "full-1" && r.err != nil && !ro.Read && len(goneOrder) < len(mods) {
+			// mods the Workshop does not have any more: leave them and the mods that need them out, start again
+			missing := notOnWorkshop(newestLog(filepath.Join(out, r.label)))
+			if drop := unavailable(mods, missing, names, o.ModDeps); len(drop) > 0 {
+				for _, g := range mods {
+					if why, ok := drop[g]; ok {
+						gone[g] = why
+						goneOrder = append(goneOrder, g)
+						fmt.Fprintf(w, "      left out: %s: %s\n", orGUID(names[g], g), why)
+					}
+				}
+				mods = dropMods(cfg, mods, drop)
+				if len(mods) == 0 {
+					return errors.New("no mods left: every mod needs a mod that is not on the Workshop")
+				}
+				*r = run{label: "full-1"}
+				i--
+				continue
+			}
 		}
 		if r.label == "full-1" && r.err != nil && (!o.Alone || errors.Is(r.err, errTimeout)) {
 			for _, rest := range plan[i+1:] {
@@ -299,6 +325,11 @@ func Measure(o Options, w io.Writer) error {
 				for _, g := range mods {
 					keep := needs(g, mods, pkgs)
 					ar := &run{label: "alone-" + g, target: g, alone: true, removed: without(mods, keep), world: v.world}
+					if miss := missingPackages(g, pkgs); len(miss) > 0 {
+						// without the packages the mods it needs are unknown: alone it would bring them along
+						// unseen, and its value would be theirs too
+						ar.skipped = "no package of " + strings.Join(miss, ", ") + " (not downloaded): what it needs is unknown"
+					}
 					if o.Known != nil && r.game1 != "" && version[g] != "" {
 						var ds []Dep
 						for _, k := range keep {
@@ -335,6 +366,9 @@ func Measure(o Options, w io.Writer) error {
 					}
 					plan = append(plan, nr)
 				}
+			}
+			for _, g := range goneOrder {
+				plan = append(plan, &run{label: "gone-" + g, target: g, alone: o.Alone, skipped: gone[g]})
 			}
 			total = len(plan)
 		}
@@ -1440,4 +1474,108 @@ func ownShare(r, v *run, runs []*run) *Share {
 		s.Limits = &Limits{Types: b.lim.Types - r.lim.Types, Statics: b.lim.Statics - r.lim.Statics}
 	}
 	return s
+}
+
+var notOnWorkshopRe = regexp.MustCompile(`Addon ([0-9A-Fa-f]{16}) - Addon was not found on workshop`)
+
+// notOnWorkshop reads the GUIDs a start could not download from its log.
+func notOnWorkshop(log string) map[string]bool {
+	out := map[string]bool{}
+	b, err := os.ReadFile(log)
+	if err != nil {
+		return out
+	}
+	for _, m := range notOnWorkshopRe.FindAllStringSubmatch(string(b), -1) {
+		out[strings.ToUpper(m[1])] = true
+	}
+	return out
+}
+
+// unavailable returns the mods of the modset that are missing on the Workshop or need a mod that is, with the reason.
+// Without deps (offline) only the missing mods themselves are found.
+func unavailable(mods []string, missing map[string]bool, names map[string]string, deps func(string) ([]string, error)) map[string]string {
+	out := map[string]string{}
+	if len(missing) == 0 {
+		return out
+	}
+	var list []string
+	for g := range missing {
+		list = append(list, g)
+	}
+	sort.Strings(list)
+	for _, g := range mods {
+		if missing[g] {
+			out[g] = "not on the Workshop any more (removed or hidden)"
+			continue
+		}
+		if deps == nil {
+			continue
+		}
+		ds, err := deps(g)
+		if err != nil {
+			continue
+		}
+		for _, d := range ds {
+			if missing[strings.ToUpper(d)] {
+				out[g] = "needs " + orGUID(names[strings.ToUpper(d)], strings.ToUpper(d)) + ", which is not on the Workshop any more"
+				break
+			}
+		}
+	}
+	return out
+}
+
+// dropMods takes mods out of the modset and the config's mod list.
+func dropMods(cfg map[string]any, mods []string, drop map[string]string) []string {
+	var keep []string
+	for _, g := range mods {
+		if _, ok := drop[g]; !ok {
+			keep = append(keep, g)
+		}
+	}
+	if list, ok := get(cfg, "game", "mods").([]any); ok {
+		var out []any
+		for _, m := range list {
+			e, _ := m.(map[string]any)
+			id, _ := e["modId"].(string)
+			if _, ok := drop[strings.ToUpper(strings.TrimSpace(id))]; !ok {
+				out = append(out, m)
+			}
+		}
+		set(cfg, out, "game", "mods")
+	}
+	return keep
+}
+
+// missingPackages lists g and the mods it needs, transitively, that have no package.
+func missingPackages(g string, pkgs []modpkg.Package) []string {
+	have := map[string]bool{}
+	for _, p := range pkgs {
+		have[p.GUID] = true
+	}
+	seen := map[string]bool{}
+	var out []string
+	todo := []string{g}
+	for len(todo) > 0 {
+		x := todo[0]
+		todo = todo[1:]
+		if seen[x] || vanillaGUIDs[x] {
+			continue
+		}
+		seen[x] = true
+		if !have[x] {
+			out = append(out, x)
+			continue
+		}
+		todo = append(todo, depsOf(x, pkgs)...)
+	}
+	sort.Strings(out)
+	return out
+}
+
+func orGUID(name, guid string) string {
+	if name == "" {
+		return guid
+	}
+	return name + " (" + guid + ")"
 }

@@ -16,6 +16,7 @@ import (
 
 	"github.com/0xmex/ravens/muninn/internal/community"
 	"github.com/0xmex/ravens/muninn/internal/initcost"
+	"github.com/0xmex/ravens/muninn/internal/workshop"
 )
 
 const initcostUsage = `usage: muninn initcost -config <server config.json> [options]
@@ -104,6 +105,18 @@ func runInitcost(args []string, w io.Writer) error {
 			fmt.Fprintf(w, "community data: %d measurements, %s\n", len(idx), what)
 			o.Known = community.Known(idx, skipConfirmed)
 		}
+	}
+	ws := workshop.New()
+	o.ModDeps = func(guid string) ([]string, error) {
+		m, err := ws.Mod(guid)
+		if err != nil {
+			return nil, err
+		}
+		var out []string
+		for _, d := range m.Deps {
+			out = append(out, d.GUID)
+		}
+		return out, nil
 	}
 	if err := initcost.Measure(o, w); err != nil {
 		return err

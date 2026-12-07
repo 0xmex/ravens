@@ -28,6 +28,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   measures the static initializers again with plain `static int` probes, converted to the usual unit
   (initcost.json `statics_int`, `vanilla_statics_int`; `statics_blocked` when even that fails). Community values
   keep their unit.
+- `initcost`: when the first start fails because a mod or one it needs is no longer on the Workshop ("Addon ... was
+  not found on workshop", e.g. CIE Marder 1A3, which several Bundeswehr mods need), Muninn leaves those mods out
+  (looked up on the Workshop), says why, and starts again; the mods left out are listed as not measured. And with
+  `-alone` a mod whose package (or the package of a mod it needs) is missing is no longer measured: alone it would
+  bring its dependencies along unseen, and its value would include theirs. Both happened in the measuring workflow
+  on 7 December 2026 (five groups with values that included dependencies, rejected).
 - Page: an `initcost.json` picked after a log is added to the open sessions instead of replacing them (and a log
   picked after an `initcost.json` keeps it), so log and measurement can be picked one after the other. An
   `initcost.json` of `-whole` on its own lists the measured modset and says to pick it with the log.

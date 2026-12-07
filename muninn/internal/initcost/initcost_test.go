@@ -336,3 +336,36 @@ func TestOfficialAddons(t *testing.T) {
 		t.Errorf("note %q", out.String())
 	}
 }
+
+func TestUnavailable(t *testing.T) {
+	dir := t.TempDir()
+	log := filepath.Join(dir, "console.log")
+	os.WriteFile(log, []byte("BACKEND   (E): Addon 6446DDF41914A293 - Addon was not found on workshop.\n"+
+		"BACKEND   (E): Failed to fetch addon details from workshop API! Repeat later or try different mods.\n"), 0o644)
+	missing := notOnWorkshop(log)
+	if !missing["6446DDF41914A293"] || len(missing) != 1 {
+		t.Fatalf("missing %v", missing)
+	}
+	deps := func(g string) ([]string, error) {
+		return map[string][]string{"654B2E111FCED38A": {"6446DDF41914A293", "5F1EE615E7AE3106"}}[g], nil
+	}
+	got := unavailable([]string{"654B2E111FCED38A", "5F1EE615E7AE3106", "6446DDF41914A293"}, missing,
+		map[string]string{"6446DDF41914A293": "CIE Marder 1A3"}, deps)
+	if len(got) != 2 || !strings.Contains(got["654B2E111FCED38A"], "CIE Marder 1A3") || got["6446DDF41914A293"] == "" {
+		t.Errorf("unavailable %v", got)
+	}
+	cfg := map[string]any{"game": map[string]any{"mods": []any{map[string]any{"modId": "654B2E111FCED38A"}, map[string]any{"modId": "5F1EE615E7AE3106"}}}}
+	if m := dropMods(cfg, []string{"654B2E111FCED38A", "5F1EE615E7AE3106"}, got); len(m) != 1 || len(get(cfg, "game", "mods").([]any)) != 1 {
+		t.Errorf("dropMods %v %v", m, cfg)
+	}
+}
+
+func TestMissingPackages(t *testing.T) {
+	pkgs := []modpkg.Package{{GUID: "A", Deps: []modpkg.Dep{{GUID: "B"}, {GUID: "58D0FB3206B6F859"}}}}
+	if m := missingPackages("A", pkgs); len(m) != 1 || m[0] != "B" {
+		t.Errorf("missing %v", m)
+	}
+	if m := missingPackages("C", pkgs); len(m) != 1 || m[0] != "C" {
+		t.Errorf("missing %v", m)
+	}
+}
