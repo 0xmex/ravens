@@ -28,6 +28,9 @@ type Mod struct {
 	Version string
 	Size    int64 // bytes of the current version
 	Deps    []Dep // every mod it needs, transitively, with the versions the Workshop resolves now
+	// Games: the game version each of the mod's last versions was published for (mod version -> game version).
+	// The page lists only the last 10 versions (7 December 2026).
+	Games map[string]string
 }
 
 // Dep is a needed mod.
@@ -108,6 +111,10 @@ type jsonAsset struct {
 	Dependencies         []jsonDep `json:"dependencies"`
 	Private              bool      `json:"private"`
 	Blocked              bool      `json:"blocked"`
+	Versions             []struct {
+		Version     string `json:"version"`
+		GameVersion string `json:"gameVersion"`
+	} `json:"versions"`
 }
 
 type jsonUser struct {
@@ -146,6 +153,14 @@ func (c *Client) Mod(guid string) (Mod, error) {
 		return Mod{}, fmt.Errorf("%s: no current version", guid)
 	}
 	m := Mod{GUID: a.ID, Name: a.Name, Author: a.Author.Username, Version: a.CurrentVersionNumber, Size: a.CurrentVersionSize}
+	for _, v := range a.Versions {
+		if v.Version != "" && v.GameVersion != "" {
+			if m.Games == nil {
+				m.Games = map[string]string{}
+			}
+			m.Games[v.Version] = v.GameVersion
+		}
+	}
 	seen := map[string]bool{guid: true}
 	var walk func([]jsonDep)
 	walk = func(ds []jsonDep) {

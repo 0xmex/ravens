@@ -18,6 +18,7 @@ import (
 const dataUsage = `usage: muninn data check <initcost.json | issue body>
        muninn data add -data <folder> -by <login> [-issue N] [-reply <file>] <initcost.json | issue body>
        muninn data index -data <folder>
+       muninn data built-for -data <folder>
        muninn data withdraw -data <folder> -issue N -reason <text> [-reply <file>]
        muninn data watch -watchlist <file> -index <index.json> [-game <version>] [-all] [-o <plan.json>]
        muninn data body <initcost.json>
@@ -26,7 +27,8 @@ Community data (github.com/0xmex/ravens-data): check a measurement of muninn ini
 into the data folder. The input is initcost.json or an issue body that carries it. With -reply, the text for the
 issue (what was filed, or what is wrong) is written to that file; add exits with status 3 when the measurement
 cannot be filed. withdraw takes back every submission of an issue (maintainer only, via the /withdraw comment):
-they stay in the history and count nothing. watch (for the measuring workflow) resolves a watchlist on the
+they stay in the history and count nothing. built-for fills in, from the Workshop, the game version each measured
+mod version was published for (where missing). watch (for the measuring workflow) resolves a watchlist on the
 Workshop and plans the mods whose current versions the data lacks, in groups for one runner each; body writes the
 issue text for a measurement (summary and encoded data, as the form would carry it).
 `
@@ -37,7 +39,7 @@ var errRejected = errors.New("the measurement cannot be filed")
 func runData(args []string, w io.Writer) error {
 	if len(args) == 0 {
 		io.WriteString(w, dataUsage)
-		return errors.New("give check, add, index, withdraw, watch or body")
+		return errors.New("give check, add, index, built-for, withdraw, watch or body")
 	}
 	fs := flag.NewFlagSet("data "+args[0], flag.ContinueOnError)
 	fs.SetOutput(w)
@@ -80,6 +82,17 @@ func runData(args []string, w io.Writer) error {
 			return errRejected
 		}
 		return writeReply(community.WithdrawComment(res, strings.TrimSpace(*reason)))
+	case "built-for":
+		if *dir == "" {
+			return errors.New("give -data")
+		}
+		c := workshop.New()
+		n, err := community.BuiltFor(*dir, c.Mod, w)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(w, "built-for: %d entries filled\n", n)
+		return nil
 	case "watch":
 		if *watchlist == "" || *indexPath == "" {
 			return errors.New("give -watchlist and -index")

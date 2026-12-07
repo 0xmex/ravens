@@ -67,8 +67,11 @@ type Submission struct {
 
 // Entry is everything known for one key.
 type Entry struct {
-	Game        string         `json:"game_version"`
-	Version     string         `json:"mod_version,omitempty"` // the mod's; empty for vanilla
+	Game    string `json:"game_version"`
+	Version string `json:"mod_version,omitempty"` // the mod's; empty for vanilla
+	// BuiltFor: the game version the mod version was published for, from the Workshop (muninn data built-for);
+	// "unknown" when the Workshop no longer lists that version (it shows the last 10) or the mod.
+	BuiltFor    string         `json:"built_for,omitempty"`
 	Needs       []initcost.Dep `json:"needs,omitempty"`
 	Status      string         `json:"status"`
 	Values      Values         `json:"values"`        // the first submission's: the mod with the mods it needs
@@ -372,6 +375,7 @@ type IndexEntry struct {
 	Name        string         `json:"name"`
 	Game        string         `json:"game_version"`
 	Version     string         `json:"mod_version,omitempty"`
+	BuiltFor    string         `json:"built_for,omitempty"`
 	Needs       []initcost.Dep `json:"needs,omitempty"`
 	Status      string         `json:"status"`
 	Submissions int            `json:"submissions"`
@@ -418,7 +422,7 @@ func Index(dir string) error {
 	idx := []IndexEntry{}
 	for _, f := range files {
 		for _, e := range f.Entries {
-			idx = append(idx, IndexEntry{GUID: f.GUID, Name: f.Name, Game: e.Game, Version: e.Version, Needs: e.Needs,
+			idx = append(idx, IndexEntry{GUID: f.GUID, Name: f.Name, Game: e.Game, Version: e.Version, BuiltFor: e.BuiltFor, Needs: e.Needs,
 				Status: e.Status, Submissions: len(e.Submissions), Values: e.Values, Own: e.Own, CI: fromCI(e)})
 		}
 	}
