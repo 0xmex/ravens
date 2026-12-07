@@ -9,6 +9,17 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- `muninn initcost -whole`: startet nur das Spiel ohne Mods und das ganze Modset (kein Start je Mod); mit `-limits`
+  misst es den genauen Platz, den das Modset unter beiden Script-Limits lässt. initcost.json nennt jetzt das
+  gemessene Modset (`modset`: GUID, Name, Version; `mode: "whole"`).
+- Script budget auf der Seite: Wählt man eine `initcost.json` des ganzen Modsets zusammen mit dem Log, zeigt der Tab
+  den gemessenen freien Platz statt der Summe der Community-Anteile (die bei großen Modsets zu hoch ist). Die
+  Modsets werden über die GUIDs abgeglichen: gleiches Modset ist gemessen, ein paar Mods mehr oder weniger werden
+  geschätzt und genannt, eine andere Spiel- oder Mod-Version verlangt eine neue Messung. Der Tab erklärt, warum und
+  wie; ebenso die Admin-Anleitung (neuer Abschnitt „The script budget on Muninn's page“). Die Messung bleibt lokal,
+  sie gehört nicht zu den Community-Daten.
+
 ## [0.11.8] - 2026-12-07 (offizielle Addons, jede .gproj)
 
 ### Hinzugefügt

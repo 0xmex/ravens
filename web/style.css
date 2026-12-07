@@ -231,3 +231,9 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .bg-all summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
 #budget.rv-chart { font: inherit; } /* rv-chart only for the series colors of chart.css */
 .bg-over code { white-space: normal; overflow-wrap: anywhere; }
+
+/* script budget: why to measure the modset as a whole */
+.bg-explain { margin: 1rem 0; padding: 0.6rem 0.9rem; border: 1px solid var(--line, #ccc); border-radius: 8px; }
+.bg-explain summary { cursor: pointer; font-weight: 600; }
+.bg-explain pre { margin: 0.4rem 0; padding: 0.4rem 0.6rem; overflow-x: auto; background: var(--code-bg, rgba(127,127,127,0.12)); border-radius: 4px; }
+.bg-whole { margin: 0.6rem 0 1rem; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent, #1f6fd1); }

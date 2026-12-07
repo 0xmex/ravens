@@ -39,6 +39,7 @@ async function load() {
 function addFiles(list) {
   const found = [];
   initcosts = [];
+  budgeted = null;
   for (const { path, file } of list) {
     if (file.name.toLowerCase().endsWith(".json")) {
       initcosts.push({ name: path, file });
@@ -170,8 +171,10 @@ function showTab(which, result) {
   }
   $("report-tools").hidden = which === "budget";
   if (which === "budget" && budgeted !== result) {
-    RavensBudget.render($("budget"), JSON.parse(result.findings));
     budgeted = result;
+    // initcost.json files picked with the log: a measurement of the whole modset gives the exact room
+    Promise.all(initcosts.map((s) => s.file.text().then(JSON.parse).catch(() => null)))
+      .then((list) => RavensBudget.render($("budget"), JSON.parse(result.findings), list.filter(Boolean)));
   }
   if (which === "charts" && drawn !== result) {
     RavensChart.render($("charts"), JSON.parse(result.timeline));

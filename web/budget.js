@@ -7,6 +7,7 @@ const RavensBudget = (() => {
   const INDEX = "https://0xmex.github.io/ravens-data/data/index.json";
   const DATA = "https://0xmex.github.io/ravens-data/";
   const GUIDE = "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#script-limits-too-many-instructions-per-function-and-crashes-in-initglobals";
+  const WHOLE = "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#the-script-budget-on-muninns-page-added-up-or-measured";
   // what a server over each limit logs (docs/DESIGN.md "Script limits"; Muninn's findings script_limit_crash and
   // init_budget_exceeded)
   const LIMITS = [
@@ -74,7 +75,24 @@ const RavensBudget = (() => {
     });
   }
 
-  function render(target, findings) {
+  // whole picks the initcost.json (muninn initcost -whole -limits, or -limits without -alone) whose modset is
+  // closest to the log's, with the room it measured; null when none is close (at most a fifth of the mods differ).
+  function whole(list, modset) {
+    const log = new Set(modset.map((m) => m.guid));
+    let best = null;
+    for (const r of list || []) {
+      if (r.kind !== "initcost" || r.mode === "alone" || !r.modset || !r.full || !r.full.limits || !r.vanilla || !r.vanilla.limits) continue;
+      const set = new Set(r.modset.map((m) => m.guid));
+      const added = modset.filter((m) => !set.has(m.guid));
+      const removed = r.modset.filter((m) => !log.has(m.guid));
+      const d = added.length + removed.length;
+      if (d * 5 > Math.max(modset.length, 5) || (best && d >= best.d)) continue;
+      best = { r, added, removed, d };
+    }
+    return best;
+  }
+
+  function render(target, findings, initcosts) {
     target.textContent = "";
     const modset = (findings.modset || []).filter((m) => !official(m));
     const dlc = (findings.modset || []).filter((m) => official(m) && !GAME.has(m.guid)).map((m) => m.name);
@@ -96,7 +114,7 @@ const RavensBudget = (() => {
     target.append(wait);
     loadIndex().then((idx) => {
       wait.remove();
-      draw(target, modset, game, idx, started(findings));
+      draw(target, modset, game, idx, started(findings), whole(initcosts, modset));
     }).catch((e) => {
       wait.className = "ic-bad";
       wait.textContent = `The community data could not be loaded (${e.message || e}). It needs a connection to ${INDEX}.`;
@@ -118,7 +136,7 @@ const RavensBudget = (() => {
     return a;
   }
 
-  function draw(target, modset, game, idx, ok) {
+  function draw(target, modset, game, idx, ok, w) {
     const games = [...new Set(idx.filter((e) => e.guid === "vanilla" && e.status !== "withdrawn").map((e) => e.game_version))].sort(cmpVersion);
     let used = game;
     const note = el("p", "ic-muted ic-small");
@@ -144,8 +162,40 @@ const RavensBudget = (() => {
     const color = new Map(top.map((r, i) => [r.mod.guid, i + 1]));
 
     const meters = el("div", "ic-meters");
+    let wnote = null;
+    if (w) {
+      // the measured room, corrected by the own shares of the mods the log has and the measurement had not (and back)
+      const shareOf = new Map(rows.map((r) => [r.mod.guid, r.values]));
+      const unknown = w.added.filter((m) => !shareOf.get(m.guid));
+      const versions = w.r.modset.filter((m) => { const x = modset.find((y) => y.guid === m.guid); return x && x.version && m.version && x.version !== m.version; });
+      wnote = el("div", "ic-muted ic-small bg-whole");
+      const p = el("p", "");
+      p.append(link(WHOLE, "Measured as a whole"), `: initcost.json of ${w.r.date}, game ${w.r.game_version || "?"}, ${count(w.r.modset.length, "mod", "mods")}. `);
+      if (!w.d) p.append("Same modset as this log: the free room below is measured, not added up.");
+      else {
+        const parts = [];
+        if (w.added.length) parts.push(`${count(w.added.length, "mod", "mods")} more in this log (${names(w.added)})`);
+        if (w.removed.length) parts.push(`${count(w.removed.length, "mod", "mods")} fewer (${names(w.removed)})`);
+        p.append(`This log's modset differs: ${parts.join(", ")}. The free room is the measured one with their own shares from the community data taken off or added back, an estimate.`);
+        if (unknown.length) p.append(` ${count(unknown.length, "mod is", "mods are")} not in the community data and not counted (${names(unknown)}).`);
+      }
+      wnote.append(p);
+      if (w.r.game_version && game && w.r.game_version !== game) wnote.append(el("p", "ic-bad", `Measured on game ${w.r.game_version}, this server runs ${game}: measure again.`));
+      if (versions.length) wnote.append(el("p", "", `${count(versions.length, "mod has", "mods have")} another version now (${names(versions)}): measure again for the exact room.`));
+      for (const l of LIMITS) {
+        let free = w.r.full.limits[l.key];
+        for (const m of w.added) free -= (shareOf.get(m.guid) || {})[l.key] || 0;
+        for (const m of w.removed) {
+          const e = idx.find((x) => x.guid === m.guid && x.game_version === used && x.status !== "withdrawn" && share(x));
+          free += e ? share(e)[l.key] || 0 : 0;
+        }
+        l.whole = { free, room: w.r.vanilla.limits[l.key], exact: !w.d };
+      }
+    } else for (const l of LIMITS) l.whole = null;
     for (const l of LIMITS) meters.append(meter(l, vanilla[l.key], measured, color, ok));
-    target.append(note, meters);
+    target.append(note);
+    if (wnote) target.append(wnote);
+    target.append(meters);
 
     const legend = el("ul", "bg-legend");
     for (const r of top) legend.append(legendItem(`s${color.get(r.mod.guid)}`, r.mod.name));
@@ -165,8 +215,31 @@ const RavensBudget = (() => {
     notes.append(p1);
     if (other.length) notes.append(el("p", "", `${count(other.length, "mod uses", "mods use")} the values of another version of that mod (marked ≈ in the table).`));
     if (unknown.length) notes.append(el("p", "", `The log does not name the versions of ${count(unknown.length, "mod", "mods")}, so the newest measured version is used (marked ≈). Pick the server's mod folder above for the exact versions.`));
-    notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs). Mods that use the same generic types pay for them once on the server, so the sum is too high, with many mods by several per cent; a mod with a negative share replaces vanilla scripts and frees room. For the exact room run muninn initcost -limits on the modset."));
-    target.append(notes, table(rows, color));
+    notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs). Mods that use the same generic types pay for them once on the server, so the sum is too high, with many mods by several per cent; a mod with a negative share replaces vanilla scripts and frees room. For the exact room run muninn initcost -whole -limits on the modset and pick its initcost.json together with the log."));
+    target.append(notes);
+    if (!w) target.append(explainWhole(rows.length));
+    target.append(table(rows, color));
+  }
+
+  // explainWhole: why and how to measure the modset as a whole, shown while the page only adds up.
+  function explainWhole(n) {
+    const box = el("details", "bg-explain");
+    box.open = n >= 40; // a large modset is where the sum is furthest off
+    box.append(el("summary", "", "Exact room for your server: measure the modset as a whole"));
+    const add = (t) => { const p = el("p", "", ""); p.append(...t); box.append(p); return p; };
+    add(["The bars above add up what each mod takes on its own. That shows which mods are heavy, but the sum is too high: ",
+      "mods that use the same generic types count them each, the server creates them once. With many mods the sum can even ",
+      "come out over the limit for a server that starts fine."]);
+    add(["For the real reserve, measure your modset in one piece on any machine with the dedicated server ",
+      "(the game without mods and your full modset, 15 to 30 minutes, no start per mod):"]);
+    box.append(el("pre", "", "muninn initcost -config config.json -whole -limits -runs 1"));
+    add(["Then pick its ", el("code", "", "initcost.json"), " together with this ", el("code", "", "console.log"),
+      ". This tab then shows the measured free room: whether the next mod fits, before you install it."]);
+    add(["Nothing to keep track of: the file names the measured mods, their versions and the game version, and the page ",
+      "compares them with the mods in the log. A few mods more or fewer are estimated from the measurement and named; a new ",
+      "game version or mod updates ask for a new measurement. It stays on your computer: a whole modset fits only your ",
+      "server, so it is not part of the community data. ", link(WHOLE, "More in the admin guide")]);
+    return box;
   }
 
   function legendItem(cls, text) {
@@ -183,10 +256,18 @@ const RavensBudget = (() => {
     over.append(l.over, " ", el("code", "", l.error), ". ", l.after);
     box.append(over);
     const take = measured.map((r) => ({ r, v: r.values[l.key] || 0 }));
-    const sum = take.reduce((a, t) => a + t.v, 0);
-    const free = room - sum;
+    let sum = take.reduce((a, t) => a + t.v, 0);
+    let free = room - sum;
+    let scaled = 1;
     const line = el("p", "ic-figure");
-    if (free < 0 && ok) {
+    if (l.whole) {
+      // measured: the server's own count; the mods' shares only split what the modset takes
+      room = l.whole.room;
+      free = l.whole.free;
+      const pos = take.reduce((a, t) => a + Math.max(0, t.v), 0);
+      if (pos > 0) scaled = Math.max(0, room - free) / pos;
+      line.append(el("strong", "", fmt(free)), ` free of ${fmt(room)} that the game leaves, ${l.whole.exact ? "measured" : "estimated from the measurement"}; the mods take ${fmt(room - free)} (${Math.round((100 * (room - free)) / room)} %)`);
+    } else if (free < 0 && ok) {
       line.append(el("strong", "", "under the limit"), ` (this server started), although the shares add up to ${fmt(sum)} of ${fmt(room)}`);
     } else {
       line.append(el("strong", "", fmt(free)), ` free of ${fmt(room)} that the game leaves; the measured mods take ${fmt(sum)} (${Math.round((100 * sum) / room)} %)`);
@@ -194,25 +275,34 @@ const RavensBudget = (() => {
     box.append(line);
     const bar = el("div", "bg-bar");
     bar.setAttribute("role", "img");
+    if (l.whole) sum = room - free;
     bar.setAttribute("aria-label", `${l.title}: mods take ${fmt(sum)} of ${fmt(room)}, ${fmt(free)} free`);
-    const scale = Math.max(room, take.reduce((a, t) => a + Math.max(0, t.v), 0));
+    const scale = Math.max(room, scaled * take.reduce((a, t) => a + Math.max(0, t.v), 0));
     let other = 0;
     for (const t of take.filter((t) => t.v > 0).sort((a, b) => b.v - a.v)) {
       const c = color.get(t.r.mod.guid);
       if (!c) { other += t.v; continue; }
-      bar.append(segment(`bg-s${c}`, (100 * t.v) / scale, `${t.r.mod.name}: ${fmt(t.v)} (${pct(t.v, room)})`));
+      bar.append(segment(`bg-s${c}`, (100 * scaled * t.v) / scale, `${t.r.mod.name}: own share ${fmt(t.v)} (${pct(t.v, room)})`));
     }
-    if (other) bar.append(segment("bg-other", (100 * other) / scale, `other measured mods: ${fmt(other)} (${pct(other, room)})`));
+    if (other) bar.append(segment("bg-other", (100 * scaled * other) / scale, `other measured mods: own shares ${fmt(other)} (${pct(other, room)})`));
     if (free > 0) bar.append(segment("bg-free", (100 * free) / scale, `free: ${fmt(free)} (${pct(free, room)})`));
     box.append(bar);
-    if (free < 0 && ok) {
+    if (l.whole) {
+      if (free < 0) box.append(el("p", "ic-bad", `${fmt(-free)} over the limit.`));
+      if (scaled < 0.995) box.append(el("p", "ic-muted ic-small", `The colored parts are the mods' own shares, scaled by ${Math.round(100 * scaled)} % to what the modset takes as a whole (shared generic types count once).`));
+    } else if (free < 0 && ok) {
       box.append(el("p", "ic-muted ic-small", "The sum is too high: mods that use the same generic types or share code count them each in their own share, " +
-        "the server only once. This modset is close to the limit; measure it as a whole (muninn initcost -limits) for the exact room."));
+        "the server only once. This modset is close to the limit; measure it as a whole (muninn initcost -whole -limits) and pick its initcost.json with the log for the exact room."));
     } else if (free < 0) {
-      box.append(el("p", "ic-bad", `By this sum the modset is ${fmt(-free)} over the limit. The sum is a little high (shared generic types count once on the server); measure the modset as a whole (muninn initcost -limits) to be sure.`));
+      box.append(el("p", "ic-bad", `By this sum the modset is ${fmt(-free)} over the limit. The sum is a little high (shared generic types count once on the server); measure the modset as a whole (muninn initcost -whole -limits) to be sure.`));
     }
     return box;
   }
+
+  const names = (ms) => {
+    const n = ms.map((m) => m.name || m.guid);
+    return n.length > 5 ? `${n.slice(0, 5).join(", ")} and ${n.length - 5} more` : n.join(", ");
+  };
 
   const pct = (v, room) => `${((100 * v) / room).toFixed(1)} %`;
 

@@ -277,7 +277,8 @@ mods. Delete the copy yourself when you no longer need it; initcost only removes
 
 Instead of a config, `-mods <GUID>,<GUID>,...` takes a list (scenario: Conflict Arland). The result
 is printed and written to `initcost.txt` and `initcost.json`; `-read <folder>` prints an earlier measurement again
-(and writes both files anew). `initcost.json` holds the game and engine version, the totals and, per mod, its
+(and writes both files anew). With `-whole` only the start without mods and the full modset run, for the room
+the modset leaves (see "The script budget on Muninn's page"). `initcost.json` holds the game and engine version, the totals and, per mod, its
 version and what leaving it out saves; no paths, server names or config. Open it on the
 [web page](https://0xmex.github.io/ravens/) (the same file button as for logs, or drop it on the page) for a table
 with bars, sortable by each column.
@@ -397,6 +398,45 @@ Sources (reports by modders; no official statement so far):
 - Mods that moved their statics out of the shared budget:
   [ArmaCommanderReforger PR #185](https://github.com/propst-design/ArmaCommanderReforger/pull/185),
   [Life-Framework issue #2756](https://github.com/Life-Framework/Life-Framework/issues/2756).
+
+### The script budget on Muninn's page: added up or measured
+
+The **Script budget** tab of [Muninn's page](https://0xmex.github.io/ravens/) shows how much of both limits the mods
+of a session take. It works two ways:
+
+**Added up from the community data (always).** The page takes the modset from the log and looks up each mod in
+the [community data](https://0xmex.github.io/ravens-data/): what that mod adds on its own, measured by admins and
+the measuring workflow with `muninn initcost -alone -limits`. Only that public table is downloaded; the log stays in
+the browser. The sum is a good guide to which mods are heavy, but it is too high for a large modset: mods that use
+the same generic types (`array<ref SCR_AIGroup>`, for example) each count them in their own share, the server
+creates them once. With 146 mods the sum can come out over the limit for a server that starts fine; the page then
+says "under the limit (this server started)" instead of a negative number.
+
+**Measured as a whole (exact, for your server).** For the real room of your modset, measure it in one piece:
+
+```
+muninn initcost -mods <GUIDs> -whole -limits -runs 1      # or -config <your server config.json>
+```
+
+`-whole` starts only the game without mods and your full modset (with `-limits` about 20 to 40 short starts, 15 to
+30 minutes; no start per mod). Pick the `initcost.json` it writes together with the session's `console.log` on
+Muninn's page. The tab then shows the measured free room instead of the sum; the mods' own shares only split the
+bar.
+
+Why it is worth it:
+- **The real reserve.** Before adding a mod or updating one, you know how much room is left: a mod of 300
+  functions/types fits into 500 free, not into 150. The sum cannot tell you that.
+- **Nothing to keep track of.** The `initcost.json` names the measured mods with their versions, the game version
+  and the date. The page compares that list with the mods of the log: the same modset shows the measured value;
+  a few mods more or fewer (up to a fifth) show an estimate, the measurement corrected by the community shares of
+  the differing mods, and names them; another game version or newer mod versions ask for a new measurement. Huginn
+  and the log need nothing extra: the log already lists the loaded mods.
+- **It stays yours.** The measurement is for your exact modset, which no other server shares and which says a lot
+  about your server. It is not uploaded and not part of the community data; only `-alone` measurements (per mod)
+  are submitted.
+
+When to measure again: after a game update, after mod updates that add scripts, and when the page says the
+modset differs by more than a few mods.
 
 ### findings.json: asking an AI
 

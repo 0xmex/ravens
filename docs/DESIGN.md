@@ -412,6 +412,14 @@ Plan (Ben, 6 December 2026):
    rows, RHS's own share is only its own code). The start with only the needs is usually another mod's alone start;
    missing sets get one start each (`needs-<sha1 of the sorted GUIDs>`). `-read -complete` adds the missing runs to
    an older measurement. Sums of own shares are an estimate (shared generic types are paid once).
+   Measured as a whole (Ben, 7 December 2026, 0.11.9): on a server with 146 mods the own shares add up to 4,749 of
+   the 4,557 vanilla leaves, although the server starts. For the exact room `muninn initcost -whole -limits` starts
+   only vanilla and the full modset and writes the modset (GUID, name, version) into initcost.json (`mode: "whole"`,
+   `modset`). The page's script budget takes it together with the log and matches the two modsets by GUID: equal is
+   measured, up to a fifth different is estimated with the community shares of the difference, another game or mod
+   version asks for a new measurement. No change to Huginn or the log (it lists the loaded addons), and nothing is
+   uploaded: a whole modset identifies a server and helps no other. Later, perhaps: collect only mods, sum and
+   measured value (no mod list) to learn how much the sum overestimates, for a better estimate for everyone.
    Built 6 December 2026 (Ben: start before 1.9.0): `muninn initcost -alone` (each mod with what it needs against no
    mods, `mode: "alone"` and `needs` with versions in initcost.json; the full modset is started once to download and
    may fail), `muninn data check|add|index` (`internal/community`: checks, files, status), and the question at the end

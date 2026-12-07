@@ -9,6 +9,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- `muninn initcost -whole`: starts only the game without mods and the full modset (no start per mod); with `-limits`
+  it measures the exact room the modset leaves under both script limits. initcost.json now names the measured modset
+  (`modset`: GUID, name, version; `mode: "whole"`).
+- Script budget on the page: pick an `initcost.json` of the whole modset together with the log, and the tab shows the
+  measured free room instead of the sum of the community shares (which is too high for large modsets). The modsets
+  are matched by GUID: the same modset is measured, a few mods more or fewer are estimated and named, another game
+  or mod version asks for a new measurement. The tab explains why and how; so does the admin guide (new section
+  "The script budget on Muninn's page"). The measurement stays local, it is not community data.
+
 ## [0.11.8] - 2026-12-07 (official addons, any .gproj)
 
 ### Added

@@ -18,12 +18,14 @@ const JSONSchema = 1
 
 // Report is initcost.json.
 type Report struct {
-	Tool     string `json:"tool"`
-	Version  string `json:"version"`
-	Schema   int    `json:"schema"`
-	Kind     string `json:"kind"`           // "initcost"
-	Mode     string `json:"mode,omitempty"` // "alone": each mod with what it needs against no mods; else left out of the full modset
-	Date     string `json:"date"`           // of the measurement, YYYY-MM-DD
+	Tool    string `json:"tool"`
+	Version string `json:"version"`
+	Schema  int    `json:"schema"`
+	Kind    string `json:"kind"` // "initcost"
+	// Mode "alone": each mod with what it needs against no mods; "whole": only the full modset and the start without
+	// mods; left out: each mod left out of the full modset
+	Mode     string `json:"mode,omitempty"`
+	Date     string `json:"date"` // of the measurement, YYYY-MM-DD
 	Game     string `json:"game_version,omitempty"`
 	Engine   string `json:"engine_build,omitempty"`
 	Platform string `json:"platform"` // the server's OS: linux, windows
@@ -34,7 +36,10 @@ type Report struct {
 	Vanilla *Totals `json:"vanilla,omitempty"`
 	Noise   *Noise  `json:"noise,omitempty"`
 	Lists   []Mod   `json:"mod_lists,omitempty"` // mod lists of the config, measured as their mods
-	Mods    []Mod   `json:"mods"`
+	// Modset: the mods of the full start (mod lists replaced by their mods, the game's own addons left out), so a
+	// log's modset can be matched with this measurement; not with Mode "alone"
+	Modset []Mod `json:"modset,omitempty"`
+	Mods   []Mod `json:"mods"`
 }
 
 // Dep is a mod loaded with the measured one.
@@ -95,8 +100,20 @@ type Share struct {
 	Limits   *Limits `json:"limits,omitempty"`
 }
 
-func writeJSON(path, scenario string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string, alone bool) error {
+func writeJSON(path, scenario string, runs []*run, names map[string]string, pkgs []modpkg.Package, mods, collections []string, alone, whole bool) error {
 	rep := buildReport(scenario, runs, names, pkgs, collections)
+	if !alone {
+		version := map[string]string{}
+		for _, p := range pkgs {
+			version[p.GUID] = p.Version
+		}
+		for _, g := range mods {
+			rep.Modset = append(rep.Modset, Mod{GUID: g, Name: names[g], Version: version[g]})
+		}
+	}
+	if whole {
+		rep.Mode = "whole"
+	}
 	if alone {
 		rep = buildAlone(rep, runs, names, pkgs)
 	}

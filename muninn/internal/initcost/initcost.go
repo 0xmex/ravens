@@ -64,6 +64,9 @@ type Options struct {
 	// Alone measures each mod with only the mods it needs against the start without mods, instead of leaving it out
 	// of the full modset: the value that does not depend on the modset (community data, docs/DESIGN.md).
 	Alone bool
+	// Whole measures only the full modset and the start without mods, not each mod's share: with Limits, the room
+	// the modset leaves under the script limits (what the script budget on Muninn's page shows for this modset).
+	Whole bool
 	// Known, with Alone: whether the community data already holds a mod's measurement for this game version, mod
 	// version and versions of the mods it needs; it returns the entry's status, "" when unknown. Such mods are not
 	// measured (-skip-known).
@@ -321,6 +324,9 @@ func Measure(o Options, w io.Writer) error {
 					}
 				}
 				for _, g := range mods {
+					if o.Whole {
+						break
+					}
 					nr := &run{label: "without-" + g, target: g, removed: withDependents(g, mods, pkgs)}
 					for _, x := range nr.removed {
 						if x == owner {
@@ -354,7 +360,7 @@ func Measure(o Options, w io.Writer) error {
 		limitsTable(&text, plan, names)
 	}
 	io.WriteString(w, "\n"+text.String())
-	if err := writeJSON(filepath.Join(out, "initcost.json"), scenario, plan, names, pkgs, mods, collections, o.Alone); err != nil {
+	if err := writeJSON(filepath.Join(out, "initcost.json"), scenario, plan, names, pkgs, mods, collections, o.Alone, o.Whole); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(out, "initcost.txt"), []byte(text.String()), 0o644)
