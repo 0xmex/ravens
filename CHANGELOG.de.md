@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.7] - 2026-12-07 (Script-Budget erklärt)
+
 ### Geändert
 - Script budget: Jedes Limit nennt den Fehler, den ein Server darüber loggt, und ein Link führt zur Erklärung im
   Admin-Leitfaden. Der Absturz in `#InitGlobals` gehört zu Functions/Types, nicht zu den Static Initializers, wie

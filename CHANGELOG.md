@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.7] - 2026-12-07 (script budget explained)
+
 ### Changed
 - Script budget: each limit says which error a server over it logs, and a link leads to the explanation in the
   admin guide. The crash in `#InitGlobals` belongs to functions/types, not to static initializers as the first
