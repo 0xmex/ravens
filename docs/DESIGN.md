@@ -519,6 +519,28 @@ logged the connection stats once a second on both sides. Means per step (first 1
   Huginn can report loss and round trip per player without anything from the client. What a client loses on its
   way up only its own stats show (opt-in client probe).
 
+## Experiment: the script limits from the scripts (7 December 2026)
+
+Question: can Muninn predict from the mods' scripts why the community values of a modset add up to more than the
+modset measured as a whole (Ben's live server, 146 mods: own shares sum to 4749 functions/types, measured 4556, so
+193 counted twice), and correct the added-up values on the page?
+
+Method (a research script, not in Muninn): the scripts of all 146 packages and of vanilla (server paks core and
+data) unpacked; comments and strings removed; generic types (`array<...>`, `set<...>`, `map<...>` and the templates
+declared with `<Class T>`) and functions with a body collected by name; vanilla's set subtracted, the own sets taken
+without what the needed mods bring.
+
+- **The overlap is not predictable this way.** Generic types several mods use that vanilla does not: 13. Vanilla
+  functions with a unique name that vanilla never calls but several mods do: 14. Weighted with the fitted unit costs
+  that is 17, not 193. The overcount comes from what a name-based count cannot see: which vanilla functions and
+  generic types are actually reached (called) only once mods call into vanilla, which needs type resolution across
+  all scripts. The added-up value stays an upper bound; the whole-modset measurement stays the way to the true room.
+- **By-product: a mod's own share is predictable.** Fitted over the 107 mods with scripts: about 1.16 probe units
+  per new generic type and 0.13 per function with a body (only called ones count, about one in eight). On the 31
+  mods over 20 units the error is 9 % median, 18 % at the 80th percentile, 92 % worst; the modset sums to 4499 against
+  4561 measured. In-sample (two parameters fitted on the same mods) and with the packages of Ben's client, whose
+  versions can differ from the measured ones. Usable as a marked estimate for mods not measured yet, not as a value.
+
 ## Parked: diag server ("Slow script")
 
 Parked as an idea on 6 December 2026 (Ben), no longer a release item. Findings so far:
