@@ -9,6 +9,17 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Behoben
+- Mods, die auf mehrere Archive verteilt sind (`data.pak`, `data001.pak`, ...; BundeswehrMod und 9 weitere in einem
+  Modset mit 149 Mods), wurden nur aus `data.pak` gelesen; Dateien der anderen Archive galten als „shipped by no mod
+  of the modset“. Muninn liest jetzt alle (`-addons`, der Mod-Ordner der Seite, initcost).
+
+### Hinzugefügt
+- Eine Datei, die in keiner Mod steckt (fehlt oder falscher Pfad), wird der Mod zugeordnet, deren Prefab oder Config
+  sie anfordert, also dem zuletzt davor geladenen: report.txt nennt „named by <Prefab> of <Mod>“, findings.json
+  `named_by` und `named_by_in`, die Meldungsgruppe die Mod mit `via: referrer` (7. Dezember 2026: ArsArmaBelt.xob,
+  angefordert von einem Gürtel-Prefab aus RussianArmedForces-Core).
+
 ## [0.11.13] - 2026-12-07 (Verbindungsabbrüche mit Ursachen, ausblendbare Linien, höhere Diagramme)
 
 ### Hinzugefügt

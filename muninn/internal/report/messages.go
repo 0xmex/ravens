@@ -201,6 +201,8 @@ func (a *Analysis) printMessages(p func(string, ...any)) {
 type loadError struct {
 	File             string
 	By               []string // mods that ship it, in load order; empty: none (the game's file or missing)
+	Ref              string   // the prefab or config loaded right before that named it, "" when unknown
+	RefBy            []string // mods that ship Ref
 	Startup, Running int
 	Example          *logmsg.Group // the group with the most messages for this file
 	exampleN         int
@@ -212,6 +214,8 @@ func (l loadError) byText(modsKnown bool) string {
 	switch {
 	case !modsKnown:
 		return "shipped by: unknown (give the mod folder: muninn -addons, or the page's mod folder)"
+	case len(l.By) == 0 && len(l.RefBy) > 0:
+		return fmt.Sprintf("in no mod of the modset (missing or a wrong path), named by %s of %s", l.Ref, strings.Join(l.RefBy, ", "))
 	case len(l.By) == 0:
 		return "shipped by no mod of the modset: a game file, or the mod is missing from the mod folder"
 	case len(l.By) == 1:
@@ -233,9 +237,12 @@ func loadErrors(m logmsg.Summary, ix ownerIndex) []loadError {
 		for k, n := range g.LoadCounts {
 			l := byFile[k]
 			if l == nil {
-				l = &loadError{File: fileName(g, k)}
+				l = &loadError{File: fileName(g, k), Ref: g.LoadRefs[k]}
 				if ix != nil {
 					l.By = ix.Owners(l.File)
+					if len(l.By) == 0 && l.Ref != "" {
+						l.RefBy = ix.Owners(l.Ref)
+					}
 				}
 				byFile[k] = l
 				order = append(order, l)

@@ -190,3 +190,39 @@ func TestLoadingAndTags(t *testing.T) {
 		t.Errorf("tag without a mod: %+v", l)
 	}
 }
+
+// A file in no mod is put on the mod whose prefab named it: the last prefab or config loaded before (7 December
+// 2026, ArsArmaBelt.xob named by RussianArmedForces-Core's belt prefab), not a file loaded next to it.
+func TestReferrer(t *testing.T) {
+	log := `2026-12-06 20:00:00.000 PROFILING    : Game::LoadEntities took: 10.0 ms
+2026-12-06 20:00:01.000    RESOURCES    : GetResourceObject @"{F8F09F654F2C1124}Prefabs/EMR/Belt_EMR.et"
+2026-12-06 20:00:01.000     WORLD        : Entity prefab load @"{F8F09F654F2C1124}Prefabs/EMR/Belt_EMR.et"
+2026-12-06 20:00:01.000    RESOURCES    : GetResourceObject @"{1111111111111111}Assets/EMR/Belt_EMR.xob"
+2026-12-06 20:00:01.000      RESOURCES (E): Wrong GUID/name for resource @"{FEEDE4CB369CA3D3}Assets/Warbalt/ArsArmaBelt.xob" in property "PreviewModel"
+2026-12-06 20:00:01.000    RESOURCES    : GetResourceObject @"{FEEDE4CB369CA3D3}Assets/Warbalt/ArsArmaBelt.xob"
+2026-12-06 20:00:01.000     RESOURCES (E): Failed to open
+2026-12-06 20:00:05.000    RESOURCES    : GetResourceObject @"{4DB50A34EA3488F8}Assets/Jacket/Fliska.xob"
+2026-12-06 20:00:05.000     RESOURCES (E): Failed to open
+`
+	ix := modpkg.NewIndex([]modpkg.Package{
+		{ID: "RussianForces", GUID: "C000000000000001", Files: []string{"Prefabs/EMR/Belt_EMR.et", "Assets/EMR/Belt_EMR.xob"}},
+	})
+	s := collect(t, log, ix)
+	f := find(s, "Failed to open")
+	if f == nil {
+		t.Fatal("no group")
+	}
+	if got := f.LoadRefs["assets/warbalt/arsarmabelt.xob"]; got != "Prefabs/EMR/Belt_EMR.et" {
+		t.Errorf("referrer of the missing model: %q (not the model loaded next to it)", got)
+	}
+	if got := f.LoadRefs["assets/jacket/fliska.xob"]; got != "" {
+		t.Errorf("a file loaded 4 s after any prefab has no referrer: %q", got)
+	}
+	if f.Mod != "RussianForces" || f.Via != "referrer" {
+		t.Errorf("Failed to open: mod %q via %q", f.Mod, f.Via)
+	}
+	w := find(s, "Wrong GUID/name")
+	if w == nil || w.Mod != "RussianForces" || w.Via != "referrer" {
+		t.Errorf("Wrong GUID/name: %+v", w)
+	}
+}

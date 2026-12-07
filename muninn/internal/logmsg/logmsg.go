@@ -49,12 +49,18 @@ type Group struct {
 	// LoadCounts counts the messages per file being loaded ([0] start-up, [1] running); a group such as "Failed to
 	// open" spans many files.
 	LoadCounts map[string]*[2]int
-	Tag        string // a leading "[Tag]" of the text, as many mods mark their log lines
+	// Referrers are the files the engine loaded right before the file the message is about (a prefab that names a
+	// model or a texture that is missing): the mod that ships the referrer put the reference in (7 December 2026:
+	// "Failed to open" of Assets/Equipment/Warbalt/ArsArmaBelt.xob, named by RussianArmedForces-Core's
+	// Prefabs/EMR/Uniform/Belt_TV145_EMR_base.et). LoadRefs maps a file of LoadCounts (lower case) to its referrer.
+	Referrers []string
+	LoadRefs  map[string]string
+	Tag       string // a leading "[Tag]" of the text, as many mods mark their log lines
 
 	Mod string // addon ID, "vanilla" or "unknown"; set by Summarize
 	Via string // "path" (names the script), "stack" (a deeper stack frame), "addon" ($Addon: prefix), "resource"
 	// (a file of the mod), "tag" (its [Tag] matches the mod's script names), "loading" (only that mod ships the file
-	// being loaded), "" otherwise
+	// being loaded), "referrer" (the file is in no mod; the file that names it is), "" otherwise
 }
 
 // Total is the number of messages of the group.
@@ -80,6 +86,12 @@ type Collector struct {
 	ctxFile string
 	ctxLine int
 	ctxTime time.Time
+	// the last context file that can name other files (a prefab, config, material, layout) and when it came, and
+	// the one of them that named ctxFile
+	ctxContainer     string
+	ctxContainerLine int
+	ctxContainerTime time.Time
+	ctxRef           string
 
 	players map[string]bool // player names from the engine's player lines
 	ids     map[string]bool // identity IDs
@@ -129,7 +141,16 @@ func (c *Collector) Add(e logfile.Entry) {
 	}
 	if e.Level == 0 {
 		if m := loadingRe.FindStringSubmatch(strings.TrimSpace(innerChannelRe.ReplaceAllString(strings.TrimSpace(e.Text), ""))); m != nil {
+			if !strings.EqualFold(m[1], c.ctxFile) {
+				c.ctxRef = ""
+				if c.containerFor(e) && !strings.EqualFold(m[1], c.ctxContainer) {
+					c.ctxRef = c.ctxContainer
+				}
+			}
 			c.ctxFile, c.ctxLine, c.ctxTime = m[1], e.LineNo, e.Time
+			if container(m[1]) {
+				c.ctxContainer, c.ctxContainerLine, c.ctxContainerTime = m[1], e.LineNo, e.Time
+			}
 		}
 	}
 	if !c.running && isRunStart(e) {
@@ -167,9 +188,23 @@ func (c *Collector) Add(e logfile.Entry) {
 		own = true
 	}
 	loading := ""
+	if own && e.Level != 0 && !notLoading[e.Channel] && c.containerFor(e) && !hasFold(g.Resources, c.ctxContainer) {
+		// a message naming a file of its own while a prefab or config loads ("Wrong GUID/name for resource @x in
+		// property y"): that one named it
+		g.Referrers = addUnique(g.Referrers, c.ctxContainer)
+	}
 	if !own && e.Level != 0 && !notLoading[e.Channel] && c.loadingFor(e) {
 		loading = c.ctxFile
 		g.Loading = addUnique(g.Loading, loading)
+		if c.ctxRef != "" {
+			g.Referrers = addUnique(g.Referrers, c.ctxRef)
+			if g.LoadRefs == nil {
+				g.LoadRefs = map[string]string{}
+			}
+			if _, ok := g.LoadRefs[strings.ToLower(loading)]; !ok {
+				g.LoadRefs[strings.ToLower(loading)] = c.ctxRef
+			}
+		}
 		// a run of messages about one file can be long: each one keeps the file open for the next
 		c.ctxLine, c.ctxTime = e.LineNo, e.Time
 	}
@@ -195,6 +230,35 @@ func (c *Collector) Add(e logfile.Entry) {
 			n[0]++
 		}
 	}
+}
+
+// containerExt are the kinds of file that name other files: prefabs, configs, materials, layouts, particle effects.
+var containerExt = map[string]bool{".et": true, ".conf": true, ".ct": true, ".emat": true, ".layout": true, ".ptc": true,
+	".ent": true, ".styles": true, ".imageset": true}
+
+func container(file string) bool {
+	if i := strings.LastIndexByte(file, '.'); i >= 0 {
+		return containerExt[strings.ToLower(file[i:])]
+	}
+	return false
+}
+
+// containerFor tells whether the last container file loaded shortly before e (as loadingFor).
+func (c *Collector) containerFor(e logfile.Entry) bool {
+	if c.ctxContainer == "" || e.LineNo-c.ctxContainerLine > 40 {
+		return false
+	}
+	return !e.HasTime || c.ctxContainerTime.IsZero() || e.Time.Sub(c.ctxContainerTime) <= time.Second
+}
+
+// hasFold tells whether list holds s, case ignored.
+func hasFold(list []string, s string) bool {
+	for _, x := range list {
+		if strings.EqualFold(x, s) {
+			return true
+		}
+	}
+	return false
 }
 
 // notLoading are channels whose messages are not about the file being loaded (script, input, network).
@@ -501,10 +565,28 @@ func attribute(g *Group, ix *modpkg.Index) (mod, via string) {
 			return o[0], "loading"
 		}
 	}
+	// the file is in no mod (missing, or a wrong path): the mod whose file names it
+	if len(g.Paths) == 0 && noOwner(ix, g.Loading) && noOwner(ix, g.Resources) {
+		for _, r := range g.Referrers {
+			if o := ix.Owners(r); len(o) > 0 {
+				return o[len(o)-1], "referrer"
+			}
+		}
+	}
 	if len(g.Paths) > 0 {
 		return "vanilla", ""
 	}
 	return "unknown", ""
+}
+
+// noOwner tells whether no mod ships any of the files.
+func noOwner(ix *modpkg.Index, files []string) bool {
+	for _, f := range files {
+		if len(ix.Owners(f)) > 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // tagOwners finds the mods whose script files start with the tag ("MCF" for MCF_*.c); a tag with "_" that matches

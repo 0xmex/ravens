@@ -9,6 +9,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Fixed
+- Mods split over several archives (`data.pak`, `data001.pak`, ...; BundeswehrMod and 9 more in a 149-mod modset)
+  were read from `data.pak` only, so files in the other archives were "shipped by no mod of the modset". Muninn now
+  reads all of them (`-addons`, the page's mod folder, initcost).
+
+### Added
+- A file in no mod (missing, or a wrong path) is put on the mod whose prefab or config named it, the last one loaded
+  before it: report.txt says "named by <prefab> of <mod>", findings.json `named_by` and `named_by_in`, the message
+  group's mod with `via: referrer` (7 December 2026: ArsArmaBelt.xob, named by a belt prefab of RussianArmedForces-Core).
+
 ## [0.11.13] - 2026-12-07 (disconnects with their causes, chart lines to hide, taller charts)
 
 ### Added

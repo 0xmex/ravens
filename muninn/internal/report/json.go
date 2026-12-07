@@ -106,12 +106,15 @@ type jsonMsg struct {
 }
 
 type jsonLoadErr struct {
-	File    string   `json:"file"`
-	By      []string `json:"by"` // mods that ship it, in load order (empty: no mod of the modset, or mods unknown)
-	Startup int      `json:"startup"`
-	Running int      `json:"running"`
-	Example string   `json:"example"`
-	Line    int      `json:"line"`
+	File string   `json:"file"`
+	By   []string `json:"by"` // mods that ship it, in load order (empty: no mod of the modset, or mods unknown)
+	// NamedBy: when no mod ships it, the prefab or config loaded right before that named it, and the mods that ship that
+	NamedBy   string   `json:"named_by,omitempty"`
+	NamedByIn []string `json:"named_by_in,omitempty"`
+	Startup   int      `json:"startup"`
+	Running   int      `json:"running"`
+	Example   string   `json:"example"`
+	Line      int      `json:"line"`
 }
 
 type jsonPerf struct {
@@ -496,9 +499,13 @@ func (a *Analysis) jsonMessages(red *redactor) *jsonMsgs {
 		if i == a.opts.Messages {
 			break
 		}
-		j.LoadErrors = append(j.LoadErrors, jsonLoadErr{File: red.text(l.File), By: append([]string{}, l.By...),
+		e := jsonLoadErr{File: red.text(l.File), By: append([]string{}, l.By...),
 			Startup: l.Startup, Running: l.Running, Example: red.text(shorten(l.Example.Key, evidenceLen)),
-			Line: l.Example.FirstLine})
+			Line: l.Example.FirstLine}
+		if len(l.RefBy) > 0 {
+			e.NamedBy, e.NamedByIn = red.text(l.Ref), l.RefBy
+		}
+		j.LoadErrors = append(j.LoadErrors, e)
 	}
 	return j
 }
