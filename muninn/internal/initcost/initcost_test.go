@@ -230,6 +230,12 @@ func TestAlone(t *testing.T) {
 	} else if got := strings.Join(needs("TOP", all, pkgs), ","); got != "TOP,CORE" {
 		t.Errorf("needs TOP from -mods TOP: %s", got)
 	}
+	// one load order whatever the list's: needed mods first, otherwise by GUID
+	for _, l := range [][]string{{"TOP", "OTHER", "CORE"}, {"OTHER", "CORE", "TOP"}, {"CORE", "TOP", "OTHER"}} {
+		if got := strings.Join(loadOrder(l, pkgs), ","); got != "CORE,OTHER,TOP" {
+			t.Errorf("loadOrder %v: %s", l, got)
+		}
+	}
 	names := map[string]string{"CORE": "Core", "TOP": "Top", "OTHER": "Other"}
 	van := &run{label: "vanilla", removed: mods, game: startupModule(100, 200, 1000, 500), loadMs: 3000,
 		lim: &limits{Types: 4557, Statics: 774}}

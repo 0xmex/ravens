@@ -330,7 +330,9 @@ func Measure(o Options, w io.Writer) error {
 				// loads them anyway, and without them here a mod counted as needing nothing, its value held
 				// theirs and its own share equalled it (found 7 December 2026 in the community data)
 				targets := mods
-				mods = withNeeded(mods, pkgs)
+				// in a fixed order: the load order changes the values slightly (7 December 2026, RHS and
+				// WCS_Armaments: 2 K static memory and 1 function/type), and the list's order varies from run to run
+				mods = loadOrder(withNeeded(mods, pkgs), pkgs)
 				v.removed = mods
 				version := map[string]string{}
 				for _, p := range pkgs {
@@ -630,6 +632,44 @@ func withNeeded(mods []string, pkgs []modpkg.Package) []string {
 				out = append(out, d)
 			}
 		}
+	}
+	return out
+}
+
+// loadOrder sorts mods into one fixed order: every mod after the mods it needs, otherwise by GUID. A modset's
+// values depend a little on the order the server loads it in (two mods that need each other's nothing, RHS and
+// WCS_Armaments: 2 K static memory and 1 function/type apart, 7 December 2026); a fixed order makes the same
+// modset measure the same in every run, whatever order a list gives.
+func loadOrder(mods []string, pkgs []modpkg.Package) []string {
+	in := map[string]bool{}
+	for _, g := range mods {
+		in[g] = true
+	}
+	rest := append([]string(nil), mods...)
+	sort.Strings(rest)
+	placed := map[string]bool{}
+	var out []string
+	for len(rest) > 0 {
+		next := -1
+		for i, g := range rest {
+			ready := true
+			for _, d := range depsOf(g, pkgs) {
+				if in[d] && !placed[d] {
+					ready = false
+					break
+				}
+			}
+			if ready {
+				next = i
+				break
+			}
+		}
+		if next < 0 {
+			next = 0 // a cycle: the packages contradict each other, take the lowest GUID
+		}
+		placed[rest[next]] = true
+		out = append(out, rest[next])
+		rest = append(rest[:next], rest[next+1:]...)
 	}
 	return out
 }
