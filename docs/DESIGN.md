@@ -413,7 +413,9 @@ Plan (Ben, 6 December 2026):
    missing sets get one start each (`needs-<sha1 of the sorted GUIDs>`). `-read -complete` adds the missing runs to
    an older measurement. Sums of own shares are an estimate (shared generic types are paid once).
    Measured as a whole (Ben, 7 December 2026, 0.11.9): on a server with 146 mods the own shares add up to 4,749 of
-   the 4,557 vanilla leaves, although the server starts. For the exact room `muninn initcost -whole -limits` starts
+   the 4,557 vanilla leaves, although the server starts; measured as a whole the mods take 4,556 (1 free). Static
+   initializers the other way: own shares 457, measured 752 (22 free instead of 317); not explained yet (open: find
+   which mods take more together, e.g. with initcost -limits without -alone on a part of the modset). For the exact room `muninn initcost -whole -limits` starts
    only vanilla and the full modset and writes the modset (GUID, name, version) into initcost.json (`mode: "whole"`,
    `modset`). The page's script budget takes it together with the log and matches the two modsets by GUID: equal is
    measured, up to a fifth different is estimated with the community shares of the difference, another game or mod

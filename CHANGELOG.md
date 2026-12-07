@@ -18,6 +18,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   are matched by GUID: the same modset is measured, a few mods more or fewer are estimated and named, another game
   or mod version asks for a new measurement. The tab explains why and how; so does the admin guide (new section
   "The script budget on Muninn's page"). The measurement stays local, it is not community data.
+- Script budget: added-up figures are marked ≈ and the notes say the sum can be off both ways (on a 146-mod server
+  the static initializers added up to 317 free, measured 22); the tab warns when less than 2 % of a limit is left.
 
 ## [0.11.8] - 2026-12-07 (official addons, any .gproj)
 

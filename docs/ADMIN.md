@@ -407,10 +407,18 @@ of a session take. It works two ways:
 **Added up from the community data (always).** The page takes the modset from the log and looks up each mod in
 the [community data](https://0xmex.github.io/ravens-data/): what that mod adds on its own, measured by admins and
 the measuring workflow with `muninn initcost -alone -limits`. Only that public table is downloaded; the log stays in
-the browser. The sum is a good guide to which mods are heavy, but it is too high for a large modset: mods that use
-the same generic types (`array<ref SCR_AIGroup>`, for example) each count them in their own share, the server
-creates them once. With 146 mods the sum can come out over the limit for a server that starts fine; the page then
-says "under the limit (this server started)" instead of a negative number.
+the browser. The sum is a good guide to which mods are heavy, but for a large modset it can be off both ways:
+
+| 146 mods, game 1.9.0.42 | added up | measured as a whole |
+|---|---|---|
+| functions and generic types (vanilla leaves 4,557) | 4,749 taken, "192 over" | 4,556 taken, 1 free |
+| static initializers (vanilla leaves 774) | 457 taken, 317 free | 752 taken, 22 free |
+
+Functions and generic types come out too high: mods that use the same generic types (`array<ref SCR_AIGroup>`, for
+example) each count them in their own share, the server creates them once. When the sum is over the limit for a
+server that starts, the page says "under the limit (this server started)". Static initializers came out far too low
+on this server, for a reason not known yet (the mods together take more than each alone). So the sum says which mods
+are heavy, not how much room is left.
 
 **Measured as a whole (exact, for your server).** For the real room of your modset, measure it in one piece:
 
@@ -425,7 +433,9 @@ bar.
 
 Why it is worth it:
 - **The real reserve.** Before adding a mod or updating one, you know how much room is left: a mod of 300
-  functions/types fits into 500 free, not into 150. The sum cannot tell you that.
+  functions/types fits into 500 free, not into 150. The sum cannot tell you that: the server above looked like it
+  had 317 static initializers free and had 22, and 1 functions/types slot, so the next mod update that adds a single
+  function stops it from starting. The page warns when less than 2 % are left.
 - **Nothing to keep track of.** The `initcost.json` names the measured mods with their versions, the game version
   and the date. The page compares that list with the mods of the log: the same modset shows the measured value;
   a few mods more or fewer (up to a fifth) show an estimate, the measurement corrected by the community shares of

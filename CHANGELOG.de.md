@@ -19,6 +19,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   geschätzt und genannt, eine andere Spiel- oder Mod-Version verlangt eine neue Messung. Der Tab erklärt, warum und
   wie; ebenso die Admin-Anleitung (neuer Abschnitt „The script budget on Muninn's page“). Die Messung bleibt lokal,
   sie gehört nicht zu den Community-Daten.
+- Script budget: aufaddierte Werte sind mit ≈ markiert, und die Hinweise sagen, dass die Summe in beide Richtungen
+  danebenliegen kann (auf einem Server mit 146 Mods ergaben die Static Initializers 317 frei, gemessen 22); der Tab
+  warnt, wenn von einem Limit weniger als 2 % frei sind.
 
 ## [0.11.8] - 2026-12-07 (offizielle Addons, jede .gproj)
 
