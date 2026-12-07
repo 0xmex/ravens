@@ -84,6 +84,12 @@ const RavensInitcost = (() => {
       meters.append(meter("Functions and generic types", tExplain, fl.functions_types, vl.functions_types),
         meter("Static initializers", sExplain, fl.static_initializers, vl.static_initializers));
     }
+    if (fl.statics_int > 0) {
+      target.append(el("p", "ic-muted", `Static initializers measured with plain int statics (${fmt(fl.statics_int)} of ${fmt(fl.vanilla_statics_int)} free) and converted: ` +
+        "the usual probes ran into the functions/types limit first (every static ref object takes room there too)."));
+    } else if (fl.statics_blocked) {
+      target.append(el("p", "ic-bad", "Static initializers: not measured to their end, the functions/types limit ran out first; the figure is a lower bound."));
+    }
     target.append(meters);
 
     if (data.mode === "alone" && data.vanilla) {

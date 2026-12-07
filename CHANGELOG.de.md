@@ -19,9 +19,16 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   geschätzt und genannt, eine andere Spiel- oder Mod-Version verlangt eine neue Messung. Der Tab erklärt, warum und
   wie; ebenso die Admin-Anleitung (neuer Abschnitt „The script budget on Muninn's page“). Die Messung bleibt lokal,
   sie gehört nicht zu den Community-Daten.
-- Script budget: aufaddierte Werte sind mit ≈ markiert, und die Hinweise sagen, dass die Summe in beide Richtungen
-  danebenliegen kann (auf einem Server mit 146 Mods ergaben die Static Initializers 317 frei, gemessen 22); der Tab
-  warnt, wenn von einem Limit weniger als 2 % frei sind.
+- Script budget: aufaddierte Werte sind mit ≈ markiert, und die Hinweise sagen, bei welchem Limit die Summe zu
+  hoch liegt (Functions und generische Typen); der Tab warnt, wenn von einem Limit weniger als 2 % frei sind.
+
+### Behoben
+- `initcost -limits`: War das Functions/Types-Limit fast voll, lief die Suche nach den Static Initializers in dieses
+  Limit (jedes `static ref`-Objekt belegt dort auch Platz) und zeigte viel zu wenig Platz (ein Server mit 146 Mods:
+  22 frei statt 333). Muninn unterscheidet jetzt die beiden Fehler (der Absturz in `#InitGlobals` steht in
+  `crash.log`) und misst die Static Initializers dann mit einfachen `static int`-Proben erneut, umgerechnet in die
+  übliche Einheit (initcost.json `statics_int`, `vanilla_statics_int`; `statics_blocked`, wenn auch das scheitert).
+  Die Community-Werte behalten ihre Einheit.
 - Seite: Eine `initcost.json`, die nach einem Log gewählt wird, kommt zu den offenen Sitzungen dazu, statt sie zu
   ersetzen (und ein Log nach einer `initcost.json` behält diese), so lassen sich Log und Messung nacheinander wählen.
   Eine `initcost.json` von `-whole` allein zeigt das gemessene Modset und sagt, dass sie zum Log gehört.

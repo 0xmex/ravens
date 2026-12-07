@@ -385,6 +385,15 @@ numbers to compare: how much a mod takes against the room left. A negative share
 happens when it replaces vanilla scripts. The free room with all mods is what a new mod may take; a script-heavy
 mod can take a few hundred of the first limit.
 
+The two limits are not independent: every static variable that holds an object (`static ref array<…>`,
+`static ref SomeClass`) also takes room under the first limit, so mods with many static objects use up both. When
+the first limit is nearly full, Muninn's usual static probes (`static ref array<int>`) run into it before the second
+limit and would show far too little room (a server with 1 left under the first limit: 22 instead of 333). Muninn
+sees which error stopped a probe start (the crash in `#InitGlobals` is named in `crash.log`); when it was the first
+limit, it measures the static initializers again with plain `static int` probes, which take no room there, and
+converts them with the room without mods (`initcost.txt` says "measured with int probes"; initcost.json
+`statics_int`). Measured 7 December 2026: both an int probe and a vector probe gave 57 % taken, the sum 59 %.
+
 What helps: leave out a script-heavy mod (compare with `muninn initcost -limits`), or add a mod that frees part of
 vanilla's share, such as [InitGlobals Budget Fix](https://reforger.armaplatform.com/workshop/B8ED52DBF80F518C) (a
 third-party mod that overrides vanilla scripts; check it after every game update).
@@ -407,18 +416,18 @@ of a session take. It works two ways:
 **Added up from the community data (always).** The page takes the modset from the log and looks up each mod in
 the [community data](https://0xmex.github.io/ravens-data/): what that mod adds on its own, measured by admins and
 the measuring workflow with `muninn initcost -alone -limits`. Only that public table is downloaded; the log stays in
-the browser. The sum is a good guide to which mods are heavy, but for a large modset it can be off both ways:
+the browser. The sum is a good guide to which mods are heavy, but not to how much room is left:
 
 | 146 mods, game 1.9.0.42 | added up | measured as a whole |
 |---|---|---|
-| functions and generic types (vanilla leaves 4,557) | 4,749 taken, "192 over" | 4,556 taken, 1 free |
-| static initializers (vanilla leaves 774) | 457 taken, 317 free | 752 taken, 22 free |
+| functions and generic types (vanilla leaves 4,557) | 4,749 taken, "192 over" | 4,556 taken, **1 free** |
+| static initializers (vanilla leaves 774) | 457 taken, 317 free | 441 taken, 333 free |
 
 Functions and generic types come out too high: mods that use the same generic types (`array<ref SCR_AIGroup>`, for
 example) each count them in their own share, the server creates them once. When the sum is over the limit for a
-server that starts, the page says "under the limit (this server started)". Static initializers came out far too low
-on this server, for a reason not known yet (the mods together take more than each alone). So the sum says which mods
-are heavy, not how much room is left.
+server that starts, the page says "under the limit (this server started)". Static initializers add up closely (two
+halves of this modset, measured each as a whole, were 0 and 13 off their sums). On this server the sum looked like
+192 over the first limit, in truth 1 was left: the next mod update that adds a single function would stop it.
 
 **Measured as a whole (exact, for your server).** For the real room of your modset, measure it in one piece:
 
@@ -434,8 +443,8 @@ bar.
 Why it is worth it:
 - **The real reserve.** Before adding a mod or updating one, you know how much room is left: a mod of 300
   functions/types fits into 500 free, not into 150. The sum cannot tell you that: the server above looked like it
-  had 317 static initializers free and had 22, and 1 functions/types slot, so the next mod update that adds a single
-  function stops it from starting. The page warns when less than 2 % are left.
+  was 192 over the first limit and had 1 left, so the next mod update that adds a single function stops it from
+  starting. The page warns when less than 2 % are left.
 - **Nothing to keep track of.** The `initcost.json` names the measured mods with their versions, the game version
   and the date. The page compares that list with the mods of the log: the same modset shows the measured value;
   a few mods more or fewer (up to a fifth) show an estimate, the measurement corrected by the community shares of

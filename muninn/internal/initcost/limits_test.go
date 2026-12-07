@@ -129,3 +129,16 @@ func TestBuildReport(t *testing.T) {
 func startupModule(files, classes, kb int, compile float64) startup.Module {
 	return startup.Module{Name: "Game", Files: files, Classes: classes, StaticKB: kb, CompileMs: compile}
 }
+
+func TestFailKind(t *testing.T) {
+	for text, want := range map[string]string{
+		"SCRIPT    (E): Too many instructions per function\nSCRIPT    (E): Can't compile \"Game\" script module!": "statics",
+		"Reason: Unknown\nFunction: '#InitGlobals'\nApplication crashed!":                                         "types",
+		"Unable to initialize the game":                                         "",
+		"ENGINE    (E): Application crashed! Generated memory dump: /tmp/x.dmp": "types",
+	} {
+		if got := failKind(text); got != want {
+			t.Errorf("failKind(%q) = %q, want %q", text, got, want)
+		}
+	}
+}

@@ -413,9 +413,16 @@ Plan (Ben, 6 December 2026):
    missing sets get one start each (`needs-<sha1 of the sorted GUIDs>`). `-read -complete` adds the missing runs to
    an older measurement. Sums of own shares are an estimate (shared generic types are paid once).
    Measured as a whole (Ben, 7 December 2026, 0.11.9): on a server with 146 mods the own shares add up to 4,749 of
-   the 4,557 vanilla leaves, although the server starts; measured as a whole the mods take 4,556 (1 free). Static
-   initializers the other way: own shares 457, measured 752 (22 free instead of 317); not explained yet (open: find
-   which mods take more together, e.g. with initcost -limits without -alone on a part of the modset). For the exact room `muninn initcost -whole -limits` starts
+   the 4,557 vanilla leaves, although the server starts; measured as a whole the mods take 4,556 (1 free). The first
+   whole measurement said static initializers 752 taken (22 free) against 457 added up. Analysis (same day): two
+   dependency-closed halves of the modset added up within 13; the last static probe start had crashed in
+   #InitGlobals (named only in crash.log), not "Too many instructions": the static ref array probes take room under
+   the functions/types limit too, so with that limit full the static search measured it instead. Plain int statics
+   (`static int A = Math.AbsInt(i)`) and vector statics take none: 832 of 1936 and 554 of 1290 free, both 43 %, all
+   failures "Too many instructions"; converted 333 of 774 free (sum: 317). Muninn now tells the failures apart
+   (crash.log read too) and, when the types limit stopped the static search, measures it again with int probes and
+   converts with the vanilla rooms of both probes (`statics_int`, `vanilla_statics_int`); the usual probe stays, so
+   community values keep their unit. If even that fails, `statics_blocked` marks a lower bound and the page adds up. For the exact room `muninn initcost -whole -limits` starts
    only vanilla and the full modset and writes the modset (GUID, name, version) into initcost.json (`mode: "whole"`,
    `modset`). The page's script budget takes it together with the log and matches the two modsets by GUID: equal is
    measured, up to a fifth different is estimated with the community shares of the difference, another game or mod

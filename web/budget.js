@@ -190,8 +190,13 @@ const RavensBudget = (() => {
           free += e ? share(e)[l.key] || 0 : 0;
         }
         l.whole = { free, room: w.r.vanilla.limits[l.key], exact: !w.d };
+        // the static probes ran into the functions/types limit first: the measured figure is a lower bound, the
+        // static initializers add up well, so the sum is shown for them
+        if (l.key === "static_initializers" && w.r.full.limits.statics_blocked) l.whole = null;
+        l.blocked = l.key === "static_initializers" && !!w.r.full.limits.statics_blocked;
+        l.viaInt = l.key === "static_initializers" && w.r.full.limits.statics_int > 0;
       }
-    } else for (const l of LIMITS) l.whole = null;
+    } else for (const l of LIMITS) { l.whole = null; l.blocked = false; l.viaInt = false; }
     for (const l of LIMITS) meters.append(meter(l, vanilla[l.key], measured, color, ok));
     target.append(note);
     if (wnote) target.append(wnote);
@@ -217,7 +222,7 @@ const RavensBudget = (() => {
     notes.append(p1);
     if (other.length) notes.append(el("p", "", `${count(other.length, "mod uses", "mods use")} the values of another version of that mod (marked ≈ in the table).`));
     if (unknown.length) notes.append(el("p", "", `The log does not name the versions of ${count(unknown.length, "mod", "mods")}, so the newest measured version is used (marked ≈). Pick the server's mod folder above for the exact versions.`));
-    if (!w) notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs); a mod with a negative share replaces vanilla scripts and frees room. The sum is an estimate that can be off both ways: too high for functions and generic types (shared generic types count once on the server), and for static initializers it was far too low on a large modset (457 added up, 752 measured). For the exact room run muninn initcost -whole -limits on the modset and pick its initcost.json together with the log."));
+    if (!w) notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs); a mod with a negative share replaces vanilla scripts and frees room. The sum is an estimate: for functions and generic types it comes out too high (shared generic types count once on the server; with 146 mods by about 200), static initializers add up closely. For the exact room run muninn initcost -whole -limits on the modset and pick its initcost.json together with the log."));
     target.append(notes);
     if (!w) target.append(explainWhole(rows.length));
     target.append(table(rows, color));
@@ -229,10 +234,10 @@ const RavensBudget = (() => {
     box.open = n >= 40; // a large modset is where the sum is furthest off
     box.append(el("summary", "", "Exact room for your server: measure the modset as a whole"));
     const add = (t) => { const p = el("p", "", ""); p.append(...t); box.append(p); return p; };
-    add(["The bars above add up what each mod takes on its own. That shows which mods are heavy, but the sum is only a guide, ",
-      "and it can be off both ways. Functions and generic types come out too high: mods that use the same generic types count ",
-      "them each, the server creates them once. Static initializers can come out far too low: on a server with 146 mods they ",
-      "added up to 457 of 774, measured as a whole they took 752, leaving 22 instead of 317."]);
+    add(["The bars above add up what each mod takes on its own. That shows which mods are heavy, but for functions and generic ",
+      "types the sum comes out too high: mods that use the same generic types count them each, the server creates them once. ",
+      "On a server with 146 mods the sum was 4,749 of 4,557, measured as a whole the mods took 4,556: 1 left, not \"192 over\". ",
+      "Static initializers add up closely."]);
     add(["For the real reserve, measure your modset in one piece on any machine with the dedicated server ",
       "(the game without mods and your full modset, 15 to 30 minutes, no start per mod):"]);
     box.append(el("pre", "", "muninn initcost -config config.json -whole -limits -runs 1"));
@@ -290,10 +295,16 @@ const RavensBudget = (() => {
     if (other) bar.append(segment("bg-other", (100 * scaled * other) / scale, `other measured mods: own shares ${fmt(other)} (${pct(other, room)})`));
     if (free > 0) bar.append(segment("bg-free", (100 * free) / scale, `free: ${fmt(free)} (${pct(free, room)})`));
     box.append(bar);
-    if (l.whole) {
+    if (l.blocked) {
+      box.append(el("p", "ic-muted ic-small", "Added up, not measured: in the measurement the functions/types limit ran out " +
+        "before this one (every static variable takes room there too), so it could not be measured to its end. Static " +
+        "initializers add up closely, so the sum is shown."));
+    } else if (l.whole) {
+      if (l.viaInt) box.append(el("p", "ic-muted ic-small", "Measured with plain int statics and converted: the usual probes " +
+        "(static ref arrays) ran into the functions/types limit first, because every static ref object takes room there too."));
       if (free < 0) box.append(el("p", "ic-bad", `${fmt(-free)} over the limit.`));
       else if (free < room * 0.02) box.append(el("p", "ic-bad", `Almost full: a mod update or a new mod that adds ${free < 10 ? "a few" : "some"} ${l.key === "functions_types" ? "functions or generic types" : "static initializers"} can stop this server from starting (${l.error}).`));
-      if (Math.abs(scaled - 1) >= 0.005) box.append(el("p", "ic-muted ic-small", `The colored parts are the mods' own shares, scaled to ${Math.round(100 * scaled)} % so they fill what the modset takes as a whole (mods count shared types each, and mods together can take more than alone).`));
+      if (Math.abs(scaled - 1) >= 0.005) box.append(el("p", "ic-muted ic-small", `The colored parts are the mods' own shares, scaled to ${Math.round(100 * scaled)} % so they fill what the modset takes as a whole (mods count shared generic types each, the server once).`));
     } else if (free < 0 && ok) {
       box.append(el("p", "ic-muted ic-small", "The sum is too high: mods that use the same generic types or share code count them each in their own share, " +
         "the server only once. This modset is close to the limit; measure it as a whole (muninn initcost -whole -limits) and pick its initcost.json with the log for the exact room."));

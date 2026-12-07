@@ -40,10 +40,16 @@ type limit int
 const (
 	limitTypes   limit = iota // distinct called functions and generic types (BI ARGF-881), crash in #InitGlobals
 	limitStatics              // static initializers (BI T200535), "Too many instructions per function"
+	// limitStaticsInt measures the static initializers with plain int statics, which take no room under the
+	// functions/types limit (static ref objects do): used when that limit stopped the limitStatics search
+	// (limits.StaticsBlocked), converted to limitStatics units with the vanilla rooms of both. Tested 7 December
+	// 2026, 146 mods: int probes 832 of 1936 free, vector probes 554 of 1290, both 43 %, all failures "Too many
+	// instructions"; the array probe stopped at 22 in #InitGlobals.
+	limitStaticsInt
 )
 
 // limitMax bounds the search (vanilla 1.9: 4557 types, 774 statics on the test server).
-var limitMax = [2]int{16384, 4096}
+var limitMax = [3]int{16384, 4096, 16384}
 
 // probeScript is the probe for n declarations. Types: a new class with an array<ref> of itself (three classes and
 // one generic instantiation each). Statics: a static array with an initializer (constant scalars and strings cost
@@ -54,6 +60,8 @@ func probeScript(l limit, n int) string {
 	for i := 0; i < n; i++ {
 		if l == limitTypes {
 			fmt.Fprintf(&b, "}\nclass RVN_P%d\n{\n\tref array<ref RVN_P%d> m;\n", i, i)
+		} else if l == limitStaticsInt {
+			fmt.Fprintf(&b, "\tstatic int A%d = Math.AbsInt(%d);\n", i, i)
 		} else {
 			fmt.Fprintf(&b, "\tstatic ref array<int> A%d = {%d};\n", i, i)
 		}
@@ -64,10 +72,20 @@ func probeScript(l limit, n int) string {
 
 // limits is a run's headroom, saved as limits.json in the run's folder.
 type limits struct {
-	Types   int    `json:"types"`   // largest probe that started; -1: not even without a probe; limitMax: at least
-	Statics int    `json:"statics"` // the same for static initializers
-	Starts  int    `json:"starts"`
-	Error   string `json:"error,omitempty"`
+	Types   int `json:"types"`   // largest probe that started; -1: not even without a probe; limitMax: at least
+	Statics int `json:"statics"` // the same for static initializers
+	Starts  int `json:"starts"`
+	// StaticsBlocked: the static initializer search stopped at the other limit (a crash in #InitGlobals, not "Too
+	// many instructions per function"): every static variable also takes room under the functions/types limit, so
+	// when that one is nearly full, Statics is only how many more static probes fit before it runs out, a lower
+	// bound of the static initializer room (found 7 December 2026 on a server with 146 mods: 22 "free", in truth
+	// about 300).
+	StaticsBlocked bool `json:"statics_blocked,omitempty"`
+	// With StaticsBlocked: the int probe search (limitStaticsInt) with the mods and without; Statics is then
+	// StaticsInt * vanilla Statics / VanillaInt and StaticsBlocked is cleared.
+	StaticsInt int    `json:"statics_int,omitempty"`
+	VanillaInt int    `json:"vanilla_statics_int,omitempty"`
+	Error      string `json:"error,omitempty"`
 }
 
 // search returns the largest n in [0, max] for which fits is true, starting at hint, and how often it called fits.
@@ -136,9 +154,12 @@ func maxInt(a, b int) int {
 
 // prober starts the server with a probe.
 type prober struct {
-	o      Options
-	dir    string // <out>/probe: holds RavensProbe/ and the profile
-	addons string // the folder the server downloaded the mods into
+	kinds map[int]string // per probe size of the running search: the failure ("types", "statics") of a failed start
+	// the rooms without mods, for the int probe conversion; measured once, when first needed
+	vanStatics, vanInt int
+	o                  Options
+	dir                string // <out>/probe: holds RavensProbe/ and the profile
+	addons             string // the folder the server downloaded the mods into
 }
 
 func newProber(o Options, out string) (*prober, error) {
@@ -243,6 +264,11 @@ func (p *prober) fits(mods []string, l limit, n int, interrupt chan os.Signal) (
 	case "ok":
 		return true, nil
 	case "fail":
+		if p.kinds != nil {
+			// the crash in #InitGlobals is named in crash.log next to console.log, not in console.log
+			crash, _ := os.ReadFile(filepath.Join(filepath.Dir(log), "crash.log"))
+			p.kinds[n] = failKind(text + "\n" + string(crash))
+		}
 		return false, nil
 	}
 	return false, errors.New("the probe start neither finished nor failed in time (log: " + log + ")")
@@ -256,6 +282,18 @@ func probeOutcome(text string) string {
 	case strings.Contains(text, "Can't compile"), strings.Contains(text, "'#InitGlobals'"),
 		strings.Contains(text, "Application crashed"), strings.Contains(text, "Unable to initialize the game"):
 		return "fail"
+	}
+	return ""
+}
+
+// failKind tells which limit a failed probe start ran into: "statics" for the compile error of the static
+// initializers, "types" for the crash in #InitGlobals, "" when the log shows neither.
+func failKind(text string) string {
+	switch {
+	case strings.Contains(text, "Too many instructions per function"):
+		return "statics"
+	case strings.Contains(text, "'#InitGlobals'"), strings.Contains(text, "Application crashed"):
+		return "types" // the crash after the scripts compiled (its crash.log names #InitGlobals)
 	}
 	return ""
 }
@@ -292,8 +330,12 @@ func (p *prober) measure(mods []string, hint limits, interrupt chan os.Signal) l
 		if l == limitStatics {
 			h = hint.Statics
 		}
+		p.kinds = map[int]string{}
 		n, calls, err := search(func(n int) (bool, error) { return p.fits(mods, l, n, interrupt) }, h, limitMax[l])
 		res.Starts += calls
+		if l == limitStatics && err == nil && p.kinds[n+1] == "types" {
+			res.StaticsBlocked = true
+		}
 		if err != nil {
 			res.Error = err.Error()
 			return res
@@ -304,7 +346,47 @@ func (p *prober) measure(mods []string, hint limits, interrupt chan os.Signal) l
 			res.Statics = n
 		}
 	}
+	if len(mods) == 0 {
+		p.vanStatics = res.Statics
+	}
+	if res.StaticsBlocked {
+		if err := p.statInt(mods, &res, interrupt); err != nil {
+			res.Error = err.Error()
+		}
+	}
 	return res
+}
+
+// statInt measures the static initializers of a blocked search again with int probes, and converts.
+func (p *prober) statInt(mods []string, res *limits, interrupt chan os.Signal) error {
+	run := func(ms []string, l limit, hint int) (int, error) {
+		p.kinds = map[int]string{}
+		n, calls, err := search(func(n int) (bool, error) { return p.fits(ms, l, n, interrupt) }, hint, limitMax[l])
+		res.Starts += calls
+		return n, err
+	}
+	var err error
+	if p.vanStatics == 0 {
+		if p.vanStatics, err = run(nil, limitStatics, 774); err != nil {
+			return err
+		}
+	}
+	if p.vanInt == 0 {
+		if p.vanInt, err = run(nil, limitStaticsInt, 1936); err != nil {
+			return err
+		}
+	}
+	n, err := run(mods, limitStaticsInt, res.Statics*5/2+64)
+	if err != nil {
+		return err
+	}
+	if n < 0 || p.vanInt <= 0 {
+		return nil // over the limit or no room even without mods: keep the blocked value
+	}
+	res.StaticsInt, res.VanillaInt = n, p.vanInt
+	res.Statics = (n*p.vanStatics + p.vanInt/2) / p.vanInt
+	res.StaticsBlocked = false
+	return nil
 }
 
 func saveLimits(dir string, l limits) error {
@@ -357,6 +439,15 @@ func limitsTable(w io.Writer, runs []*run, names map[string]string) {
 	p("    %s", headroom(full.lim.Types, vanillaOf(vanilla, limitTypes), limitTypes))
 	p("  static initializers (\"Too many instructions per function\" when exceeded):")
 	p("    %s", headroom(full.lim.Statics, vanillaOf(vanilla, limitStatics), limitStatics))
+	if full.lim.StaticsInt > 0 {
+		p("    (measured with int probes, %d of %d free, converted: the usual probes ran into the functions/types limit", full.lim.StaticsInt, full.lim.VanillaInt)
+		p("     first, every static ref object takes room there too)")
+	}
+	if full.lim.StaticsBlocked {
+		p("    ! not the static initializer limit: the probes ran into the functions/types limit first (a crash in")
+		p("      #InitGlobals; every static variable takes room there too). The room for static initializers is larger;")
+		p("      the shares per mod below are not exact for them. Add up the mods' own shares (community data) instead.")
+	}
 	type row struct {
 		label  string
 		types  int

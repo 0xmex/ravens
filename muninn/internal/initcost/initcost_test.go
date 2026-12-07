@@ -238,7 +238,7 @@ func TestAlone(t *testing.T) {
 	}
 	m := rep.Mods[0]
 	if m.GUID != "TOP" || m.Version != "2.1" || m.Files != 30 || m.Classes != 60 || m.StaticKB != 100 ||
-		m.CompileMs != 200 || m.LoadMs != 100 || m.Limits == nil || *m.Limits != (Limits{157, 4}) {
+		m.CompileMs != 200 || m.LoadMs != 100 || m.Limits == nil || *m.Limits != (Limits{Types: 157, Statics: 4}) {
 		t.Errorf("TOP %+v %+v", m, m.Limits)
 	}
 	if len(m.Needs) != 1 || m.Needs[0] != (Dep{"CORE", "Core", "1.0"}) {

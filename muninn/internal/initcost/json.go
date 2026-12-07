@@ -64,6 +64,13 @@ type Totals struct {
 type Limits struct {
 	Types   int `json:"functions_types"`
 	Statics int `json:"static_initializers"`
+	// StaticsBlocked (free room only): the functions/types limit ran out before the static initializers did, so
+	// Statics is a lower bound (limits.StaticsBlocked)
+	StaticsBlocked bool `json:"statics_blocked,omitempty"`
+	// StaticsInt, VanillaInt: Statics was measured with int probes (StaticsInt of VanillaInt free) and converted,
+	// because the usual probes ran into the functions/types limit (limits.StaticsInt)
+	StaticsInt int `json:"statics_int,omitempty"`
+	VanillaInt int `json:"vanilla_statics_int,omitempty"`
 }
 
 // Noise: differences in this range mean nothing.
@@ -198,7 +205,7 @@ func buildReport(scenario string, runs []*run, names map[string]string, pkgs []m
 			m.CompileMs = r1(g.base.game.CompileMs - r.game.CompileMs - g.cDrift)
 			m.LoadMs = r1(g.base.loadMs - r.loadMs - g.lDrift)
 			if fullLim != nil && fullLim.Types >= 0 && fullLim.Statics >= 0 && r.lim != nil && r.lim.Error == "" {
-				m.Limits = &Limits{r.lim.Types - fullLim.Types, r.lim.Statics - fullLim.Statics}
+				m.Limits = &Limits{Types: r.lim.Types - fullLim.Types, Statics: r.lim.Statics - fullLim.Statics}
 			}
 		}
 		rep.Mods = append(rep.Mods, m)
@@ -210,7 +217,7 @@ func limitsOf(l *limits) *Limits {
 	if l == nil {
 		return nil
 	}
-	return &Limits{l.Types, l.Statics}
+	return &Limits{Types: l.Types, Statics: l.Statics, StaticsBlocked: l.StaticsBlocked, StaticsInt: l.StaticsInt, VanillaInt: l.VanillaInt}
 }
 
 func r1(x float64) float64 {

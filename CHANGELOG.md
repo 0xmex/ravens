@@ -18,8 +18,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   are matched by GUID: the same modset is measured, a few mods more or fewer are estimated and named, another game
   or mod version asks for a new measurement. The tab explains why and how; so does the admin guide (new section
   "The script budget on Muninn's page"). The measurement stays local, it is not community data.
-- Script budget: added-up figures are marked ≈ and the notes say the sum can be off both ways (on a 146-mod server
-  the static initializers added up to 317 free, measured 22); the tab warns when less than 2 % of a limit is left.
+- Script budget: added-up figures are marked ≈ and the notes say for which limit the sum is too high (functions and
+  generic types); the tab warns when less than 2 % of a limit is left.
+
+### Fixed
+- `initcost -limits`: with the functions/types limit nearly full, the static initializer search ran into that limit
+  (every `static ref` object takes room there too) and showed far too little room (a 146-mod server: 22 free instead
+  of 333). Muninn now tells the two failures apart (the crash in `#InitGlobals` is named in `crash.log`) and then
+  measures the static initializers again with plain `static int` probes, converted to the usual unit
+  (initcost.json `statics_int`, `vanilla_statics_int`; `statics_blocked` when even that fails). Community values
+  keep their unit.
 - Page: an `initcost.json` picked after a log is added to the open sessions instead of replacing them (and a log
   picked after an `initcost.json` keeps it), so log and measurement can be picked one after the other. An
   `initcost.json` of `-whole` on its own lists the measured modset and says to pick it with the log.

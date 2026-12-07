@@ -1361,7 +1361,7 @@ func aloneShare(r, v *run) *Limits {
 	if r.lim == nil || r.lim.Error != "" || v.lim == nil || v.lim.Error != "" || r.lim.Types < 0 || r.lim.Statics < 0 {
 		return nil
 	}
-	return &Limits{v.lim.Types - r.lim.Types, v.lim.Statics - r.lim.Statics}
+	return &Limits{Types: v.lim.Types - r.lim.Types, Statics: v.lim.Statics - r.lim.Statics}
 }
 
 // setKey identifies a set of mods, in any order.
@@ -1437,7 +1437,7 @@ func ownShare(r, v *run, runs []*run) *Share {
 	s := &Share{Files: r.game.Files - b.game.Files, Classes: r.game.Classes - b.game.Classes,
 		StaticKB: r.game.StaticKB - b.game.StaticKB}
 	if r.lim != nil && r.lim.Error == "" && b.lim != nil && b.lim.Error == "" && r.lim.Types >= 0 && r.lim.Statics >= 0 {
-		s.Limits = &Limits{b.lim.Types - r.lim.Types, b.lim.Statics - r.lim.Statics}
+		s.Limits = &Limits{Types: b.lim.Types - r.lim.Types, Statics: b.lim.Statics - r.lim.Statics}
 	}
 	return s
 }
