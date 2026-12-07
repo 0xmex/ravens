@@ -6,12 +6,20 @@
 const RavensBudget = (() => {
   const INDEX = "https://0xmex.github.io/ravens-data/data/index.json";
   const DATA = "https://0xmex.github.io/ravens-data/";
+  const GUIDE = "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#script-limits-too-many-instructions-per-function-and-crashes-in-initglobals";
+  // what a server over each limit logs (docs/DESIGN.md "Script limits"; Muninn's findings script_limit_crash and
+  // init_budget_exceeded)
   const LIMITS = [
     { key: "functions_types", title: "Functions and generic types",
-      explain: "Every script function and every generic type use (array<…>, map<…>) of all mods shares one budget." },
+      explain: "Every called script function and every generic type (array<…>, map<…>) of the game and all mods share one budget.",
+      over: "Over it, the scripts compile, then the server crashes while setting them up:",
+      error: "SCRIPT (E): Virtual Machine Exception … Function: '#InitGlobals'",
+      after: "The file in the stack trace only came last; it is not the cause." },
     { key: "static_initializers", title: "Static initializers",
-      explain: "Static variables with an initial value (and static arrays) of all mods share a second, smaller budget; " +
-        "when it runs out, the server crashes in #InitGlobals." },
+      explain: "Static variables with an initial value (and static arrays) of the game and all mods share a second, smaller budget.",
+      over: "Over it, the Game script module does not compile and the server does not start:",
+      error: "SCRIPT (E): Too many instructions per function",
+      after: "The files these lines name only came after the budget ran out; they are not the cause." },
   ];
   const COLORED = 7; // series colors --s1..--s7; the rest is "other mods"
   // the game's own addons (data = ArmaReforger.gproj, core): always loaded, their scripts are in the room the game
@@ -72,7 +80,8 @@ const RavensBudget = (() => {
     head.append(el("h2", "", "Script budget"));
     const intro = el("p", "ic-muted");
     intro.append("What the mods of this session take under the two script limits all scripts of a server share, from the ",
-      link(DATA, "community data"), " (each mod measured with muninn initcost -alone -limits). Only that public table is downloaded.");
+      link(DATA, "community data"), " (each mod measured with muninn initcost -alone -limits). Only that public table is downloaded. ",
+      link(GUIDE, "What are the script limits?"));
     head.append(intro);
     target.append(head);
     if (!modset.length) {
@@ -159,6 +168,9 @@ const RavensBudget = (() => {
   function meter(l, room, measured, color) {
     const box = el("div", "ic-meter");
     box.append(el("h3", "", l.title), el("p", "ic-muted", l.explain));
+    const over = el("p", "ic-muted ic-small bg-over");
+    over.append(l.over, " ", el("code", "", l.error), ". ", l.after);
+    box.append(over);
     const take = measured.map((r) => ({ r, v: r.values[l.key] || 0 }));
     const sum = take.reduce((a, t) => a + t.v, 0);
     const free = room - sum;

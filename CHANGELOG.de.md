@@ -9,6 +9,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Script budget: Jedes Limit nennt den Fehler, den ein Server darüber loggt, und ein Link führt zur Erklärung im
+  Admin-Leitfaden. Der Absturz in `#InitGlobals` gehört zu Functions/Types, nicht zu den Static Initializers, wie
+  die erste Fassung schrieb.
+
 ### Behoben
 - Script budget: Die eigenen Addons des Spiels (core, data) zählen nicht mehr als ungemessene Mods; ihre Scripts
   stecken schon im Platz, den das Spiel lässt.

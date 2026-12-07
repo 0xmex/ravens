@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- Script budget: each limit says which error a server over it logs, and a link leads to the explanation in the
+  admin guide. The crash in `#InitGlobals` belongs to functions/types, not to static initializers as the first
+  version said.
+
 ### Fixed
 - Script budget: the game's own addons (core, data) are no longer counted as mods without a measurement; their
   scripts are part of the room the game leaves.

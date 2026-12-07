@@ -230,3 +230,4 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .bg-all { margin-top: 1rem; }
 .bg-all summary { cursor: pointer; font-weight: 600; margin-bottom: .5rem; }
 #budget.rv-chart { font: inherit; } /* rv-chart only for the series colors of chart.css */
+.bg-over code { white-space: normal; overflow-wrap: anywhere; }
