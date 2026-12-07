@@ -97,9 +97,18 @@ func loadDir(dir string) (Package, bool) {
 		defer f.Close()
 		sd = f
 	}
-	if f, err := os.Open(filepath.Join(dir, "data.pak")); err == nil {
+	if f, err := os.Open(filepath.Join(dir, PakName(0))); err == nil {
 		defer f.Close()
-		p, err := Load(g, sd, f)
+		paks := []io.ReaderAt{f}
+		for n := 1; n < maxPaks; n++ {
+			more, err := os.Open(filepath.Join(dir, PakName(n)))
+			if err != nil {
+				break
+			}
+			defer more.Close()
+			paks = append(paks, more)
+		}
+		p, err := Load(g, sd, paks...)
 		return p, err == nil
 	}
 	// a project folder (e.g. Huginn loaded unpacked from -addonsDir): its files lie in the folder

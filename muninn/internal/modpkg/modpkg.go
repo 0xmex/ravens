@@ -107,18 +107,35 @@ type serverData struct {
 	} `json:"revision"`
 }
 
-// Load reads one package. serverData and pakFile may be nil (then name, version or scripts stay empty and Problem
-// says why); a broken ServerData.json or data.pak is noted in Problem, not returned as an error.
-func Load(gproj io.Reader, serverDataFile io.Reader, pakFile io.ReaderAt) (Package, error) {
+// PakName is the name of a package's n-th archive: data.pak, then data001.pak, data002.pak, ... A large mod is split
+// over several (BundeswehrMod: data.pak and data001.pak, 7 December 2026); its files are in all of them.
+func PakName(n int) string {
+	if n == 0 {
+		return "data.pak"
+	}
+	return fmt.Sprintf("data%03d.pak", n)
+}
+
+// maxPaks bounds the archives looked for: PakName(1) .. PakName(maxPaks-1).
+const maxPaks = 1000
+
+// Load reads one package. serverData may be nil and paks empty (then name, version or scripts stay empty and Problem
+// says why); paks are its archives in order (data.pak, data001.pak, ...). A broken ServerData.json or archive is noted
+// in Problem, not returned as an error.
+func Load(gproj io.Reader, serverDataFile io.Reader, paks ...io.ReaderAt) (Package, error) {
 	return load(gproj, serverDataFile, func() ([]string, string) {
-		if pakFile == nil {
+		if len(paks) == 0 || paks[0] == nil {
 			return nil, "no data.pak"
 		}
-		files, err := pak.Files(pakFile)
-		if err != nil {
-			return nil, "data.pak: " + err.Error()
+		var all []string
+		for i, f := range paks {
+			files, err := pak.Files(f)
+			if err != nil {
+				return all, PakName(i) + ": " + err.Error()
+			}
+			all = append(all, files...)
 		}
-		return files, ""
+		return all, ""
 	})
 }
 

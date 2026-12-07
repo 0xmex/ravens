@@ -66,3 +66,40 @@ func TestOtherGprojName(t *testing.T) {
 		t.Errorf("dirs: %+v", p)
 	}
 }
+
+// A large mod is split over several archives (BundeswehrMod: data.pak and data001.pak, 7 December 2026): the files
+// of all of them belong to it, picked as files and read from a folder.
+func TestSplitPackage(t *testing.T) {
+	files := []File{
+		file("BigMod_AAAA00000000000A/addon.gproj", []byte(gproj)),
+		file("BigMod_AAAA00000000000A/ServerData.json", []byte(serverDataJSON)),
+		file("BigMod_AAAA00000000000A/data.pak", pakWith("scripts/Game/A.c")),
+		file("BigMod_AAAA00000000000A/data001.pak", pakWith("scripts/Game/B.c", "Prefabs/Items/BWAR_Radio.et")),
+	}
+	check := func(how string, p Package) {
+		if len(p.Scripts) != 2 {
+			t.Errorf("%s: scripts %v", how, p.Scripts)
+		}
+		if o := NewIndex([]Package{p}).Owners("Prefabs/Items/BWAR_Radio.et"); len(o) != 1 {
+			t.Errorf("%s: the prefab in data001.pak has no owner: %v", how, o)
+		}
+	}
+	pkgs := FromFiles(files, []string{"AAAA00000000000A"})
+	if len(pkgs) != 1 {
+		t.Fatalf("%d packages", len(pkgs))
+	}
+	check("files", pkgs[0])
+
+	dir := t.TempDir()
+	for _, f := range files {
+		b, _ := io.ReadAll(io.NewSectionReader(f.R, 0, f.Size))
+		p := path.Join(dir, f.Path)
+		os.MkdirAll(path.Dir(p), 0o755)
+		os.WriteFile(p, b, 0o644)
+	}
+	p, ok := LoadDir(path.Join(dir, "BigMod_AAAA00000000000A"))
+	if !ok {
+		t.Fatal("LoadDir failed")
+	}
+	check("folder", p)
+}

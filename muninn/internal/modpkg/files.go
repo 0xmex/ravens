@@ -70,8 +70,16 @@ func loadFiles(dir, gprojName string, files []File, byPath map[string]File) (Pac
 	if f, ok := at("ServerData.json"); ok {
 		sd = reader(f)
 	}
-	if f, ok := at("data.pak"); ok {
-		p, err := Load(reader(g), sd, f.R)
+	if f, ok := at(PakName(0)); ok {
+		paks := []io.ReaderAt{f.R}
+		for n := 1; n < maxPaks; n++ {
+			more, ok := at(PakName(n))
+			if !ok {
+				break
+			}
+			paks = append(paks, more.R)
+		}
+		p, err := Load(reader(g), sd, paks...)
 		return p, err == nil
 	}
 	prefix := dir + "/"
