@@ -124,6 +124,9 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected ref HGN_EventCounter m_Events;
 	protected ref HGN_ClientHub m_Clients;
 
+#ifdef HGN_NETCAL
+	protected ref HGN_NetCal m_NetCal = new HGN_NetCal();
+#endif
 #ifdef HGN_TEST
 	protected ref HGN_TestStall m_TestStall;
 	protected ref array<AIAgent> m_aTestAgents = {};
@@ -236,6 +239,9 @@ class HGN_FrameSamplerSystem : GameSystem
 		}
 		float ms = now - m_iLastTick;
 		m_iLastTick = now;
+#ifdef HGN_NETCAL
+		m_NetCal.ServerTick(now);
+#endif
 
 		m_iSecondFrames++;
 		m_fSecondMs += ms;

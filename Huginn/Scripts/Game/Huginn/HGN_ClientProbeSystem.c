@@ -41,6 +41,9 @@ class HGN_ClientProbeSystem : GameSystem
 
 	protected float m_fSecondMs;
 	protected int m_iSecondFrames;
+#ifdef HGN_NETCAL
+	protected ref HGN_NetCal m_NetCal = new HGN_NetCal();
+#endif
 
 	//------------------------------------------------------------------------------------------------
 	override static void InitInfo(WorldSystemInfo outInfo)
@@ -75,6 +78,9 @@ class HGN_ClientProbeSystem : GameSystem
 		}
 		float ms = now - m_iLastTick;
 		m_iLastTick = now;
+#ifdef HGN_NETCAL
+		m_NetCal.ClientTick(now);
+#endif
 		if (now - m_iFirstTick < HGN_WARMUP_MS)
 			return;
 
