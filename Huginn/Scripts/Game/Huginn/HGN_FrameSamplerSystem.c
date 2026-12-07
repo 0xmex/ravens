@@ -2,7 +2,7 @@
 //! console.log.
 //!
 //! Lines (read by Muninn, format version HGN_FORMAT):
-//!   HGN 1 start version=0.11.13
+//!   HGN 1 start version=0.11.14
 //!   HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0     (once per loaded addon, after the start line)
 //!   HGN 1 server name="My Server"     (once, after the first minute line that finds the name)
 //!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432] ev=spawn:12,death:3
@@ -41,7 +41,7 @@
 //! The system must be listed in Configs/Systems/ChimeraSystemsConfig.conf (override in this addon).
 class HGN_FrameSamplerSystem : GameSystem
 {
-	protected static const string HGN_VERSION = "0.11.13";
+	protected static const string HGN_VERSION = "0.11.14";
 	protected static const int HGN_FORMAT = 1;
 
 	//! Frames of this length or more count as long frames and as hitch-length frames, in ms.

@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.14] - 2026-12-07 (Berichte für Mod-Autoren, Reiter Dependencies, geteilte Mod-Pakete)
+
 ### Behoben
 - Mods, die auf mehrere Archive verteilt sind (`data.pak`, `data001.pak`, ...; BundeswehrMod und 9 weitere in einem
   Modset mit 149 Mods), wurden nur aus `data.pak` gelesen; Dateien der anderen Archive galten als „shipped by no mod

@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.14] - 2026-12-07 (reports for mod authors, Dependencies tab, split mod packages)
+
 ### Fixed
 - Mods split over several archives (`data.pak`, `data001.pak`, ...; BundeswehrMod and 9 more in a 149-mod modset)
   were read from `data.pak` only, so files in the other archives were "shipped by no mod of the modset". Muninn now
