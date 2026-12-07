@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.13] - 2026-12-07 (Verbindungsabbrüche mit Ursachen, ausblendbare Linien, höhere Diagramme)
+
 ### Hinzugefügt
 - Verbindungsabbrüche: Muninn liest die RPL-Zeilen der Engine und führt jede beendete Spielerverbindung als
   Timeout, Verlassen oder Beenden durch den Server (Kick, Bann, Fehler, mit den Codes der Engine), jeweils mit Round

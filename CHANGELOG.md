@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.13] - 2026-12-07 (disconnects with their causes, chart lines to hide, taller charts)
+
 ### Added
 - Disconnects: Muninn reads the engine's RPL lines and lists every player connection that ended as a timeout, a
   leave or an end by the server (kick, ban, error, with the engine's codes), each with its connection's round trip
