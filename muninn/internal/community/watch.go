@@ -2,6 +2,7 @@ package community
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -31,9 +32,13 @@ type Group struct {
 
 // Plan is what data watch found.
 type Plan struct {
-	Watched int      `json:"watched"`
-	Due     int      `json:"due"`
-	Groups  []Group  `json:"groups"`
+	Watched int     `json:"watched"`
+	Due     int     `json:"due"`
+	Groups  []Group `json:"groups"`
+	// LeftOut: due mods not planned because a mod they need is not on the Workshop any more (its own page is gone,
+	// while the pages of the mods that need it still list it): the server cannot download it, so the measurement
+	// would fail. They come back by themselves once their author drops or replaces that mod.
+	LeftOut []string `json:"left_out,omitempty"`
 	Errors  []string `json:"errors,omitempty"`
 }
 
@@ -105,6 +110,22 @@ func Watch(c *workshop.Client, wl Watchlist, idx []IndexEntry, game string, all 
 		bytes int64
 	}
 	var dues []due
+	gone := map[string]bool{} // needed mods checked: true when their page is gone
+	isGone := func(g string) (bool, error) {
+		if v, ok := gone[g]; ok {
+			return v, nil
+		}
+		_, err := c.Mod(g)
+		if errors.Is(err, workshop.ErrNotFound) {
+			gone[g] = true
+			return true, nil
+		}
+		if err != nil {
+			return false, err // not cached: a failed lookup is no verdict
+		}
+		gone[g] = false
+		return false, nil
+	}
 	for _, g := range order {
 		m, err := c.Mod(g)
 		if err != nil {
@@ -118,6 +139,13 @@ func Watch(c *workshop.Client, wl Watchlist, idx []IndexEntry, game string, all 
 			bytes += d.Size
 		}
 		if !all && game != "" && known(game, m.GUID, m.Version, needs) != "" {
+			continue
+		}
+		if why, err := neededGone(m, isGone); err != nil {
+			p.Errors = append(p.Errors, err.Error())
+		} else if why != "" {
+			p.LeftOut = append(p.LeftOut, fmt.Sprintf("%s (%s): %s", m.Name, m.GUID, why))
+			fmt.Fprintf(log, "left out: %s (%s): %s\n", m.Name, m.GUID, why)
 			continue
 		}
 		dues = append(dues, due{m, bytes})
@@ -172,6 +200,24 @@ func Watch(c *workshop.Client, wl Watchlist, idx []IndexEntry, game string, all 
 	}
 	flush()
 	return p
+}
+
+// neededGone tells which mods m needs are not on the Workshop any more, "" when none.
+func neededGone(m workshop.Mod, isGone func(string) (bool, error)) (string, error) {
+	var miss []string
+	for _, d := range m.Deps {
+		g, err := isGone(d.GUID)
+		if err != nil {
+			return "", err
+		}
+		if g {
+			miss = append(miss, d.Name+" ("+d.GUID+")")
+		}
+	}
+	if len(miss) == 0 {
+		return "", nil
+	}
+	return "needs " + strings.Join(miss, ", ") + ", not on the Workshop any more", nil
 }
 
 // ReadWatchlist reads watchlist.json.

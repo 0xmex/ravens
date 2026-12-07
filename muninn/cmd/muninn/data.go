@@ -167,7 +167,8 @@ func dataWatch(watchlist, indexPath, game string, all bool, out string, w io.Wri
 		return err
 	}
 	b = append(b, '\n')
-	fmt.Fprintf(log, "game %s: %d mods watched, %d due, %d groups, %d errors\n", game, p.Watched, p.Due, len(p.Groups), len(p.Errors))
+	fmt.Fprintf(log, "game %s: %d mods watched, %d due, %d groups, %d left out, %d errors\n", game, p.Watched, p.Due,
+		len(p.Groups), len(p.LeftOut), len(p.Errors))
 	for _, e := range p.Errors {
 		fmt.Fprintln(log, "  error:", e)
 	}
