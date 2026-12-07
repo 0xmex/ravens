@@ -86,8 +86,20 @@ function status(text, error = false) {
 }
 
 async function start(list) {
+  // picking only initcost.json files adds them to the logs already open (and only logs keeps the initcost.json
+  // files), so a log and its measurement can be picked one after the other
+  const json = list.filter((x) => x.file.name.toLowerCase().endsWith(".json"));
+  const keepSessions = json.length === list.length && sessions.length > 0;
+  const keepInitcosts = json.length === 0 && initcosts.length > 0;
+  const oldSessions = sessions, oldInitcosts = initcosts, oldView = $("view").value;
   sessions = addFiles(list);
-  cache = new Map();
+  if (keepSessions) {
+    sessions = oldSessions;
+    initcosts = [...oldInitcosts.filter((o) => !initcosts.some((n) => n.name === o.name)), ...initcosts];
+  } else if (keepInitcosts) {
+    initcosts = oldInitcosts;
+  }
+  if (!keepSessions) cache = new Map();
   document.body.classList.add("has-result");
   $("result").hidden = false;
   $("report").textContent = "";
@@ -100,6 +112,12 @@ async function start(list) {
   if (sessions.length > 1) view.add(new Option(`Comparison of ${sessions.length} sessions`, "compare"));
   sessions.forEach((s, i) => view.add(new Option(`#${i + 1} ${s.name}`, String(i))));
   initcosts.forEach((s, i) => view.add(new Option(`Init cost: ${s.name}`, `ic${i}`)));
+  if (keepSessions && [...view.options].some((o) => o.value === oldView) && !oldView.startsWith("ic")) {
+    view.value = oldView; // stay on the session: the Script budget tab now uses the added measurement
+    await show(view.value);
+    status(`Added ${json.map((x) => x.file.name).join(", ")}: the Script budget tab uses it if it measured this modset; the menu above shows it on its own.`);
+    return;
+  }
   await show(view.value);
 }
 

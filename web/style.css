@@ -237,3 +237,4 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .bg-explain summary { cursor: pointer; font-weight: 600; }
 .bg-explain pre { margin: 0.4rem 0; padding: 0.4rem 0.6rem; overflow-x: auto; background: var(--code-bg, rgba(127,127,127,0.12)); border-radius: 4px; }
 .bg-whole { margin: 0.6rem 0 1rem; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent, #1f6fd1); }
+.ic-whole-hint { margin: 1rem 0; padding: 0.5rem 0.8rem; border-left: 3px solid var(--accent); }

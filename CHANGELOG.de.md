@@ -22,6 +22,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 - Script budget: aufaddierte Werte sind mit ≈ markiert, und die Hinweise sagen, dass die Summe in beide Richtungen
   danebenliegen kann (auf einem Server mit 146 Mods ergaben die Static Initializers 317 frei, gemessen 22); der Tab
   warnt, wenn von einem Limit weniger als 2 % frei sind.
+- Seite: Eine `initcost.json`, die nach einem Log gewählt wird, kommt zu den offenen Sitzungen dazu, statt sie zu
+  ersetzen (und ein Log nach einer `initcost.json` behält diese), so lassen sich Log und Messung nacheinander wählen.
+  Eine `initcost.json` von `-whole` allein zeigt das gemessene Modset und sagt, dass sie zum Log gehört.
 
 ## [0.11.8] - 2026-12-07 (offizielle Addons, jede .gproj)
 

@@ -20,6 +20,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   "The script budget on Muninn's page"). The measurement stays local, it is not community data.
 - Script budget: added-up figures are marked ≈ and the notes say the sum can be off both ways (on a 146-mod server
   the static initializers added up to 317 free, measured 22); the tab warns when less than 2 % of a limit is left.
+- Page: an `initcost.json` picked after a log is added to the open sessions instead of replacing them (and a log
+  picked after an `initcost.json` keeps it), so log and measurement can be picked one after the other. An
+  `initcost.json` of `-whole` on its own lists the measured modset and says to pick it with the log.
 
 ## [0.11.8] - 2026-12-07 (official addons, any .gproj)
 

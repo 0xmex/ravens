@@ -59,13 +59,14 @@ const RavensInitcost = (() => {
       return;
     }
     const head = el("div", "ic-head");
-    head.append(el("h2", "", "Init cost per mod"));
+    const whole = data.mode === "whole";
+    head.append(el("h2", "", whole ? "Modset measured as a whole" : "Init cost per mod"));
     const facts = [
       data.game_version && `game ${data.game_version}`,
       data.engine_build && `engine ${data.engine_build}`,
       data.platform && `server ${data.platform}`,
       data.date && `measured ${data.date}`,
-      `${data.mods.length} mods`,
+      `${(whole && data.modset ? data.modset : data.mods).length} mods`,
       `muninn ${data.version}`,
     ].filter(Boolean);
     head.append(el("p", "ic-muted", facts.join(" · ")));
@@ -101,6 +102,15 @@ const RavensInitcost = (() => {
         ".";
       target.append(p);
     }
+    if (whole) {
+      // -whole measures no mod on its own: list the measured modset, and say where the split per mod is shown
+      const hint = el("p", "ic-whole-hint");
+      hint.append("This measurement has no values per mod: it is the exact room your modset leaves. Pick it together with " +
+        "the server's console.log (or add the log now with the buttons above); the Script budget tab of that session then " +
+        "shows this measured room and splits it into the mods with the community data.");
+      target.append(hint, modsetTable(data.modset || []));
+      return;
+    }
     target.append(table(data));
     const note = el("p", "ic-muted");
     note.textContent = (data.mode === "alone"
@@ -113,6 +123,28 @@ const RavensInitcost = (() => {
       "the machine (compile and load in ms); grey ones are within the noise of repeated starts. Static K is the script " +
       "module's static memory. Units and method: see the admin guide.";
     target.append(note);
+  }
+
+  function modsetTable(modset) {
+    const wrap = el("details", "bg-all");
+    wrap.open = true;
+    wrap.append(el("summary", "", `The ${fmt(modset.length)} mods measured`));
+    const box = el("div", "ic-table-wrap");
+    const t = el("table", "ic-table");
+    const head = el("tr");
+    for (const h of ["Mod", "Version", "GUID"]) head.append(el("th", "", h));
+    const thead = el("thead");
+    thead.append(head);
+    const body = el("tbody");
+    for (const m of [...modset].sort((a, b) => (a.name || a.guid).localeCompare(b.name || b.guid))) {
+      const tr = el("tr");
+      tr.append(el("td", "ic-name", m.name || m.guid), el("td", "", m.version || "–"), el("td", "ic-muted", m.guid));
+      body.append(tr);
+    }
+    t.append(thead, body);
+    box.append(t);
+    wrap.append(box);
+    return wrap;
   }
 
   const columns = [
