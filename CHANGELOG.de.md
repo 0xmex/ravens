@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.9] - 2026-12-07 (Modset als Ganzes gemessen, Static-Initializer-Fix, entfernte Workshop-Mods)
+
 ### Hinzugefügt
 - `muninn initcost -whole`: startet nur das Spiel ohne Mods und das ganze Modset (kein Start je Mod); mit `-limits`
   misst es den genauen Platz, den das Modset unter beiden Script-Limits lässt. initcost.json nennt jetzt das

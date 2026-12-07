@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.9] - 2026-12-07 (modset measured as a whole, static initializer fix, removed Workshop mods)
+
 ### Added
 - `muninn initcost -whole`: starts only the game without mods and the full modset (no start per mod); with `-limits`
   it measures the exact room the modset leaves under both script limits. initcost.json now names the measured modset
