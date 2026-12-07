@@ -25,4 +25,19 @@ class HGN_SettingsSubMenu : SCR_SettingsSubMenuBase
 			"SendPerf"));
 		LoadSettings();
 	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Also keeps the choice in Huginn's own file (HGN_ClientSettings: the game drops the module outside Huginn).
+	override protected void OnMenuItemChanged(SCR_SettingsBindingBase binding)
+	{
+		super.OnMenuItemChanged(binding);
+		HGN_ClientSettings.SaveFile();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	override void OnTabHide()
+	{
+		super.OnTabHide();
+		HGN_ClientSettings.SaveFile();
+	}
 }

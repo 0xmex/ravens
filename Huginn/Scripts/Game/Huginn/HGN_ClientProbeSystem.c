@@ -67,6 +67,7 @@ class HGN_ClientProbeSystem : GameSystem
 	override event protected void OnInit()
 	{
 		m_iMinuteLow = -1;
+		HGN_ClientSettings.Restore();
 	}
 
 	//------------------------------------------------------------------------------------------------
