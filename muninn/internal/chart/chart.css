@@ -78,6 +78,14 @@
 .k7 { color: var(--s7); stroke: var(--s7); } .k8 { color: var(--s8); stroke: var(--s8); }
 .f1 { fill: var(--s1); } .f2 { fill: var(--s2); } .f3 { fill: var(--s3); } .f4 { fill: var(--s4); }
 .f5 { fill: var(--s5); } .f6 { fill: var(--s6); } .f7 { fill: var(--s7); } .f8 { fill: var(--s8); }
+/* slot 9: grey, for what is ordinary (a player leaving) */
+.k9 { color: var(--rv-ink-2); stroke: var(--rv-ink-2); } .f9 { fill: var(--rv-ink-2); }
+/* a line's name in the legend: a button that hides and shows the line */
+.rv-toggle { font: inherit; background: none; border: 1px solid transparent; border-radius: 4px; padding: 0 .3rem; cursor: pointer; }
+.rv-toggle:hover { border-color: var(--rv-line, #8884); }
+.rv-toggle:focus-visible { outline: 2px solid var(--s1); outline-offset: 1px; }
+.rv-toggle.rv-off { opacity: .45; text-decoration: line-through; }
+.rv-small { font-size: .8em; padding: 0 .45rem; }
 .rv-events h3 { font-size: 1rem; margin: 1rem 0 .4rem; }
 .rv-events { overflow-x: auto; }
 .rv-events table { border-collapse: collapse; width: 100%; min-width: 40rem; }

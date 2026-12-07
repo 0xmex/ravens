@@ -4,7 +4,7 @@
 "use strict";
 (function (global) {
   const SVGNS = "http://www.w3.org/2000/svg";
-  const PANEL_H = 130; // plot height per chart
+  const HEIGHTS = [["small", 130], ["medium", 200], ["large", 300]]; // plot height per chart, chosen above the charts
   const LANE_ROW = 16; // height of one event row
   const PAD_L = 132; // room for the y axis labels and the event lane names
   const PAD_R = 16;
@@ -44,6 +44,9 @@
     ["left", "leaves", 2],
     ["client", "client stutter", 5],
     ["netwide", "players lagging at once", 3],
+    ["disc_timeout", "connection timed out", 8],
+    ["disc_server", "ended by the server (kick, ban, error)", 2],
+    ["disc_left", "player left", 9],
   ];
   const KIND = Object.fromEntries(KINDS.map(([id, label, slot]) => [id, { label, slot }]));
 
@@ -131,11 +134,12 @@
       return;
     }
     const multiDay = new Date(tl.start).getUTCDate() !== new Date(tl.end).getUTCDate() || tl.end - tl.start > 86400000;
-    const state = { t0: tl.start, t1: Math.max(tl.end, tl.start + 60000), kinds: new Set(), mod: "", minN: 0, lines: true };
+    const state = { t0: tl.start, t1: Math.max(tl.end, tl.start + 60000), kinds: new Set(), mod: "", minN: 0, lines: true,
+      hidden: new Set(), h: 200 };
     for (const s of tl.series) s.gap = gapOf(s.points);
     const present = KINDS.filter(([id]) => tl.events.some((e) => e.kind === id));
     // Messages and minute counts are many: start with the rare, telling kinds on.
-    for (const [id] of present) if (["hitch", "alert", "budget", "exception"].includes(id)) state.kinds.add(id);
+    for (const [id] of present) if (["hitch", "alert", "budget", "exception", "disc_timeout", "disc_server"].includes(id)) state.kinds.add(id);
     const mods = [...new Set(tl.events.map((e) => e.mod).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
     // Controls, one row above the charts.
@@ -179,11 +183,16 @@
     linesBox.type = "checkbox"; linesBox.checked = true;
     linesBox.addEventListener("change", () => { state.lines = linesBox.checked; draw(); });
     linesLab.append(linesBox, document.createTextNode(" event lines in the charts"));
-    filt.append(minLab, linesLab);
+    const hLab = el("label", "", "chart height ");
+    const hSel = el("select");
+    for (const [name, px] of HEIGHTS) hSel.add(new Option(name, String(px), false, px === state.h));
+    hSel.addEventListener("change", () => { state.h = Number(hSel.value); draw(); });
+    hLab.append(hSel);
+    filt.append(minLab, linesLab, hLab);
     controls.append(range, filt, kindBox);
     root.append(controls);
     if (tl.notes) for (const n of tl.notes) root.append(el("p", "rv-note", n));
-    root.append(el("p", "rv-hint", "Drag across a chart to zoom in; hover for the values of every chart at that time."));
+    root.append(el("p", "rv-hint", "Drag across a chart to zoom in; hover for the values of every chart at that time; click a line's name to hide or show it."));
 
     const stack = el("div", "rv-stack");
     root.append(stack);
@@ -237,20 +246,33 @@
       }
 
       for (const c of tl.charts) {
-        const series = tl.series.filter((s) => s.chart === c.id);
+        const all = tl.series.filter((s) => s.chart === c.id);
+        const series = all.filter((s) => !state.hidden.has(s.id));
         const box = el("div", "rv-panel");
         const head = el("div", "rv-head");
         head.append(el("span", "rv-title", c.title), el("span", "rv-sub", `(${c.unit})`));
-        if (series.length >= MANY) {
-          head.append(el("span", "rv-sub", `${series.length} lines (${series.map((s) => s.label).join(", ")}); hover for the highest`));
-        } else if (series.length > 1) {
-          for (const s of series) {
-            const item = el("span", "rv-legend");
+        if (all.length > 1) {
+          // every line can be hidden and shown again; with many lines also all at once
+          if (all.length >= MANY) {
+            head.append(el("span", "rv-sub", `${series.length} of ${all.length} lines; hover for the highest`));
+            for (const [label, hide] of [["all", false], ["none", true]]) {
+              const b = el("button", "rv-button rv-small", label);
+              b.type = "button";
+              b.addEventListener("click", () => { for (const s of all) hide ? state.hidden.add(s.id) : state.hidden.delete(s.id); draw(); });
+              head.append(b);
+            }
+          }
+          for (const s of all) {
+            const item = el("button", "rv-legend rv-toggle" + (state.hidden.has(s.id) ? " rv-off" : ""));
+            item.type = "button";
+            item.setAttribute("aria-pressed", String(!state.hidden.has(s.id)));
+            item.title = state.hidden.has(s.id) ? "show this line" : "hide this line";
             item.append(el("span", `rv-line k${slot(s.id)}`), document.createTextNode(s.label));
+            item.addEventListener("click", () => { state.hidden.has(s.id) ? state.hidden.delete(s.id) : state.hidden.add(s.id); draw(); });
             head.append(item);
           }
-        } else if (series.length === 1) {
-          head.append(el("span", "rv-sub", series[0].label));
+        } else if (all.length === 1) {
+          head.append(el("span", "rv-sub", all[0].label));
         }
         box.append(head);
         // A lone burst (a flood at shutdown, say) would flatten everything else: above four times the 99th
@@ -266,7 +288,7 @@
         if (vals.length >= 20 && p99 > 0 && top > 4 * p99) { top = p99 * 1.5; cut = true; }
         const ticks = niceTicks(top, 3);
         const yTop = ticks[ticks.length - 1];
-        const H = PANEL_H;
+        const H = state.h;
         const y = (v) => 6 + H - (Math.min(v, yTop) / yTop) * H;
         const s = svg("svg", { width, height: H + 12, role: "img", "aria-label": c.title }, "rv-svg");
         for (const v of ticks) {
