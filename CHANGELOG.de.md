@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.18] - 2026-12-08 (selbst prüfen)
+
 ### Hinzugefügt
 - Webseite: ein Kasten „Don't trust us: check it yourself“ unter der Dateiauswahl: der Offline-Test, was der
   Netzwerk-Tab des Browsers zeigt und wie man prüft, dass die Seite der Code auf GitHub ist.

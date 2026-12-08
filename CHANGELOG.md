@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.18] - 2026-12-08 (check it yourself)
+
 ### Added
 - Web page: a box "Don't trust us: check it yourself" under the pickers: the offline test, what the browser's network
   tab shows, and how to check that the page is the code on GitHub.
