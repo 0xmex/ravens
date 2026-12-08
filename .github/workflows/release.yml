@@ -35,6 +35,9 @@ jobs:
       - name: test
         working-directory: muninn
         run: |
+          # the OIDC variables of id-token: write push Go's wasm runner over its length limit for command line and
+          # environment; this step does not need them (the attest step still has them)
+          unset ACTIONS_ID_TOKEN_REQUEST_TOKEN ACTIONS_ID_TOKEN_REQUEST_URL
           go vet ./...
           go test ./...
           PATH="$(go env GOROOT)/lib/wasm:$PATH" GOOS=js GOARCH=wasm go test ./internal/...
