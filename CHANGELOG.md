@@ -12,6 +12,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Added
+- `muninn data withdraw -mod <GUID>` takes back one mod's submissions from an issue and keeps the issue's other
+  mods; in ravens-data as `/withdraw <GUID> <reason>`.
 - Web page: a server's `config.json` opens **Measure modset** (only the mod list is read, in the browser): a
   button opens a filled-in measurement request in ravens-data, the `muninn initcost` command can be copied, and
   "Measure on this server" waits for the `muninn-measure` add-on. The Script budget tab requests the versions the

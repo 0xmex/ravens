@@ -19,7 +19,7 @@ const dataUsage = `usage: muninn data check <initcost.json | issue body>
        muninn data add -data <folder> -by <login> [-issue N] [-reply <file>] <initcost.json | issue body>
        muninn data index -data <folder>
        muninn data built-for -data <folder>
-       muninn data withdraw -data <folder> -issue N -reason <text> [-reply <file>]
+       muninn data withdraw -data <folder> -issue N [-mod <GUID>] -reason <text> [-reply <file>]
        muninn data watch -watchlist <file> -index <index.json> [-queue <requests.json> [-rules <rules.json>]]
                          [-game <version>] [-all] [-o <plan.json>]
        muninn data request -index <index.json> -queue <requests.json> [-rules <rules.json>] -by <login> -issue N
@@ -29,7 +29,7 @@ const dataUsage = `usage: muninn data check <initcost.json | issue body>
 Community data (github.com/ravens-arma/ravens-data): check a measurement of muninn initcost -alone -limits, or file it
 into the data folder. The input is initcost.json or an issue body that carries it. With -reply, the text for the
 issue (what was filed, or what is wrong) is written to that file; add exits with status 3 when the measurement
-cannot be filed. withdraw takes back every submission of an issue (maintainer only, via the /withdraw comment):
+cannot be filed. withdraw takes back every submission of an issue, or with -mod one mod's (maintainer only, via the /withdraw comment):
 they stay in the history and count nothing. built-for fills in, from the Workshop, the game version each measured
 mod version was published for (where missing). watch (for the measuring workflow) resolves a watchlist on the
 Workshop and plans the mods whose current versions the data lacks, in groups for one runner each; body writes the
@@ -54,6 +54,7 @@ func runData(args []string, w io.Writer) error {
 	issue := fs.Int("issue", 0, "the issue the measurement came with")
 	reply := fs.String("reply", "", "write the reply for the issue (Markdown) to this file")
 	reason := fs.String("reason", "", "withdraw: why the submissions are taken back")
+	mod := fs.String("mod", "", "withdraw: only this mod's submissions (GUID), the issue's other mods stay")
 	watchlist := fs.String("watchlist", "", "watch: the watchlist (JSON)")
 	indexPath := fs.String("index", "", "watch: the data's index.json")
 	game := fs.String("game", "", "watch: the game version to plan for (default: the newest in the index)")
@@ -82,7 +83,7 @@ func runData(args []string, w io.Writer) error {
 		if *dir == "" {
 			return errors.New("give -data")
 		}
-		res, err := community.Withdraw(*dir, *issue, *reason, time.Now().UTC().Format("2006-01-02"))
+		res, err := community.Withdraw(*dir, *issue, *mod, *reason, time.Now().UTC().Format("2006-01-02"))
 		if err != nil {
 			if werr := writeReply("Nothing was withdrawn: " + err.Error() + "\n"); werr != nil {
 				return werr

@@ -678,10 +678,16 @@ func Known(idx []IndexEntry, onlyConfirmed bool) func(game, guid, version string
 }
 
 // Withdraw marks every submission that came with issue as withdrawn, with the maintainer's reason, and rewrites
-// the entries and the index. A withdrawn submission stays in the history and counts nothing.
-func Withdraw(dir string, issue int, reason, today string) ([]Result, error) {
+// the entries and the index. A withdrawn submission stays in the history and counts nothing. With mod (a GUID),
+// only that mod's submissions from the issue are withdrawn and the issue's other mods stay (a value one run got
+// wrong, as Bundeswehr Equipment before Muninn 0.11.12 fixed the load order).
+func Withdraw(dir string, issue int, mod, reason, today string) ([]Result, error) {
 	if issue <= 0 {
 		return nil, errors.New("give the issue the measurement came with")
+	}
+	mod = strings.ToUpper(strings.TrimSpace(mod))
+	if mod != "" && !guidRe.MatchString(mod) {
+		return nil, fmt.Errorf("%q is no mod GUID (16 hex digits)", mod)
 	}
 	if reason = strings.TrimSpace(reason); !plainText(reason, 300) {
 		return nil, errors.New("give a reason (one line, at most 300 characters)")
@@ -699,6 +705,9 @@ func Withdraw(dir string, issue int, reason, today string) ([]Result, error) {
 		var f File
 		if err := json.Unmarshal(b, &f); err != nil {
 			return nil, fmt.Errorf("%s: %w", p, err)
+		}
+		if mod != "" && f.GUID != mod {
+			continue
 		}
 		changed := false
 		for i := range f.Entries {
@@ -727,6 +736,9 @@ func Withdraw(dir string, issue int, reason, today string) ([]Result, error) {
 		}
 	}
 	if len(out) == 0 {
+		if mod != "" {
+			return nil, fmt.Errorf("no submission of %s from issue #%d (or it is withdrawn already)", mod, issue)
+		}
 		return nil, fmt.Errorf("no submission from issue #%d (or all of them are withdrawn already)", issue)
 	}
 	return out, Index(dir)

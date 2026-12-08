@@ -12,6 +12,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- `muninn data withdraw -mod <GUID>` zieht die Messungen einer Mod aus einem Issue zurück und lässt die übrigen
+  Mods des Issues stehen; in ravens-data als `/withdraw <GUID> <Grund>`.
 - Webseite: Die `config.json` eines Servers öffnet **Measure modset** (gelesen wird nur die Mod-Liste, im
   Browser): ein Knopf öffnet eine ausgefüllte Messanfrage in ravens-data, der `muninn initcost`-Befehl lässt sich
   kopieren, und „Measure on this server“ wartet auf das Add-on `muninn-measure`. Der Script-Budget-Tab fragt die

@@ -246,6 +246,30 @@ func TestKnownConfirmed(t *testing.T) {
 	}
 }
 
+func TestWithdrawMod(t *testing.T) {
+	dir := t.TempDir()
+	if _, err := Add(dir, measurement(), 1, "alice", "2026-12-07"); err != nil {
+		t.Fatal(err)
+	}
+	m := measurement()
+	guid := m.Mods[0].GUID
+	if _, err := Withdraw(dir, 1, "zz", "bad order", "2026-12-09"); err == nil {
+		t.Error("a mod that is no GUID should fail")
+	}
+	if _, err := Withdraw(dir, 1, "BBBB00000000000B", "bad order", "2026-12-09"); err == nil {
+		t.Error("a mod the issue did not measure should fail")
+	}
+	res, err := Withdraw(dir, 1, strings.ToLower(guid), "measured in a random load order", "2026-12-09")
+	if err != nil || len(res) != 1 || res[0].GUID != guid || res[0].Status != Withdrawn {
+		t.Fatalf("withdraw %s: %v %+v", guid, err, res)
+	}
+	// the issue's other submissions (the start without mods) stay
+	b, _ := os.ReadFile(filepath.Join(dir, "vanilla.json"))
+	if strings.Contains(string(b), "withdrawn") {
+		t.Error("vanilla was withdrawn too")
+	}
+}
+
 func TestWithdraw(t *testing.T) {
 	dir := t.TempDir()
 	if _, err := Add(dir, measurement(), 1, "alice", "2026-12-07"); err != nil {
@@ -256,18 +280,18 @@ func TestWithdraw(t *testing.T) {
 	if res, err := Add(dir, other, 2, "github-actions[bot]", "2026-12-08"); err != nil || res[1].Status != Differs {
 		t.Fatalf("bot submission: %v %+v", err, res)
 	}
-	res, err := Withdraw(dir, 2, "measured with a Muninn bug (#9)", "2026-12-09")
+	res, err := Withdraw(dir, 2, "", "measured with a Muninn bug (#9)", "2026-12-09")
 	if err != nil || len(res) != 2 || res[1].Status != Submitted {
 		t.Fatalf("withdraw #2: %v %+v", err, res)
 	}
-	if _, err := Withdraw(dir, 2, "again", "2026-12-09"); err == nil {
+	if _, err := Withdraw(dir, 2, "", "again", "2026-12-09"); err == nil {
 		t.Error("withdrawing twice should fail")
 	}
-	if _, err := Withdraw(dir, 1, "", "2026-12-09"); err == nil {
+	if _, err := Withdraw(dir, 1, "", "", "2026-12-09"); err == nil {
 		t.Error("withdrawing without a reason should fail")
 	}
 	// all of a key's submissions withdrawn: status withdrawn, measured again by -skip-known
-	if _, err := Withdraw(dir, 1, "wrong game version", "2026-12-09"); err != nil {
+	if _, err := Withdraw(dir, 1, "", "wrong game version", "2026-12-09"); err != nil {
 		t.Fatal(err)
 	}
 	f, _ := os.Open(filepath.Join(dir, "index.json"))
