@@ -1,6 +1,6 @@
 TITEL
 ----------------------------------------------------------------------
-Huginn (Ravens) Server Monitor
+Huginn - Ravens Server Monitor
 
 
 KURZBESCHREIBUNG (Summary)
