@@ -53,11 +53,19 @@ and the token is never put in the environment the mod code's process inherits. T
   from `compose.yml` (its subnet shown by `docker network inspect <project>_measure`), for example:
 
   ```sh
-  # allow DNS and the internet, drop everything into private ranges (adjust the subnet)
-  iptables -I DOCKER-USER -s 172.20.0.0/16 -d 10.0.0.0/8     -j DROP
-  iptables -I DOCKER-USER -s 172.20.0.0/16 -d 172.16.0.0/12  -j DROP
-  iptables -I DOCKER-USER -s 172.20.0.0/16 -d 192.168.0.0/16 -j DROP
+  # the measure network's subnet, e.g. 172.20.0.0/16
+  NET=$(docker network inspect <project>_measure -f '{{(index .IPAM.Config 0).Subnet}}')
+  # drop everything into private ranges ...
+  iptables -I DOCKER-USER -s "$NET" -d 10.0.0.0/8     -j DROP
+  iptables -I DOCKER-USER -s "$NET" -d 172.16.0.0/12  -j DROP
+  iptables -I DOCKER-USER -s "$NET" -d 192.168.0.0/16 -j DROP
+  # ... but its own network (Docker's networks are in 172.16.0.0/12: without this line muninn-web no longer reaches
+  # muninn-measure); -I puts it first
+  iptables -I DOCKER-USER -s "$NET" -d "$NET" -j RETURN
   ```
+
+  The rules are lost at a reboot: put them where your system keeps its firewall (iptables-persistent, a systemd
+  unit). The internet stays reachable for steamcmd and the Workshop.
 
 - **Reach.** Give muninn-measure no published port (the `compose.yml` does not): the page reaches it only through
   muninn-web. Keep the token long and secret; put muninn-web behind HTTPS when the page faces the internet.
