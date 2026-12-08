@@ -16,9 +16,12 @@ documentation: [ADMIN.md](ADMIN.md); changes per release: [CHANGELOG.md](../CHAN
 2026): the Reforger version the release is built for, then a release counter from 0 that starts again with each
 new Reforger version. The first public release is 1.9.0, then 1.9.1, 1.9.2 and so on; for Reforger 1.10 the
 next is 1.10.0. `0.x.y` during development. Huginn and Muninn
-share one version number and are released together (Huginn's start line and `muninn version` show it). Every
-release gets a tag `v<version>` and a section in `CHANGELOG.md` and `CHANGELOG.de.md`. Huginn's line format has its
-own number (`HGN 1`), raised only when a change would break older Muninn versions.
+have their own versions since 8 December 2026 (until 0.11.20 they shared one): Muninn changes often (analysis,
+page, advice), Huginn only when the mod changes, and each Huginn release means a Workshop update for every server.
+Huginn's start line and `muninn version` show the versions. Every release gets a tag `muninn-v<version>` or
+`huginn-v<version>` and a section `[Muninn x.y.z]` or `[Huginn x.y.z]` in `CHANGELOG.md` and `CHANGELOG.de.md`.
+The contract between both is Huginn's line format, which has its own number (`HGN 1`), raised only when a change
+would break older Muninn versions; Muninn keeps reading every format it knows.
 
 ## Goal
 

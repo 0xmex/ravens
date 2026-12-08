@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.11.20)
+# Ravens: admin guide
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -11,6 +11,9 @@ installation needed; check it against `SHA256SUMS`, or its GitHub-signed build p
 `gh attestation verify <file> --repo ravens-arma/ravens`. The files are not code-signed, so Windows SmartScreen and macOS
 Gatekeeper may warn on first start. To build it yourself, see the [README](../README.md). The easiest way needs no
 download at all: **https://ravens-arma.github.io/ravens/** runs Muninn in the browser (see below).
+
+Huginn and Muninn have their own versions: update Muninn whenever you like, it reads the lines of every Huginn
+(format `HGN 1`). Huginn gets a new version only when the mod changes; its changelog section says what changed.
 
 ## 1. Server start parameters
 
@@ -627,7 +630,7 @@ What follows for reading the report:
 6. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
    minute costs frame time for every line.
 
-## Known limits of 0.11.20
+## Known limits
 
 - Start-up costs per mod: `muninn initcost` needs a local dedicated server; on a rented server only by comparing
   sessions (see "Finding a heavy mod"). Its world load per mod is rough (hundreds of ms of noise); files, classes

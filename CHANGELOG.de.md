@@ -4,10 +4,17 @@ Alle nennenswerten Änderungen an Ravens stehen hier.
 Das Format folgt [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionen: `<Reforger-Major>.<Reforger-Minor>.<Release>` ab der ersten öffentlichen Version (1.9.0), der
 Release-Zähler beginnt mit jeder Reforger-Version bei 0; `0.x.y` während der Entwicklung.
-Huginn (Mod) und Muninn (Analyse-Programm) haben eine gemeinsame Versionsnummer und erscheinen zusammen.
+Huginn (Mod) und Muninn (Analyse-Programm) haben seit dem 8. Dezember 2026 eigene Versionen: Ein Abschnitt
+`[Muninn x.y.z]` oder `[Huginn x.y.z]` gehört zum Release dieses Teils. Jedes Muninn liest jedes Huginn mit demselben
+Zeilenformat (`HGN 1`). Bis 0.11.20 hatten beide eine gemeinsame Nummer (Abschnitte `[x.y.z]`).
 Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
+
+### Geändert
+- Huginn und Muninn haben eigene Versionen und Releases (Tags `muninn-v…` und `huginn-v…`): Ein Muninn-Release
+  braucht kein Workshop-Update von Huginn, und Huginn bekommt nur dann eine neue Version, wenn sich die Mod ändert.
+  Muninn liest jedes Huginn mit Zeilenformat 1.
 
 ## [0.11.20] - 2026-12-08 (umgezogen zu ravens-arma)
 

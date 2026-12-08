@@ -1,16 +1,50 @@
-# On a tag v<version>: test, build Muninn for five platforms and the web page, publish the GitHub release with the
-# changelog section, and deploy the page to GitHub Pages.
+# Huginn and Muninn have their own versions (Ben, 8 December 2026).
+# On a tag muninn-v<version>: test, build Muninn for five platforms and the web page, publish the GitHub release with
+# the changelog section, and deploy the page to GitHub Pages.
+# On a tag huginn-v<version>: check the version and publish a GitHub release with Huginn's changelog section (the mod
+# itself goes to the Workshop from the Workbench). It is never marked latest: ravens-data downloads Muninn from the
+# latest release.
 name: release
 
 on:
   push:
-    tags: ["v*"]
+    tags: ["muninn-v*", "huginn-v*"]
 
 permissions:
   contents: read
 
 jobs:
+  huginn:
+    if: startsWith(github.ref_name, 'huginn-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: check version and changelogs, publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#huginn-v}"
+          grep -q "HGN_VERSION = \"$v\"" Huginn/Scripts/Game/Huginn/HGN_FrameSamplerSystem.c || { echo "HGN_VERSION is not $v"; exit 1; }
+          grep -q "^## \[Huginn $v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section Huginn $v"; exit 1; }
+          grep -q "^## \[Huginn $v\]" CHANGELOG.de.md || { echo "CHANGELOG.de.md has no section Huginn $v"; exit 1; }
+          {
+            echo "**Huginn** is the server mod: get it from the Arma Reforger Workshop. It needs no update of Muninn,"
+            echo "and every Muninn reads it ([admin guide](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/ADMIN.md))."
+            echo
+            echo "## Changes"
+            awk -v h="Huginn $v" 'index($0, "## [" h "]") == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md
+            echo
+            echo "## Änderungen (Deutsch)"
+            awk -v h="Huginn $v" 'index($0, "## [" h "]") == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.de.md
+          } > notes.md
+          cat notes.md
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --latest=false \
+            --title "Huginn $v" --notes-file notes.md
+
   build:
+    if: startsWith(github.ref_name, 'muninn-v')
     runs-on: ubuntu-latest
     # id-token and attestations: GitHub signs a build provenance (Sigstore) for every release file and every file of
     # the web page, so anyone can check with `gh attestation verify` that a file was built by this workflow from the
@@ -27,11 +61,10 @@ jobs:
           cache-dependency-path: muninn/go.mod
       - name: check version and changelogs
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${GITHUB_REF_NAME#muninn-v}"
           grep -q "const Version = \"$v\"" muninn/internal/report/report.go || { echo "report.Version is not $v"; exit 1; }
-          grep -q "HGN_VERSION = \"$v\"" Huginn/Scripts/Game/Huginn/HGN_FrameSamplerSystem.c || { echo "HGN_VERSION is not $v"; exit 1; }
-          grep -q "^## \[$v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section $v"; exit 1; }
-          grep -q "^## \[$v\]" CHANGELOG.de.md || { echo "CHANGELOG.de.md has no section $v"; exit 1; }
+          grep -q "^## \[Muninn $v\]" CHANGELOG.md || { echo "CHANGELOG.md has no section Muninn $v"; exit 1; }
+          grep -q "^## \[Muninn $v\]" CHANGELOG.de.md || { echo "CHANGELOG.de.md has no section Muninn $v"; exit 1; }
       - name: test
         working-directory: muninn
         run: |
@@ -44,7 +77,7 @@ jobs:
           ../tools/web-parity.sh
       - name: build
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${GITHUB_REF_NAME#muninn-v}"
           mkdir -p dist/release
           cd muninn
           for t in windows/amd64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
@@ -58,7 +91,7 @@ jobs:
           cd dist/release && sha256sum muninn-* > SHA256SUMS && cat SHA256SUMS
       - name: release notes
         run: |
-          v="${GITHUB_REF_NAME#v}"
+          v="${GITHUB_REF_NAME#muninn-v}"
           {
             echo "**Muninn in the browser:** https://ravens-arma.github.io/ravens/ (your logs stay in the browser)."
             echo
@@ -75,10 +108,10 @@ jobs:
             echo "[Deutsch](https://github.com/ravens-arma/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.de.md)"
             echo
             echo "## Changes"
-            awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md
+            awk -v h="Muninn $v" 'index($0, "## [" h "]") == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md
             echo
             echo "## Änderungen (Deutsch)"
-            awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.de.md
+            awk -v h="Muninn $v" 'index($0, "## [" h "]") == 1 {f=1; next} /^## \[/ {f=0} f' CHANGELOG.de.md
           } > dist/notes.md
           cat dist/notes.md
       - name: attest build provenance
@@ -112,7 +145,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Ravens ${GITHUB_REF_NAME#v}" --notes-file dist/notes.md dist/release/*
+            --latest --title "Muninn ${GITHUB_REF_NAME#muninn-v}" --notes-file dist/notes.md dist/release/*
 
   pages:
     needs: build

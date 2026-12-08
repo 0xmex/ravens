@@ -14,10 +14,12 @@
   Huginn on the Workshop, entered there as a custom license).
 - Versioning (Ben, 6 December 2026): `<Reforger major>.<Reforger minor>.<release>`, the release counter starting at 0
   for each Reforger version; first public release 1.9.0 (then 1.9.1, ...; Reforger 1.10 gives 1.10.0). `0.x.y`
-  until then. Huginn and Muninn share one
-  number (`HGN_VERSION` in `HGN_FrameSamplerSystem.c`, `version` in `muninn/cmd/muninn/main.go`). Update
-  `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at the
-  latest; tag `v<version>`, no tag without the German section. Release notes and announcements carry both changelogs, English
+  until then. Huginn and Muninn have their own versions since 8 December 2026 (Ben: no Workshop update for every
+  Muninn change): Muninn's is `report.Version` in `muninn/internal/report/report.go`, Huginn's `HGN_VERSION` in
+  `HGN_FrameSamplerSystem.c`, raised only when the mod changes. Their only contract is the line format `HGN n`.
+  Update `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at
+  the latest; a release moves its part's entries from Unreleased into `## [Muninn x.y.z] - date` or
+  `## [Huginn x.y.z] - date`; tag `muninn-v<version>` or `huginn-v<version>`, no tag without the German section. Release notes and announcements carry both changelogs, English
   and German (Ben, 6 December 2026); the release workflow puts both sections into the GitHub release.
 - Own Git repo (`main`), ignored by the outer `~/arma` repo. Hosted on GitHub in the org `ravens-arma` (moved from
   Ben's account `0xmex` on 8 December 2026, with Arma 4 in mind): `ravens-arma/ravens` (Huginn and Muninn together,
@@ -181,6 +183,8 @@
   build with `go build -o muninn ./cmd/muninn` (Windows: `GOOS=windows GOARCH=amd64`). Binaries are git-ignored.
   Shared report code lives in `internal/report` (reads `io.Reader` only, no `os`); `cmd/muninn-web` is the
   WebAssembly build for the page in `web/`. Also run `GOOS=js GOARCH=wasm go vet ./...` and `tools/web-parity.sh`.
-  Releases: bump `report.Version` and `HGN_VERSION`, both changelogs, then tag `v<version>` and push it; GitHub
-  Actions builds the binaries, the page (GitHub Pages) and the release. Do not build releases by hand any more.
+  Releases: Muninn: bump `report.Version`, both changelogs, tag `muninn-v<version>` and push it; GitHub Actions
+  builds the binaries, the page (GitHub Pages) and the release (marked latest: ravens-data downloads Muninn from
+  it). Huginn: bump `HGN_VERSION`, both changelogs, tag `huginn-v<version>`; the workflow publishes a release with
+  the notes only, never latest; the mod goes to the Workshop from the Workbench. Do not build releases by hand any more.
   Test fixtures are hand-written lines in the tests, never copies of real logs.
