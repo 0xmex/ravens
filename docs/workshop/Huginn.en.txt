@@ -5,69 +5,72 @@ Huginn (Ravens) Server Monitor
 
 SUMMARY (short description)
 ----------------------------------------------------------------------
-Find out what costs your server its performance: every server frame measured, hitches to the second with players, AI, entities and the mods involved. Analyse the log with Muninn in your browser. Only observes, scripts only, free, no dependencies.
+Find out what costs your server its performance: every server frame measured, hitches to the second with players, AI, entities and the mods involved, ping and packet loss of every player. Muninn turns the log into a report in your browser, and Ravens-Data tells you where your modset stands under the two script limits before the next mod crashes your server. Only observes, scripts only, free and open source.
 
 
 DESCRIPTION
 ----------------------------------------------------------------------
 HUGINN - SERVER PERFORMANCE MONITOR (RAVENS)
 
-Every admin knows the evening: the players say it lags, the server FPS looks fine, and nobody knows whether it was the new mod, 300 AI soldiers, the entities piling up or a player's own PC. Huginn measures what happens on your server, second by second, and Muninn turns the log into a report that says when it hitched, what was going on and which mod is likely behind it.
-
-Named after Odin's ravens: Huginn (thought) flies over your server and collects, Muninn (memory) remembers and evaluates.
+Every admin knows the evening: the players say it lags, the server FPS looks fine, and nobody knows whether it was the new mod, 300 AI, the entities piling up or one player's PC. Ravens answers that. Huginn (thought) flies over your server and collects; Muninn (memory) turns the log into a report: when it hitched, what was going on, and which mod is likely behind it.
 
 
-WHAT HUGINN DOES
+HUGINN, ON YOUR SERVER
 
-- Measures every server frame and writes one compact line per minute into console.log: frames, worst frame, frames of 50 and 100 ms or more.
-- Hitches to the second: for every frame of 100 ms or more it writes when it happened, how long it took, the players and active AI soldiers at that moment, and the frames of every second around it.
-- Events around a hitch: joins, spawns, deaths, Game Master placements, and which mods the entities involved come from.
-- Entity count per mod every 5 minutes: who fills your world with entities, and how it grows over the evening.
-- The modset in the log: every loaded mod with its GUID, so the report can name mods instead of numbers.
-- Each player's connection, measured by the server every second: ping and packet loss per player and platform, and the seconds in which many players lag at once. So you can tell a problem of your host's network from one player's Wi-Fi. Nothing is sent by the players for it.
-- Opt-in client probe: players can switch on "Share performance with the server" in the game options (tab Huginn). Their game sends its frame rate, ping and packet loss once a minute, no name, no other data. So you can tell server lag from lag on the player's side or connection, PC and consoles side by side.
-- All 13 game languages (English source, German reviewed, the others drafts that native speakers are welcome to correct).
+- Every server frame measured; every hitch of 100 ms or more to the second, with players, active AI and the frames around it.
+- Events around each hitch (joins, spawns, deaths, Game Master placements) and the mods the entities involved come from.
+- Entities per mod every 5 minutes: who fills your world, and how it grows over the evening.
+- Ping and packet loss of every player, measured by the server: your host's network, or one player's Wi-Fi?
+- Opt-in for players (game options, tab Huginn): their game sends FPS, ping and packet loss once a minute, no name. Server lag or client lag, PC and consoles side by side.
+- Only observes: never changes, stops or slows other mods. No files besides huginn.json. All 13 game languages.
 
 
-MUNINN: THE REPORT
+MUNINN, IN YOUR BROWSER
 
-Huginn only writes log lines; Muninn reads them. Open https://ravens-arma.github.io/ravens/ and drop the session's log folder onto the page: your logs stay in your browser, nothing is uploaded. Or download Muninn for Windows, Linux or macOS from GitHub.
+Open https://ravens-arma.github.io/ravens/ and drop the session's log folder onto it. Your logs never leave your browser. Or download Muninn for Windows, Linux or macOS.
 
-- A report with FPS, frame times, hitches and what happened around each of them.
-- Charts over the whole session: FPS, frame time, players, AI, entities and log messages, with zoom.
-- Errors and script exceptions per mod, and the files whose loading failed with the mods that ship them.
-- Compare sessions: with and without a new mod, or last week against today.
-- Start-up cost per mod and headroom under the script limits ("Too many instructions", crashes in #InitGlobals).
-- findings.json: everything as structured data, ready to ask an AI "which mod is the problem, and what should I test next?"
+- Report and charts of the whole session: server and client FPS, frame time, players, AI, entities, ping, packet loss.
+- Errors, script exceptions and failed file loads per mod.
+- Compare sessions: before and after a mod update.
+- findings.json: everything as data, ready to ask an AI.
 
-Muninn also works without Huginn, on the engine's own log lines. Huginn adds the exact second of each hitch and what was going on around it.
+Muninn also reads logs without Huginn; Huginn adds the exact second and the context of each hitch.
 
 
-COMMUNITY DATA: WHAT MODS COST
+RAVENS-DATA: WHERE YOUR MODSET STANDS
 
-All scripts of a server share two engine limits. When the room runs out, the server fails with "Too many instructions" or crashes in #InitGlobals, and the file named in the log is rarely the cause. Muninn measures how much room each mod takes (muninn initcost -alone -limits, on your own PC with the free dedicated server) and offers to share the result. The table of all shared measurements, by mod and game version:
+All scripts of a server share two engine limits. When the room runs out, the server crashes in #InitGlobals or stops with "Too many instructions", and the file the log names is rarely the cause: it is the sum of the modset, not one mod.
+
+Ravens-Data is an open table of what each mod costs under these limits, measured per mod version, each mod alone with what it needs, by admins and by automatic runs on GitHub. From it, Muninn's Script budget tab adds up your modset: how much of each limit it takes, which mods weigh most and how much room is left, before you add the next mod. Measure the modset as a whole and the figure is exact.
 https://ravens-arma.github.io/ravens-data/
 
-Check a mod before you add it, and share your measurements: every one makes the data better.
+
+MEASURE YOUR MODSET, THREE WAYS
+
+Drop your server's config.json on Muninn's page (only the mod list is read, your passwords never leave the browser), then:
+- GitHub measures it: one click opens a request in Ravens-Data. Each mod version is measured once for everyone; the reply says per mod whether it is known, already waiting, or when it will be measured.
+- Your own server measures it: the muninn-measure container next to muninn-web, behind a password, with progress and the time left.
+- Your PC measures it: muninn initcost with the free dedicated server.
+Share the result with one click: every measurement helps the next admin.
 
 
-LIGHT AND HARMLESS
+HOST IT YOURSELF
 
-Huginn only observes: it never changes, stops or slows down other mods or scripts. A few additions per frame, no files besides its settings file huginn.json, about 1600 short lines per day. Everything can be switched off in huginn.json. Start the server with -logStats 10000 -logTime datetime to give Muninn the most to work with; the admin guide on GitHub explains every line and setting.
-
-
-OPEN CODE, MADE FOR THE COMMUNITY
-
-Huginn and Muninn are open source (MIT license):
-https://github.com/ravens-arma/ravens
-
-Report bugs, suggest features, open pull requests or fix a translation (all texts are in one CSV file, no Workbench needed). The design and the admin guide are there too. Share what you found: the more modsets are measured, the easier it gets to see which mods cost what.
-
-We built Ravens to give something back to the Arma Reforger community. We hope it saves admins a few evenings of guessing and leaves more time for what matters: playing together.
+muninn-web is a small Docker image (ghcr.io/ravens-arma/muninn-web) with Muninn's page and a copy of Ravens-Data, refreshed every 6 hours and checked against GitHub. HTTPS and reverse proxies supported; instances can mirror each other when GitHub is down. Every release and image is built and signed by GitHub, and the page shows how to check that yourself.
 
 
-VERSIONS
+GET STARTED
 
-Ravens follows the Reforger version: 1.9.0 is the first release for Reforger 1.9, every further release raises the last number (1.9.1, 1.9.2), and the next Reforger update starts again, for example 1.10.0. Huginn and Muninn share one version number.
+1. Add Huginn to your server's mods. Nothing to set up.
+2. Start the server with -logStats 10000 -logTime datetime for the most detail.
+3. After a session, drop the log folder on https://ravens-arma.github.io/ravens/
+The admin guide on GitHub explains every line and setting.
 
-License: MIT. Ravens is a hobby project provided "as is".
+
+OPEN SOURCE, MADE FOR THE COMMUNITY
+
+MIT license: https://github.com/ravens-arma/ravens
+Report bugs, suggest features, fix a translation (one CSV file, no Workbench needed). We built Ravens to give something back to the Arma Reforger community: fewer evenings of guessing, more time for playing together.
+
+Versions follow Reforger: 1.9.0 is the first release for Reforger 1.9. Huginn's version changes only when the mod changes; Muninn's updates need no Workshop update.
+Ravens is a hobby project provided "as is".
