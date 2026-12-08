@@ -9,6 +9,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.19] - 2026-12-08 (Vertrauenskasten oben)
+
 ### Geändert
 - Webseite: Der grüne Kasten „Your logs never leave your browser“ mit „Don't trust us: check it yourself“ steht jetzt
   oben über den Funktionskacheln. Die Prüfung bietet einen Weg ganz ohne Werkzeuge (in der neuesten Attestation auf

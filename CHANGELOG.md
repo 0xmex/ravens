@@ -9,6 +9,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.19] - 2026-12-08 (trust box at the top)
+
 ### Changed
 - Web page: the green "Your logs never leave your browser" box with "Don't trust us: check it yourself" moved to the
   top, above the feature tiles. The check adds a way without any tools (search the newest attestation on GitHub for
