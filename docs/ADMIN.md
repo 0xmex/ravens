@@ -12,6 +12,9 @@ installation needed; check it against `SHA256SUMS`, or its GitHub-signed build p
 Gatekeeper may warn on first start. To build it yourself, see the [README](../README.md). The easiest way needs no
 download at all: **https://ravens-arma.github.io/ravens/** runs Muninn in the browser (see below).
 
+To run the page on your own server, with a copy of the community data that also works when GitHub is down, use
+the Docker image `muninn-web`: [docker/muninn-web/README.md](../docker/muninn-web/README.md).
+
 Huginn and Muninn have their own versions: update Muninn whenever you like, it reads the lines of every Huginn
 (format `HGN 1`). Huginn gets a new version only when the mod changes; its changelog section says what changed.
 

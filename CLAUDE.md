@@ -188,3 +188,7 @@
   it). Huginn: bump `HGN_VERSION`, both changelogs, tag `huginn-v<version>`; the workflow publishes a release with
   the notes only, never latest; the mod goes to the Workshop from the Workbench. Do not build releases by hand any more.
   Test fixtures are hand-written lines in the tests, never copies of real logs.
+- `muninn-web` (8 December 2026): `cmd/muninn-web-server` + `internal/mirror`, image from `docker/muninn-web/`
+  (needs `tools/build-web.sh` first; `.dockerignore` lets only `muninn/` and `dist/site` in). Test locally with
+  Podman: `podman build -f docker/muninn-web/Dockerfile -t localhost/muninn-web:test .`. Plan for measuring:
+  docs/DESIGN.md "Plan: self-hosting and measuring for everyone".

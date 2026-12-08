@@ -1,0 +1,6 @@
+# Only what docker/*/Dockerfile copies: the Go sources and the built page (testdata holds gigabytes).
+*
+!muninn
+!dist/site
+muninn/muninn
+muninn/muninn.exe

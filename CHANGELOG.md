@@ -11,6 +11,15 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- `muninn-web`, a Docker image (`ghcr.io/ravens-arma/muninn-web`) with Muninn's page and a copy of the community
+  data for your own server: fetched from GitHub at start and every 6 hours, only changed files, each checked against
+  GitHub's hash; kept in a volume for GitHub outages; every instance can be another's mirror (used only when GitHub
+  cannot be reached, shown on the page as not verified). Optional HTTPS with certificate files that are reloaded on
+  renewal. Built and signed by the Muninn release. Setup: `docker/muninn-web/README.md`.
+- Web page: behind `muninn-web` the Script budget tab says where the community data came from (commit and date) and
+  warns when it is a mirror's copy or was not fetched for more than 7 days.
+
 ## [Muninn 0.11.21] - 2026-12-08 (own versions)
 
 ### Changed

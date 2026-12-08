@@ -4,8 +4,12 @@
 "use strict";
 
 const RavensBudget = (() => {
-  const INDEX = "https://ravens-arma.github.io/ravens-data/data/index.json";
-  const DATA = "https://ravens-arma.github.io/ravens-data/";
+  // the community data on GitHub, the single source of truth; a muninn-web container serves its own copy instead and
+  // says so in muninn-web.json (same origin, so the page's connect-src 'self' holds)
+  let DATA = "https://ravens-arma.github.io/ravens-data/";
+  let INDEX = DATA + "data/index.json";
+  let SOURCE = null; // muninn-web.json's state: commit, date, source, verified
+  const OUTDATED_DAYS = 7;
   const GUIDE = "https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md#script-limits-too-many-instructions-per-function-and-crashes-in-initglobals";
   const WHOLE = "https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md#the-script-budget-on-muninns-page-added-up-or-measured";
   // what a server over each limit logs (docs/DESIGN.md "Script limits"; Muninn's findings script_limit_crash and
@@ -44,10 +48,26 @@ const RavensBudget = (() => {
   };
 
   let index = null; // the community index, fetched once per page
+  // where: on GitHub Pages muninn-web.json does not exist and the data comes from GitHub; behind muninn-web it names
+  // the container's copy.
+  let where = null;
+  function locate() {
+    if (!where) where = fetch("muninn-web.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => {
+        if (c && c.data) {
+          DATA = new URL(c.data, location.href).href;
+          INDEX = DATA + "data/index.json";
+          SOURCE = c.state || { missing: true };
+        }
+      })
+      .catch(() => {});
+    return where;
+  }
   function loadIndex() {
     // a time stamp instead of cache: "no-cache", whose request headers would need a CORS preflight GitHub Pages
     // does not answer; Pages lets browsers keep the file 10 minutes
-    if (!index) index = fetch(`${INDEX}?t=${Math.floor(Date.now() / 60000)}`).then((r) => {
+    if (!index) index = locate().then(() => fetch(`${INDEX}?t=${Math.floor(Date.now() / 60000)}`)).then((r) => {
       if (!r.ok) throw new Error(`community data: ${r.status}`);
       return r.json();
     }).catch((e) => { index = null; throw e; });
@@ -114,11 +134,36 @@ const RavensBudget = (() => {
     target.append(wait);
     loadIndex().then((idx) => {
       wait.remove();
+      const note = sourceNote();
+      if (note) head.append(note);
       draw(target, modset, game, idx, started(findings), whole(initcosts, modset));
     }).catch((e) => {
       wait.className = "ic-bad";
       wait.textContent = `The community data could not be loaded (${e.message || e}). It needs a connection to ${INDEX}.`;
     });
+  }
+
+  // sourceNote says where the data came from when a muninn-web container serves it: commit and date always, a
+  // warning when the copy is a mirror's (not checked against GitHub) or not fetched for OUTDATED_DAYS.
+  function sourceNote() {
+    if (!SOURCE) return null;
+    if (SOURCE.missing) return null;
+    const p = el("p", "ic-muted");
+    const date = SOURCE.date ? SOURCE.date.slice(0, 10) : "?";
+    const commit = (SOURCE.commit || "").slice(0, 7);
+    const repo = "https://github.com/ravens-arma/ravens-data";
+    // outdated counts from the last fetch (a verified copy is confirmed against GitHub at every sync, even when the
+    // data did not change), not from the commit date
+    const days = SOURCE.fetched ? (Date.now() - Date.parse(SOURCE.fetched)) / 86400000 : 0;
+    const warn = !SOURCE.verified || days > OUTDATED_DAYS;
+    if (warn) p.className = "bg-estimate";
+    if (SOURCE.verified) p.append(`Community data from GitHub as of ${date} (commit `);
+    else p.append(`A copy of the community data from ${SOURCE.source}, as of ${date} (commit `);
+    p.append(link(`${repo}/commit/${SOURCE.commit}`, commit), ")");
+    if (!SOURCE.verified) p.append(", served because GitHub could not be reached. It is not checked against GitHub yet: ", link(repo, "ravens-arma/ravens-data"), " is the source.");
+    else p.append(".");
+    if (days > OUTDATED_DAYS) p.append(` Outdated: last fetched ${Math.floor(days)} days ago.`);
+    return p;
   }
 
   // started: the log shows a finished start (start-up time) and no failure from a script limit, so the modset fits

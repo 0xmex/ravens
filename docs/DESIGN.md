@@ -575,15 +575,25 @@ only there.
 - The page always shows source, date and commit of the data; from a mirror a yellow note ("copy of
   ravens-arma/ravens-data, state <date>, GitHub not reachable"), older than about 7 days also "outdated".
 - Reverse proxies and sub-paths work as is: the page uses relative paths only.
+- HTTPS as an option: `MUNINN_WEB_TLS_CERT` and `MUNINN_WEB_TLS_KEY`, reloaded when the files change, so a renewal
+  from outside needs no restart. Let's Encrypt itself stays outside (Caddy in front, or certbot): an ACME client is
+  not in Go's standard library, and writing one is security work we do not need to own.
+- Built (8 December 2026): `muninn/internal/mirror` (sync, blob hashes, fallback), `muninn/cmd/muninn-web-server`,
+  `docker/muninn-web/` (Dockerfile, compose.yml, README), job `image` in the release workflow. Tested with Podman:
+  13.8 MB, first fetch 3 s (8 downloads at a time), a second instance without internet took the first one's copy
+  as unverified.
 
 ### Measurement requests on GitHub
 
-- A request is an issue in `ravens-data` (filled in by the "Measure modset" tab). The workflow puts the mods whose
-  current version is not measured yet into `watchlist.json`, each with the issue it came from, and answers with one
-  line per mod: `Mod A | added, next run about <time>` or `Mod B | already measured, results: <link>`. Doubles cost
-  nothing: a mod is measured once per version, whoever asked for it.
+- A request is an issue in `ravens-data` (filled in by the "Measure modset" tab). The key is mod GUID **and**
+  version (Ben, 8 December 2026): a unit gets its own version measured even when other versions of the mod are in
+  the data already; only when that exact GUID and version exists does the answer say "already measured". The
+  workflow puts the missing pairs into `watchlist.json`, each with the issue it came from, and answers with one line
+  per mod: `Mod A 1.2.0 | added, next run about <time>` or `Mod B 2.0.1 | already measured, results: <link>`.
+  Doubles cost nothing: each pair is measured once, whoever asked for it.
 - Load rules in a file in the repository, visible to everyone: at most X mods per run, the rest moves to the next
-  run (the answer shows the later date), a size limit per mod that fits one runner, one request per user and week, a
+  run (the answer shows the later date); each run is also packed by download size (the Workshop gives the size of
+  each version), so a run stays under the runner's disk budget (Ben, 8 December 2026); one request per user and week, a
   maintainer's label on a user's first request. No continuous operation, only a longer queue.
 - Measured per mod (`-alone`): the room of the whole modset is added up from the shares, an estimate; the answer
   says so and points to measuring oneself for the exact figure (`-whole -limits`).
@@ -605,6 +615,8 @@ only there.
 - `muninn-web` gets `MUNINN_MEASURE=http://muninn-measure:8080` and forwards `/measure/` to it, so the page still
   talks to its own origin only. `muninn-measure` is reachable only in the internal Docker network; starting a
   measurement needs `MUNINN_MEASURE_TOKEN`, as anyone reaching the page could otherwise start one.
+- Progress on the page with a remaining-time estimate (Ben, 8 December 2026): downloads by size and speed so far,
+  then per mod start from the starts already done (about 12 s each on Ben's machine, more for heavy mods).
 - The result appears on the page and is kept as `initcost.json` in the unit's volume. Submitting goes through the
   user's own browser with the filled-in issue link, signed in to GitHub there, and only to `ravens-data`: no token in
   the container, no GitHub App needed for now.

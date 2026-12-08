@@ -1,0 +1,17 @@
+# muninn-web: Muninn's web page and a copy of the community data on your own server.
+#   docker compose up -d        then open http://<server>:8080/
+# More (HTTPS, reverse proxy, mirror): docker/muninn-web/README.md
+services:
+  muninn-web:
+    image: ghcr.io/ravens-arma/muninn-web:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - muninn-web-data:/var/lib/muninn-web   # the copy survives restarts and GitHub outages
+    # environment:
+    #   RAVENS_DATA_SOURCE: https://muninn.example.org/ravens-data/   # another instance, used only without GitHub
+    #   RAVENS_DATA_INTERVAL: 6h
+
+volumes:
+  muninn-web-data:
