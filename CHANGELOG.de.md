@@ -12,6 +12,13 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Messanfragen (Community-Daten): `muninn data request` beantwortet ein Issue mit einer Mod-Liste (GUID und
+  Version; der Schlüssel ist beides, so wird die Version einer Unit gemessen, auch wenn andere bekannt sind) mit
+  einer Zeile pro Mod: schon gemessen, wartet schon, aufgenommen mit dem erwarteten Lauf, oder nicht aufgenommen,
+  wenn die Warteschlange voll ist. Die Läufe werden nach Mod-Anzahl und Download-Größe gepackt, nach den Regeln in
+  `ci/rules.json` von ravens-data; `muninn data watch -queue` plant die in einem Lauf fälligen Anfragen als Gruppen
+  mit festen Versionen.
+- `muninn initcost -mods GUID@version` misst diese Version statt der neuesten.
 - `muninn-web`, ein Docker-Image (`ghcr.io/ravens-arma/muninn-web`) mit Muninns Seite und einer Kopie der
   Community-Daten für den eigenen Server: beim Start und alle 6 Stunden von GitHub geholt, nur geänderte Dateien,
   jede gegen GitHubs Hash geprüft; im Volume gehalten für GitHub-Ausfälle; jede Instanz kann Spiegel einer anderen

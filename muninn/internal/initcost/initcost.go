@@ -48,14 +48,17 @@ const fallbackName = "GM Everon"
 
 // Options set a measurement.
 type Options struct {
-	Config    string   // the admin's server config (JSON); else Mods and Scenario
-	Mods      []string // GUIDs, used without Config
-	Scenario  string   // overrides the config's scenarioId
-	ServerDir string   // the dedicated server's folder
-	Cache     string   // the server's download folder (-addonDownloadDir); mods already there are reused
-	Out       string   // folder for the runs and initcost.txt
-	Runs      int      // starts of the full modset
-	Port      int      // UDP port of the test starts
+	Config string   // the admin's server config (JSON); else Mods and Scenario
+	Mods   []string // GUIDs, used without Config
+	// Versions pins mods of Mods to a version (GUID -> version, from -mods GUID@version); the server downloads that
+	// version instead of the newest. Requests of the community data ask for a unit's version this way.
+	Versions  map[string]string
+	Scenario  string // overrides the config's scenarioId
+	ServerDir string // the dedicated server's folder
+	Cache     string // the server's download folder (-addonDownloadDir); mods already there are reused
+	Out       string // folder for the runs and initcost.txt
+	Runs      int    // starts of the full modset
+	Port      int    // UDP port of the test starts
 	Timeout   time.Duration
 	Read      bool // evaluate the runs in Out again, start nothing
 	Complete  bool // with Read: start the runs that Out does not hold yet (an older measurement, a newer Muninn)
@@ -507,7 +510,11 @@ func modset(o Options) (cfg map[string]any, mods []string, names map[string]stri
 	var list []any
 	for _, g := range o.Mods {
 		mods = append(mods, g)
-		list = append(list, map[string]any{"modId": g})
+		e := map[string]any{"modId": g}
+		if v := o.Versions[g]; v != "" {
+			e["version"] = v
+		}
+		list = append(list, e)
 	}
 	set(cfg, list, "game", "mods")
 	return cfg, mods, names, nil

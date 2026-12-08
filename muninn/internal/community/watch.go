@@ -28,6 +28,8 @@ type Group struct {
 	Mods  string   `json:"mods"` // GUIDs, comma separated, for muninn initcost -mods
 	Names []string `json:"names"`
 	Bytes int64    `json:"bytes"` // download size with everything they need
+	// Issues: the measurement requests the group's mods came from (request groups only), named in the review issue.
+	Issues []int `json:"issues,omitempty"`
 }
 
 // Plan is what data watch found.

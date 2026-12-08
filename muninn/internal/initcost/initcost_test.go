@@ -1,6 +1,7 @@
 package initcost
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -208,6 +209,26 @@ func TestRunConfigWithoutConfig(t *testing.T) {
 	b, _ := runConfig(cfg, &run{mods: []string{"AAAA"}}, 2301)
 	if !strings.Contains(string(b), `"name": "[initcost]"`) {
 		t.Errorf("no server name:\n%s", b)
+	}
+}
+
+// TestRunConfigPinnedVersion: -mods GUID@version gives the server that version, the others stay unpinned.
+func TestRunConfigPinnedVersion(t *testing.T) {
+	cfg, _, _, err := modset(Options{Mods: []string{"AAAA", "BBBB"}, Versions: map[string]string{"AAAA": "1.2.3"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := runConfig(cfg, &run{mods: []string{"AAAA", "BBBB"}}, 2301)
+	var c struct {
+		Game struct {
+			Mods []map[string]string `json:"mods"`
+		} `json:"game"`
+	}
+	if err := json.Unmarshal(b, &c); err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Game.Mods) != 2 || c.Game.Mods[0]["version"] != "1.2.3" || c.Game.Mods[1]["version"] != "" {
+		t.Errorf("mods %v", c.Game.Mods)
 	}
 }
 

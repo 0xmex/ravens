@@ -33,7 +33,7 @@ func runInitcost(args []string, w io.Writer) error {
 	var mods, readDir, local string
 	var submit, noSubmit, skipKnown, skipConfirmed bool
 	fs.StringVar(&o.Config, "config", "", "the server config (JSON) with the modset in game.mods and the scenario in game.scenarioId")
-	fs.StringVar(&mods, "mods", "", "comma-separated mod GUIDs, instead of -config")
+	fs.StringVar(&mods, "mods", "", "comma-separated mod GUIDs, instead of -config; GUID@version measures that version instead of the newest")
 	fs.StringVar(&o.Scenario, "scenario", "", "scenario resource, overrides the config (default without config: Conflict Arland)")
 	fs.StringVar(&o.ServerDir, "server", defaultServerDir(), "the dedicated server's folder")
 	fs.StringVar(&o.Cache, "cache", "", "the server's download folder (-addonDownloadDir), mods already there are reused (default <out>/download)")
@@ -65,8 +65,16 @@ func runInitcost(args []string, w io.Writer) error {
 		return fmt.Errorf("unexpected argument %q", fs.Arg(0))
 	}
 	for _, g := range strings.Split(mods, ",") {
-		if g = strings.ToUpper(strings.TrimSpace(g)); g != "" {
-			o.Mods = append(o.Mods, g)
+		g, v, pinned := strings.Cut(strings.TrimSpace(g), "@")
+		if g = strings.ToUpper(strings.TrimSpace(g)); g == "" {
+			continue
+		}
+		o.Mods = append(o.Mods, g)
+		if v = strings.TrimSpace(v); pinned && v != "" {
+			if o.Versions == nil {
+				o.Versions = map[string]string{}
+			}
+			o.Versions[g] = v
 		}
 	}
 	if local != "" {
