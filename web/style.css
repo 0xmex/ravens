@@ -101,12 +101,20 @@ h1, h2 { line-height: 1.25; }
 .hint { color: var(--muted); font-size: .88rem; margin: 1rem auto 0; max-width: 40rem; }
 .mods .hint { margin: 0; }
 #mods-status { color: var(--ok-fg); font-size: .9rem; }
-.trust { grid-column: 1 / -1; display: flex; gap: .7rem; align-items: flex-start; margin: 0; padding: .8rem 1rem; background: var(--ok-bg); border-radius: 10px; font-size: .92rem; }
+.trust { margin: 0 0 1.5rem; padding: .9rem 1.1rem; background: var(--ok-bg); border: 1px solid var(--ok-fg); border-left-width: 5px; border-radius: 10px; font-size: .95rem; }
+.trust-head { display: flex; gap: .7rem; align-items: flex-start; margin: 0; }
+.trust-head .icon { fill: var(--ok-fg); flex: none; }
 .trust strong { color: var(--ok-fg); }
-.verify { grid-column: 1 / -1; margin: -.4rem 0 0; font-size: .88rem; }
-.verify summary { cursor: pointer; color: var(--muted); }
-.verify-body { padding: .2rem 1rem 0; }
-.verify-body p { margin: .6rem 0; }
+.verify { margin: .7rem 0 0; font-size: .9rem; }
+.verify summary { cursor: pointer; font-weight: 600; color: var(--ok-fg); }
+.verify-body { padding: .2rem 0 0 1.9rem; }
+.verify-body h3 { font-size: .95rem; margin: 1rem 0 .2rem; }
+.verify-body p { margin: .3rem 0; }
+.verify .hash { font-weight: 700; }
+.verify .os { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); margin: .6rem 0; }
+.verify .os > div { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .6rem .8rem; }
+.verify .os span { color: var(--muted); font-size: .85rem; }
+.verify .os pre { margin: .4rem 0 0; padding: .5rem .6rem; box-shadow: none; border-radius: 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .icon { flex: none; width: 18px; height: 18px; margin-top: .15rem; fill: var(--ok-fg); }
 
 /* controls */
@@ -133,7 +141,7 @@ input[type="number"] { width: 4.5em; padding: .35rem .5rem; font-family: var(--m
 .has-result .drop { grid-template-columns: 1fr 1fr; margin: 1rem 0; }
 .has-result .card { padding: .8rem 1rem; display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; text-align: left; flex-direction: row; }
 .has-result .card h2 { margin: 0; font-size: 1rem; }
-.has-result .card .hint, .has-result .drop-here, .has-result .trust, .has-result .verify { display: none; }
+.has-result .card .hint, .has-result .drop-here { display: none; }
 .has-result .card .buttons, .has-result .mods .buttons { margin: 0; justify-content: flex-start; }
 .has-result .button { padding: .4rem .75rem; }
 

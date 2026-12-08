@@ -178,7 +178,8 @@ it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release. Every file of
 build provenance signed by GitHub (which workflow built it from which commit): save a file of the page, such as
 `muninn.wasm`, and run `gh attestation verify muninn.wasm --repo 0xmex/ravens`. Without any tools: load the page,
 go offline and drop a log; the report still appears, only the Script budget tab needs the internet. The page's
-**Don't trust us: check it yourself** box under the pickers says the same.
+**Don't trust us: check it yourself** box at the top says the same, with the commands for Windows, macOS and
+Linux, and a check without any tools: search the newest attestation on GitHub for the SHA-256 the page shows there.
 
 **As a program** (same report, character for character):
 

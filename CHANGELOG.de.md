@@ -9,6 +9,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Webseite: Der grüne Kasten „Your logs never leave your browser“ mit „Don't trust us: check it yourself“ steht jetzt
+  oben über den Funktionskacheln. Die Prüfung bietet einen Weg ganz ohne Werkzeuge (in der neuesten Attestation auf
+  GitHub nach dem SHA-256 suchen, den die Seite anzeigt) und die GitHub-CLI-Befehle für Windows, macOS und Linux.
+
 ## [0.11.18] - 2026-12-08 (selbst prüfen)
 
 ### Hinzugefügt

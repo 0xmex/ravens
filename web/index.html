@@ -42,6 +42,56 @@
     <p class="lead">Pick a session's <code>console.log</code> or a whole logs folder. Muninn reports frame times,
       hitches, load and start parameter problems, draws the session on one time axis, and compares sessions, the first
       one being the baseline. Part of <a href="https://github.com/0xmex/ravens">Ravens</a>.</p>
+    <div class="trust">
+      <p class="trust-head"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>
+        <span><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads nothing
+        from other servers and cannot send data anywhere. Prefer a program?
+        <a href="https://github.com/0xmex/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</span></p>
+      <details class="verify">
+        <summary>Don't trust us: check it yourself</summary>
+        <div class="verify-body">
+          <h3>1. Does it work offline?</h3>
+          <p>Load this page, then switch off your internet (Wi-Fi off or cable out) and drop a <code>console.log</code>.
+            The report and the charts still appear: the analysis runs on your computer. Only the Script budget tab
+            needs the internet, to download the community's measurements.</p>
+          <h3>2. Is this page the code on GitHub? (no tools needed)</h3>
+          <p>This page runs a <code>muninn.wasm</code> whose SHA-256 (its fingerprint) starts with
+            <code id="verify-hash" class="hash">…</code>. Open <a href="https://github.com/0xmex/ravens/attestations">the
+            attestations on GitHub</a>, click the newest one and search the page (Ctrl+F, on a Mac Cmd+F) for these
+            characters. If GitHub lists them there, GitHub's own build server made this file from the public code;
+            the attestation names the workflow and the commit.</p>
+          <h3>3. What does the page send? (browser tools)</h3>
+          <p>Open the developer tools (F12, on a Mac Cmd+Option+I), go to the Network tab and drop a log. You see the
+            page's own files being loaded and, on the Script budget tab, the download of <code>index.json</code>.
+            Nothing is sent. The page's Content-Security-Policy (in the page source) lets the browser connect to this
+            site only, and GitHub Pages is static hosting that accepts no uploads.</p>
+          <h3>4. Check the signature (GitHub CLI)</h3>
+          <p>Save <a href="muninn.wasm" download>muninn.wasm</a> (it lands in your Downloads folder) or a file of a
+            release, and verify GitHub's signature with the <a href="https://cli.github.com/">GitHub CLI</a>. It
+            needs a free GitHub account for <code>gh auth login</code>.</p>
+          <div class="os">
+            <div><strong>Windows</strong> <span>PowerShell</span>
+              <pre>winget install --id GitHub.cli
+gh auth login
+cd $HOME\Downloads
+gh attestation verify muninn.wasm --repo 0xmex/ravens</pre></div>
+            <div><strong>macOS</strong> <span>Terminal</span>
+              <pre>brew install gh
+gh auth login
+cd ~/Downloads
+gh attestation verify muninn.wasm --repo 0xmex/ravens</pre></div>
+            <div><strong>Linux</strong> <span>Terminal</span>
+              <pre>sudo apt install gh       # Debian, Ubuntu
+sudo dnf install gh       # Fedora
+sudo pacman -S github-cli # Arch
+gh auth login
+cd ~/Downloads
+gh attestation verify muninn.wasm --repo 0xmex/ravens</pre></div>
+          </div>
+          <p><code>Verification succeeded!</code> means GitHub's build server made the file from the public code.</p>
+        </div>
+      </details>
+    </div>
     <ul class="features">
       <li><strong>Report</strong><span>Frame times, hitches, start-up, log messages per mod, other mods' measurements.</span></li>
       <li><strong>Charts</strong><span>FPS, players, AI, entities and log messages on one time axis, events filtered by kind and mod.</span></li>
@@ -79,30 +129,6 @@
         <span id="mods-status"></span>
       </div>
     </div>
-    <p class="trust"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>
-      <span><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads nothing
-      from other servers and cannot send data anywhere. Prefer a program?
-      <a href="https://github.com/0xmex/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</span></p>
-    <details class="verify">
-      <summary>Don't trust us: check it yourself</summary>
-      <div class="verify-body">
-        <p><strong>Without any tools.</strong> Load this page, then switch off your internet (Wi-Fi off or cable out)
-          and drop a <code>console.log</code>. The report and the charts still appear: the analysis runs on your
-          computer. Only the Script budget tab needs the internet, to download the community's measurements.</p>
-        <p><strong>With the browser's tools.</strong> Press F12, open the Network tab and drop a log. You see the
-          page's own files being loaded (<code>muninn.wasm</code>, scripts, styles) and, on the Script budget tab, the
-          download of <code>index.json</code>. Nothing is sent. The page's Content-Security-Policy (in the page
-          source) lets the browser connect to this site only, and GitHub Pages is static hosting that accepts no
-          uploads.</p>
-        <p><strong>Is this page the code on GitHub?</strong> The footer shows the commit this page was built from and
-          the SHA-256 of the <code>muninn.wasm</code> it runs; the code is at
-          <a href="https://github.com/0xmex/ravens">github.com/0xmex/ravens</a>. Every file of the page and every
-          release file has a build provenance signed by GitHub: it says which workflow built the file from which
-          commit. Save <a href="muninn.wasm" download>muninn.wasm</a> (or any other file of the page) and run
-          <code>gh attestation verify muninn.wasm --repo 0xmex/ravens</code>, or browse
-          <a href="https://github.com/0xmex/ravens/attestations">all attestations</a>.</p>
-      </div>
-    </details>
   </section>
 
   <section id="result" hidden aria-live="polite">

@@ -9,6 +9,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- Web page: the green "Your logs never leave your browser" box with "Don't trust us: check it yourself" moved to the
+  top, above the feature tiles. The check adds a way without any tools (search the newest attestation on GitHub for
+  the SHA-256 the page shows) and the GitHub CLI commands for Windows, macOS and Linux.
+
 ## [0.11.18] - 2026-12-08 (check it yourself)
 
 ### Added

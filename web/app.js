@@ -33,6 +33,7 @@ async function load() {
   a.href = `https://github.com/0xmex/ravens/tree/${muninn.commit}`;
   a.textContent = `commit ${muninn.commit.slice(0, 7)}`;
   build.append(a, ` · built with ${muninn.go} · muninn.wasm SHA-256 ${hash}`);
+  $("verify-hash").textContent = hash.slice(0, 12);
 }
 
 // addFiles keeps what Muninn would read: console.log files inside folders, any file picked on its own; .json files
