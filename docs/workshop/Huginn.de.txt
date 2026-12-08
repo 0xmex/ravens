@@ -5,7 +5,7 @@ Huginn - Ravens Server Monitor
 
 KURZBESCHREIBUNG (Summary)
 ----------------------------------------------------------------------
-Finde heraus, was deinen Server Leistung kostet: jeder Server-Frame gemessen, Ruckler auf die Sekunde mit Spielern, KI, Entities und den beteiligten Mods, Ping und Paketverlust jedes Spielers. Muninn macht aus dem Log einen Bericht in deinem Browser, und Ravens-Data sagt dir, wo dein Modset unter den beiden Script-Limits steht, bevor die nächste Mod deinen Server abstürzen lässt. Beobachtet nur, nur Skripte, kostenlos und Open Source.
+Finde heraus, was deinen Server Leistung kostet: Ruckler auf die Sekunde mit Spielern, KI, Entities und Mods. Ravens-Data zeigt, wo dein Modset unter den Script-Limits steht. Kostenlos, Open Source.
 
 
 BESCHREIBUNG

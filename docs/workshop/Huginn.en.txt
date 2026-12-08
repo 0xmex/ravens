@@ -5,7 +5,7 @@ Huginn - Ravens Server Monitor
 
 SUMMARY (short description)
 ----------------------------------------------------------------------
-Find out what costs your server its performance: every server frame measured, hitches to the second with players, AI, entities and the mods involved, ping and packet loss of every player. Muninn turns the log into a report in your browser, and Ravens-Data tells you where your modset stands under the two script limits before the next mod crashes your server. Only observes, scripts only, free and open source.
+Find what costs your server its performance: hitches to the second with players, AI, entities and mods. Ravens-Data shows where your modset stands under the script limits. Free, open source.
 
 
 DESCRIPTION

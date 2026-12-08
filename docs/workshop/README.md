@@ -8,7 +8,7 @@
 | `script-budget.png` | screenshot: the Script budget tab on a real 146-mod log (`src/budget.html`, cut from the page) |
 | `muninn-charts.png` | screenshot: the Charts tab on a real 12 h session (146 mods, no Huginn; numbers only; `src/charts.html`) |
 | `muninn-report.png` | screenshot: excerpts of the report of that session (performance, errors while loading files) |
-| `Huginn.en.txt`, `Huginn.de.txt` | title, summary (max. 1024 characters) and description |
+| `Huginn.en.txt`, `Huginn.de.txt` | title, summary (max. 200 characters in the publish dialog) and description |
 
 The two drawn images come from `src/*.html` (raven in `src/raven.svg`, font JetBrains Mono from
 `muninn/internal/chart/`). Render them again with:
