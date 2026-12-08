@@ -11,6 +11,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [Muninn 0.11.21] - 2026-12-08 (own versions)
+
 ### Changed
 - Huginn and Muninn have their own versions and releases (tags `muninn-v…` and `huginn-v…`): a Muninn release needs
   no Workshop update of Huginn, and Huginn gets a new version only when the mod changes. Muninn reads every Huginn of

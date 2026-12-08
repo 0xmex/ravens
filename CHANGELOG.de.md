@@ -11,6 +11,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [Muninn 0.11.21] - 2026-12-08 (eigene Versionen)
+
 ### Geändert
 - Huginn und Muninn haben eigene Versionen und Releases (Tags `muninn-v…` und `huginn-v…`): Ein Muninn-Release
   braucht kein Workshop-Update von Huginn, und Huginn bekommt nur dann eine neue Version, wenn sich die Mod ändert.
