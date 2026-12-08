@@ -549,6 +549,68 @@ without what the needed mods bring.
   shown anywhere. The check also found 34 community entries with an empty "needs" (fixed in initcost, see the
   changelog), which had made the first, in-sample numbers look better than they are.
 
+## Plan: self-hosting and measuring for everyone (8 December 2026)
+
+Decided with Ben on 8 December 2026. Goal: the community data survives without GitHub (decentralised copies), units
+can host Muninn themselves, and nobody needs to know Docker or Go to get their modset measured. Order of work:
+`muninn-web`, measurement requests on GitHub with the "Measure modset" tab, `muninn-measure` with a Pelican/Pterodactyl
+egg (sent as a PR to the egg repository), a GitHub App only if Muninn ever has to submit without a browser.
+
+**The single source of truth is `ravens-arma/ravens-data` on GitHub.** Every copy says it is one; submissions go
+only there.
+
+### `muninn-web` (image `ghcr.io/ravens-arma/muninn-web`)
+
+- One small image built by the Muninn release from the same page and `muninn.wasm`, attested like the release files;
+  sources in `docker/` of this repository (no repository of its own, so versions cannot drift). A small Go server
+  from this repository, no shell: serves the page, keeps the community data, health check for Docker.
+- Community data: fetched at start, then every 6 hours counted from the last successful fetch (a restart starts
+  over). Kept in a volume: without GitHub at start the last copy is served, without any copy the page runs without
+  the Script budget. Served under `/data/` of the same origin, so the page's `connect-src 'self'` stays as it is
+  (the page gets a setting for its data source).
+- Decentralised: every instance is a mirror. `RAVENS_DATA_SOURCE` names another instance to fetch from, but only
+  when GitHub cannot be reached: GitHub first, a mirror as the fallback. Every data state carries its
+  `ravens-data` commit; the instance checks it against GitHub as soon as GitHub answers again, so a mirror cannot
+  slip in made-up data unnoticed.
+- The page always shows source, date and commit of the data; from a mirror a yellow note ("copy of
+  ravens-arma/ravens-data, state <date>, GitHub not reachable"), older than about 7 days also "outdated".
+- Reverse proxies and sub-paths work as is: the page uses relative paths only.
+
+### Measurement requests on GitHub
+
+- A request is an issue in `ravens-data` (filled in by the "Measure modset" tab). The workflow puts the mods whose
+  current version is not measured yet into `watchlist.json`, each with the issue it came from, and answers with one
+  line per mod: `Mod A | added, next run about <time>` or `Mod B | already measured, results: <link>`. Doubles cost
+  nothing: a mod is measured once per version, whoever asked for it.
+- Load rules in a file in the repository, visible to everyone: at most X mods per run, the rest moves to the next
+  run (the answer shows the later date), a size limit per mod that fits one runner, one request per user and week, a
+  maintainer's label on a user's first request. No continuous operation, only a longer queue.
+- Measured per mod (`-alone`): the room of the whole modset is added up from the shares, an estimate; the answer
+  says so and points to measuring oneself for the exact figure (`-whole -limits`).
+- When the queue is too long, the answer suggests measuring oneself, with the modset already filled in: a workflow
+  file for the unit's own repository (its own Actions minutes), a `docker-compose.yml` and the egg's values.
+
+### "Measure modset" tab on the page
+
+- Drop the server's `config.json`: Muninn reads only the mod list and the scenario and shows them; the file never
+  leaves the browser (it holds the admin, RCON and game passwords).
+- "Have GitHub measure it" opens the filled-in request issue. "Measure it yourself" stays greyed out with a pointer
+  to `muninn-measure`, active when `muninn-web` is connected to it. "Workflow for my repository" gives the file for
+  the unit's own Actions minutes.
+
+### `muninn-measure` (add-on to `muninn-web`)
+
+- Large image: steamcmd and Muninn; the dedicated server and the mods are downloaded at run time into a volume
+  (Bohemia's server is not ours to redistribute). Runs only together with `muninn-web` in one compose file.
+- `muninn-web` gets `MUNINN_MEASURE=http://muninn-measure:8080` and forwards `/measure/` to it, so the page still
+  talks to its own origin only. `muninn-measure` is reachable only in the internal Docker network; starting a
+  measurement needs `MUNINN_MEASURE_TOKEN`, as anyone reaching the page could otherwise start one.
+- The result appears on the page and is kept as `initcost.json` in the unit's volume. Submitting goes through the
+  user's own browser with the filled-in issue link, signed in to GitHub there, and only to `ravens-data`: no token in
+  the container, no GitHub App needed for now.
+- The documentation warns: a measurement starts the server several times and costs CPU and memory; on the live
+  server's machine only outside play time and on other ports.
+
 ## Parked: diag server ("Slow script")
 
 Parked as an idea on 6 December 2026 (Ben), no longer a release item. Findings so far:
