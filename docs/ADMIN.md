@@ -56,6 +56,7 @@ profile folder (`<-profile>/profile/huginn.json`, where other mods keep their se
 ```json
 {
     "_help": "https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md#huginnjson",
+    "serverName": "",
     "hitches": true,
     "census": true,
     "censusMinutes": 5,
@@ -68,6 +69,7 @@ profile folder (`<-profile>/profile/huginn.json`, where other mods keep their se
 
 | Key | Default | What it does when off |
 | --- | --- | --- |
+| `serverName` | `""` | your server's name for the `server` line, which Muninn shows in the report and on the page. Enter it yourself: the dedicated server cannot read its own name from the game. Empty: no name |
 | `hitches` | `true` | no hitch lines (the minute lines still count hitch frames) |
 | `census` | `true` | no entity count per addon (`ents` lines) |
 | `censusMinutes` | `5` | minutes between two entity counts; `0` counts only after a hitch |
@@ -92,7 +94,7 @@ Lines Huginn writes (format version `1`, read by Muninn):
 | `HGN 1 start version=...` | server start | Huginn's version |
 | `HGN 1 config file=... hitches=1 ...` | server start | the settings in effect and what happened to `huginn.json` (`created`, `read`, `completed`, `broken`, `unwritable`) |
 | `HGN 1 addon guid=... id=... vanilla=0` | server start, one per loaded addon | GUID, addon ID (the name the game uses), whether it is part of the game |
-| `HGN 1 server name="..."` | once, with the first minute line that finds it | the server's name as players see it in the server browser; Muninn shows it in `report.txt` and on the page, never in `findings.json` (which is meant for sharing). Only when the server is registered with the backend (config mode, as live servers run); a test server in command line mode has none |
+| `HGN 1 server name="..."` | server start | the name from `serverName` in `huginn.json`; Muninn shows it in `report.txt` and on the page, never in `findings.json` (which is meant for sharing). Without `serverName` there is no line: the game gives the name only to clients, not to the dedicated server (checked on a live server, 8 December 2026) |
 | `HGN 1 ents why=timer total=... vanilla=... noprefab=... mods=ModA:120,... s=17 maxms=1` | every 5 minutes and after a hitch | dynamic entities per addon, see below |
 | `HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 ev=spawn:12,death:3` | every minute | frames, worst frame in ms, frames of 50 and 100 ms or more, hitch events, Huginn's own time in ms, events of the minute (see below); `hsup=` when hitch lines were suppressed |
 | `HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=... frames=... evh=spawn:6 ev10=join:1 evmods=DCOAI:1` | after a hitch | see below |

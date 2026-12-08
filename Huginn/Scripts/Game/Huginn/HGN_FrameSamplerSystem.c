@@ -4,7 +4,7 @@
 //! Lines (read by Muninn, format version HGN_FORMAT):
 //!   HGN 1 start version=0.11.20
 //!   HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0     (once per loaded addon, after the start line)
-//!   HGN 1 server name="My Server"     (once, after the first minute line that finds the name)
+//!   HGN 1 server name="My Server"     (once: at the start from huginn.json, else with the first minute line that finds it)
 //!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432] ev=spawn:12,death:3
 //!   HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,...,312,... frames=60,60,...,41,...
 //!     evh=spawn:6 ev10=join:1 evmods=SilencePVEMod:6,DCOAI:6     (HGN_EventCounter)
@@ -160,6 +160,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_Config = new HGN_Config();
 		m_Config.Load();
 		PrintFormat("HGN %1 config %2", HGN_FORMAT, m_Config.Fields(), level: LogLevel.NORMAL);
+		PrintServer(m_Config.m_sServerName);
 		PrintModset();
 		if (m_Config.m_bCensus)
 			m_Census = new HGN_EntityCensus(HGN_FORMAT, m_Config.m_iCensusMinutes);
@@ -427,19 +428,23 @@ class HGN_FrameSamplerSystem : GameSystem
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! Prints the server's name once, with the first minute line that finds it (the server registers with the
-	//! backend after the world is loaded, so OnInit is too early). Muninn shows it in report.txt and on the page,
-	//! not in findings.json. API: ChimeraGame.GetServerInfo (scripts/Game/generated/ChimeraGame.c:67),
-	//! ServerInfo.GetName (scripts/Game/generated/ServerInfo.c:12); vanilla reads it in the client HUD
-	//! (scripts/Game/UI/HUD/StatsPanel/SCR_StatsPanel_ServerName.c:5,13).
-	// TODO(verify-api): on a server registered with the backend (config mode, as live servers run). In command line
-	// mode the server does not register and no line comes (test server, 6 December 2026).
-	protected void PrintServer()
+	//! Prints the server's name once. Huginn takes it from huginn.json ("serverName") at the start: on the live
+	//! server (config mode, registered with the backend) ServerInfo.GetName() stayed empty for ten minutes
+	//! (8 December 2026); vanilla reads it only in client menus and the HUD
+	//! (scripts/Game/UI/HUD/StatsPanel/SCR_StatsPanel_ServerName.c:5,13). Without a configured name Huginn still tries
+	//! ChimeraGame.GetServerInfo (scripts/Game/generated/ChimeraGame.c:67) and ServerInfo.GetName
+	//! (scripts/Game/generated/ServerInfo.c:12) with each minute line, for hosts where it has a value.
+	//! Muninn shows the name in report.txt and on the page, not in findings.json.
+	protected void PrintServerInfo()
 	{
 		ServerInfo info = GetGame().GetServerInfo();
-		if (!info)
-			return;
-		string name = info.GetName();
+		if (info)
+			PrintServer(info.GetName());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void PrintServer(string name)
+	{
 		if (name.IsEmpty())
 			return;
 		// one line, no quotes inside the quoted value (string.Replace works in place, as in
@@ -483,7 +488,7 @@ class HGN_FrameSamplerSystem : GameSystem
 		// (as in scripts/Autotest/WorkbenchGame/TestFramework/SCR_AutotestConfigValidationPlugin.c:44).
 		PrintFormat("%1", line, level: LogLevel.NORMAL);
 		if (!m_bServerPrinted)
-			PrintServer();
+			PrintServerInfo();
 		m_Net.Minute();
 
 		m_fMinuteMs = 0;

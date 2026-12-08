@@ -11,6 +11,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- Huginn: the server line takes the name from the new `serverName` key in `huginn.json` and is written at the
+  start. The dedicated server cannot read its own name from the game (no line came on a live server); existing
+  files get the key added, empty.
+
 ### Added
 - Web page: a server's `config.json` opens **Measure modset** (only the mod list is read, in the browser): a
   button opens a filled-in measurement request in ravens-data, the `muninn initcost` command can be copied, and

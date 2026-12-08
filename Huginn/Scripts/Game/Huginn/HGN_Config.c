@@ -22,6 +22,9 @@ class HGN_Config
 	bool m_bClients = true;
 	bool m_bNet = true;
 	int m_iCensusMinutes = 5;
+	//! The server's name for the server line, set by the admin: the dedicated server has no script API for its own
+	//! name (ServerInfo.GetName() stays empty there, live server 8 December 2026). Empty: Huginn tries ServerInfo.
+	string m_sServerName;
 
 	//! "created", "read", "completed" (keys added), "broken" (not readable, defaults used), "unwritable"
 	string m_sFile;
@@ -77,6 +80,11 @@ class HGN_Config
 			m_bNet = true;
 			missing++;
 		}
+		if (!load.ReadValue("serverName", m_sServerName))
+		{
+			m_sServerName = "";
+			missing++;
+		}
 		if (!load.ReadValue("censusMinutes", m_iCensusMinutes) || m_iCensusMinutes < 0)
 		{
 			m_iCensusMinutes = 5;
@@ -98,6 +106,7 @@ class HGN_Config
 	{
 		PrettyJsonSaveContext save = new PrettyJsonSaveContext();
 		save.WriteValue("_help", HGN_HELP);
+		save.WriteValue("serverName", m_sServerName);
 		save.WriteValue("hitches", m_bHitches);
 		save.WriteValue("census", m_bCensus);
 		save.WriteValue("censusMinutes", m_iCensusMinutes);
