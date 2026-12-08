@@ -1,0 +1,25 @@
+# Dependabot keeps the pinned versions current (the digests of the base images, the actions' commit SHAs).
+# Digest updates of the base images are merged by ci.yml once the images build; the merge starts images.yml, which
+# rebuilds and pushes the images of the newest release. Everything else stays a pull request to review.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories:
+      - /docker/muninn-web
+      - /docker/muninn-measure
+    schedule:
+      interval: daily
+    groups:
+      base-images:
+        patterns: ["*"]
+    commit-message:
+      prefix: "docker"
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci"

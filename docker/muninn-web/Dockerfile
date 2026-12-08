@@ -4,7 +4,7 @@
 #   tools/build-web.sh && docker build -f docker/muninn-web/Dockerfile -t muninn-web .
 # Settings (environment): see docker/muninn-web/README.md.
 
-# Base images are pinned by digest; Dependabot proposes new digests, the weekly image workflow rebuilds on them.
+# Base images are pinned by digest; Dependabot proposes new digests; once they build, ci.yml merges them and images.yml rebuilds the released image.
 FROM --platform=$BUILDPLATFORM golang:1.27-trixie@sha256:ca6998586c00a2d9337f4ba25f3548ca39a5973b3f15e3d8353ed46fbb330fa2 AS build
 ARG TARGETOS=linux
 ARG TARGETARCH

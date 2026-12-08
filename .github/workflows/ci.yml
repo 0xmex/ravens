@@ -15,10 +15,12 @@ jobs:
       run:
         working-directory: muninn
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-go@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version-file: muninn/go.mod
+          # the newest Go, not the go line of go.mod (the oldest Go that builds Muninn, long out of support)
+          go-version: stable
+          check-latest: true
           cache-dependency-path: muninn/go.mod
       - name: gofmt
         run: test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
@@ -32,3 +34,78 @@ jobs:
         run: ../tools/web-parity.sh
       - name: build the page
         run: ../tools/build-web.sh
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  # Both images must build: a new base image digest from Dependabot is tested here before it is merged.
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+          check-latest: true
+          cache-dependency-path: muninn/go.mod
+      - name: build both images
+        run: |
+          tools/build-web.sh
+          docker build --pull -f docker/muninn-web/Dockerfile -t muninn-web:ci .
+          docker build --pull -f docker/muninn-measure/Dockerfile -t muninn-measure:ci .
+      - name: they start and answer
+        run: |
+          docker run -d --name web --read-only --cap-drop ALL --security-opt no-new-privileges -p 8080:8080 muninn-web:ci
+          docker run -d --name measure --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
+            -e MUNINN_MEASURE_TOKEN=ci-token-0123456789abcdef muninn-measure:ci
+          sleep 5
+          curl -fsS -o /dev/null http://127.0.0.1:8080/
+          docker exec measure muninn-measure-server healthcheck
+          docker logs web; docker logs measure
+
+  # Dependabot's digest updates of the base images are merged once the checks above pass; then images.yml rebuilds
+  # the released images on them (a merge with this token starts no workflow by itself, a dispatch does). Only when
+  # the pull request changes nothing but sha256 digests in the Dockerfiles: version bumps and action updates stay for
+  # review.
+  merge-base-image-digests:
+    needs: [muninn, images]
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: only digests changed
+        id: digests
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git diff --name-only "$BASE...$HEAD")
+          echo "$files"
+          only=true
+          for f in $files; do
+            case "$f" in docker/*/Dockerfile) ;; *) only=false ;; esac
+          done
+          strip() { sed -E 's/@sha256:[0-9a-f]{64}/@sha256:X/g'; }
+          for f in $files; do
+            [ "$only" = true ] || break
+            cmp -s <(git show "$BASE:$f" | strip) <(git show "$HEAD:$f" | strip) || only=false
+          done
+          echo "only=$only" >> "$GITHUB_OUTPUT"
+          echo "digests only: $only"
+      - name: merge and rebuild the images
+        if: steps.digests.outputs.only == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr merge "$PR" --squash --match-head-commit "$HEAD"
+          gh workflow run images.yml --repo "$GITHUB_REPOSITORY" --ref main -f force=true

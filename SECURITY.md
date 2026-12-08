@@ -22,8 +22,18 @@ Only the newest release of each part: Muninn (`muninn-v…`, the program, the pa
 | **muninn-web** (image) | on your server, may face the internet | serves the page and a copy of the community data; the copy comes from GitHub, checked against GitHub's hashes |
 | **muninn-measure** (image) | on your server, behind muninn-web only | downloads the dedicated server and Workshop mods and starts the server with them: **it runs code nobody has reviewed** |
 
-The images are built and signed by the release workflow on GitHub (`gh attestation verify`, see the READMEs in
-`docker/`). Their base images are pinned by digest.
+The images are built and signed on GitHub (`gh attestation verify`, see the READMEs in `docker/`), with an SBOM.
+
+## Staying current
+
+- **Daily check** (`.github/workflows/images.yml`): the published images are rebuilt from the newest release when
+  Debian has an update for a package in muninn-measure, or when Trivy finds a vulnerability with a fix (HIGH or
+  CRITICAL) in either image. `:<version>` and `:latest` move to the new build; `:<version>-<date>` keeps each one.
+- **Base images** are pinned by digest. Dependabot proposes new digests daily; once both images build and start,
+  the change is merged and the images are rebuilt at once. A new Go or Debian *version* stays a pull request to
+  review, and so do updates of the GitHub Actions, which are pinned by commit.
+- **Go**: everything is built with the newest Go release. govulncheck runs on every change and daily on the newest
+  release; a finding in Muninn's own code opens an issue, as its fix needs a release.
 
 ## How the containers are fenced in
 

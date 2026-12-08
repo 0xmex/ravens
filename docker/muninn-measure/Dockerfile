@@ -6,8 +6,9 @@
 # Setup with muninn-web: docker/muninn-measure/README.md.
 #
 # Debian, not Alpine: the dedicated server and steamcmd are glibc programs (steamcmd a 32-bit one), musl cannot
-# run them. Base images are pinned by digest; Dependabot proposes new digests, the weekly image workflow rebuilds
-# on them and takes Debian's security updates (apt-get upgrade below).
+# run them. Base images are pinned by digest; Dependabot proposes new digests, ci.yml merges them once they build,
+# and images.yml rebuilds the released image on them, and whenever Debian has updates for a package in it (the
+# apt-get upgrade below takes them) or a scan finds a fixable vulnerability.
 
 FROM --platform=$BUILDPLATFORM golang:1.27-trixie@sha256:ca6998586c00a2d9337f4ba25f3548ca39a5973b3f15e3d8353ed46fbb330fa2 AS build
 WORKDIR /src/muninn

@@ -41,6 +41,13 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   renewal. Built and signed by the Muninn release. Setup: `docker/muninn-web/README.md`.
 - Web page: behind `muninn-web` the Script budget tab says where the community data came from (commit and date) and
   warns when it is a mirror's copy or was not fetched for more than 7 days.
+- Images kept current: a daily check rebuilds muninn-web and muninn-measure of the newest release when Debian has
+  an update for a package in them or Trivy finds a fixable vulnerability (new tag `:<version>-<date>`, with an
+  SBOM); Dependabot's new base image digests are merged and rebuilt once both images build. muninn-measure is now
+  published with each release. Releases, the page and the images are built with the newest Go (0.11.21 was built
+  with Go 1.24, which no longer gets security fixes); govulncheck runs on every change. The GitHub Actions are
+  pinned by commit.
+- `SECURITY.md`: how to report a vulnerability privately, what each part can reach, and the container check.
 
 ## [Huginn 1.9.0] - 2026-12-08 (first public release)
 
