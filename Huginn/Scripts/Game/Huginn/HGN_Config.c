@@ -13,7 +13,7 @@
 class HGN_Config
 {
 	static const string HGN_PATH = "$profile:huginn.json";
-	protected static const string HGN_HELP = "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#huginnjson";
+	protected static const string HGN_HELP = "https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md#huginnjson";
 
 	bool m_bHitches = true;
 	bool m_bCensus = true;

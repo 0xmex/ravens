@@ -1,4 +1,4 @@
-# Ravens: admin guide (0.11.19)
+# Ravens: admin guide (0.11.20)
 
 Ravens helps you find what costs your Arma Reforger server its performance. **Huginn** is a server mod that measures
 every frame and writes compact lines into `console.log`. **Muninn** is a program you run on your own computer on the
@@ -6,11 +6,11 @@ downloaded logs. Muninn also works without Huginn, on the engine's own log lines
 hitch and what was going on around it.
 
 Ravens is in development (0.x): Huginn is not on the Workshop yet. Muninn is a single file per system on the
-[releases page](https://github.com/0xmex/ravens/releases) (Windows: `muninn-<version>-windows-amd64.exe`), no
+[releases page](https://github.com/ravens-arma/ravens/releases) (Windows: `muninn-<version>-windows-amd64.exe`), no
 installation needed; check it against `SHA256SUMS`, or its GitHub-signed build provenance with
-`gh attestation verify <file> --repo 0xmex/ravens`. The files are not code-signed, so Windows SmartScreen and macOS
+`gh attestation verify <file> --repo ravens-arma/ravens`. The files are not code-signed, so Windows SmartScreen and macOS
 Gatekeeper may warn on first start. To build it yourself, see the [README](../README.md). The easiest way needs no
-download at all: **https://0xmex.github.io/ravens/** runs Muninn in the browser (see below).
+download at all: **https://ravens-arma.github.io/ravens/** runs Muninn in the browser (see below).
 
 ## 1. Server start parameters
 
@@ -38,7 +38,7 @@ Add Huginn to the server's mod list like any other mod. It measures on the serve
 Clients load it too; their game measures only for players who switch it on themselves (see "Client probe" below). Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.11.19
+SCRIPT       : HGN 1 start version=0.11.20
 SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1 clients=1 net=1
 ```
 
@@ -49,7 +49,7 @@ profile folder (`<-profile>/profile/huginn.json`, where other mods keep their se
 
 ```json
 {
-    "_help": "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#huginnjson",
+    "_help": "https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md#huginnjson",
     "hitches": true,
     "census": true,
     "censusMinutes": 5,
@@ -166,7 +166,7 @@ frames on purpose for testing; the log then warns `HGN test stalls are on`.
 
 Download the session's log folder from the server (`<profile>/logs/logs_<date>_<time>/`, it holds `console.log`).
 
-**In the browser:** open https://0xmex.github.io/ravens/ and choose the `console.log`, several of them, or a logs
+**In the browser:** open https://ravens-arma.github.io/ravens/ and choose the `console.log`, several of them, or a logs
 folder (or drop them on the page). One session gives its report, several give the comparison plus each session's
 report; copy the text or save it as `report.txt`. For a single session, **Save findings.json** saves the summary
 for AI tools (see below). **Optional: choose a mod folder** takes the folder with the mod packages (see `-addons`
@@ -176,7 +176,7 @@ developer tools (network tab). For a single session, **Charts** next to **Report
 axis (see "Charts" below). The footer shows the version, the commit and the SHA-256 of the WebAssembly file;
 it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release. Every file of the page and of the release has a
 build provenance signed by GitHub (which workflow built it from which commit): save a file of the page, such as
-`muninn.wasm`, and run `gh attestation verify muninn.wasm --repo 0xmex/ravens`. Without any tools: load the page,
+`muninn.wasm`, and run `gh attestation verify muninn.wasm --repo ravens-arma/ravens`. Without any tools: load the page,
 go offline and drop a log; the report still appears, only the Script budget tab needs the internet. The page's
 **Don't trust us: check it yourself** box at the top says the same, with the commands for Windows, macOS and
 Linux, and a check without any tools: search the newest attestation on GitHub for the SHA-256 the page shows there.
@@ -295,7 +295,7 @@ is printed and written to `initcost.txt` and `initcost.json`; `-read <folder>` p
 (and writes both files anew). With `-whole` only the start without mods and the full modset run, for the room
 the modset leaves (see "The script budget on Muninn's page"). `initcost.json` holds the game and engine version, the totals and, per mod, its
 version and what leaving it out saves; no paths, server names or config. Open it on the
-[web page](https://0xmex.github.io/ravens/) (the same file button as for logs, or drop it on the page) for a table
+[web page](https://ravens-arma.github.io/ravens/) (the same file button as for logs, or drop it on the page) for a table
 with bars, sortable by each column.
 
 What it tells you: per mod the extra compile time, script files, classes and static memory, and the extra time to
@@ -342,7 +342,7 @@ muninn initcost -config config.json -alone -limits
 ```
 
 At the end Muninn asks whether to share the measurement with the community data
-([0xmex/ravens-data](https://github.com/0xmex/ravens-data), table at https://0xmex.github.io/ravens-data/). If you
+([ravens-arma/ravens-data](https://github.com/ravens-arma/ravens-data), table at https://ravens-arma.github.io/ravens-data/). If you
 answer yes, it opens the repo's issue form in your browser, filled in with a readable summary and the measurement; you
 check it and submit it under your GitHub account. Muninn itself sends nothing. `-submit` opens the form without
 asking, `-no-submit` does not ask; `-read <folder> -submit` submits an earlier measurement. `-skip-known` skips
@@ -444,11 +444,11 @@ Sources (reports by modders; no official statement so far):
 
 ### The script budget on Muninn's page: added up or measured
 
-The **Script budget** tab of [Muninn's page](https://0xmex.github.io/ravens/) shows how much of both limits the mods
+The **Script budget** tab of [Muninn's page](https://ravens-arma.github.io/ravens/) shows how much of both limits the mods
 of a session take. It works two ways:
 
 **Added up from the community data (always).** The page takes the modset from the log and looks up each mod in
-the [community data](https://0xmex.github.io/ravens-data/): what that mod adds on its own, measured by admins and
+the [community data](https://ravens-arma.github.io/ravens-data/): what that mod adds on its own, measured by admins and
 the measuring workflow with `muninn initcost -alone -limits`. Only that public table is downloaded; the log stays in
 the browser. The sum is a good guide to which mods are heavy, but not to how much room is left:
 
@@ -627,7 +627,7 @@ What follows for reading the report:
 6. Look at the messages while running: a mod that throws script exceptions or writes the same line many times a
    minute costs frame time for every line.
 
-## Known limits of 0.11.19
+## Known limits of 0.11.20
 
 - Start-up costs per mod: `muninn initcost` needs a local dedicated server; on a rented server only by comparing
   sessions (see "Finding a heavy mod"). Its world load per mod is rough (hundreds of ms of noise); files, classes

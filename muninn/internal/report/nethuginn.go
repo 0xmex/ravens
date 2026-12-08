@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/huginn"
+	"github.com/ravens-arma/ravens/muninn/internal/huginn"
 )
 
 // Each player's connection as Huginn's server side measured it every second (net and netwide lines, Huginn 0.11.10

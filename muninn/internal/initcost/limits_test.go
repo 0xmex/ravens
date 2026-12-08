@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xmex/ravens/muninn/internal/startup"
+	"github.com/ravens-arma/ravens/muninn/internal/startup"
 )
 
 func TestSearch(t *testing.T) {

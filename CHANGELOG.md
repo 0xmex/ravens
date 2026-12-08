@@ -9,6 +9,13 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [0.11.20] - 2026-12-08 (moved to ravens-arma)
+
+### Changed
+- Ravens moved to the GitHub organisation `ravens-arma`: the repository is https://github.com/ravens-arma/ravens and
+  the web page https://ravens-arma.github.io/ravens/. Old GitHub links redirect, the old page address forwards to the
+  new one. The community data moved along (`ravens-arma/ravens-data`).
+
 ## [0.11.19] - 2026-12-08 (trust box at the top)
 
 ### Changed
@@ -22,7 +29,7 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 - Web page: a box "Don't trust us: check it yourself" under the pickers: the offline test, what the browser's network
   tab shows, and how to check that the page is the code on GitHub.
 - Release: GitHub signs a build provenance for every release file and every file of the web page; check one with
-  `gh attestation verify <file> --repo 0xmex/ravens`. The release notes and the admin guide say how.
+  `gh attestation verify <file> --repo ravens-arma/ravens`. The release notes and the admin guide say how.
 
 ## [0.11.17] - 2026-12-07 (server FPS read right)
 
@@ -236,7 +243,7 @@ Version 0.11.15 was tagged but never released (GitHub's release run failed to st
   each run before it is filed.
 
 ### Changed
-- Repository: the folder `analyser/` is now `muninn/`, next to `Huginn/` (Go module `github.com/0xmex/ravens/muninn`).
+- Repository: the folder `analyser/` is now `muninn/`, next to `Huginn/` (Go module `github.com/ravens-arma/ravens/muninn`).
 
 ## [0.11.4] - 2026-12-06 (confirm measurements)
 
@@ -297,7 +304,7 @@ Version 0.11.15 was tagged but never released (GitHub's release run failed to st
 ### Added
 - `muninn initcost -alone` measures each mod with only the mods it needs against a start without mods: values that
   do not depend on the rest of the modset. At the end Muninn asks whether to share them with the community data
-  (github.com/0xmex/ravens-data) and opens the filled-in issue form; Muninn itself sends nothing. `muninn data`
+  (github.com/ravens-arma/ravens-data) and opens the filled-in issue form; Muninn itself sends nothing. `muninn data`
   checks and files such measurements (used by the community data's workflow).
 - Muninn maps more log messages to mods: a line starting with a tag such as `[MCF]` goes to the mod whose script
   files carry it (`MCF_*.c`), and an error without a file of its own goes to the file the engine was loading at the
@@ -486,7 +493,7 @@ Version 0.11.15 was tagged but never released (GitHub's release run failed to st
 ## [0.3.0] - 2026-12-05 (Muninn in the browser)
 
 ### Added
-- Muninn as a web page: https://0xmex.github.io/ravens/. Pick a `console.log`, several of them or a logs folder (or
+- Muninn as a web page: https://ravens-arma.github.io/ravens/. Pick a `console.log`, several of them or a logs folder (or
   drop them on the page); the report is the same as the program's, character for character. The logs are read
   inside the browser and never uploaded: the page's content security policy allows requests to its own site only.
   The page shows the version, the commit and the SHA-256 of the WebAssembly file it runs.

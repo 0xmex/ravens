@@ -11,7 +11,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/0xmex/ravens/muninn/internal/report"
+	"github.com/ravens-arma/ravens/muninn/internal/report"
 )
 
 //go:embed chart.js

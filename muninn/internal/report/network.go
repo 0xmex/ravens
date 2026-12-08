@@ -5,7 +5,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logstats"
+	"github.com/ravens-arma/ravens/muninn/internal/logstats"
 )
 
 // Packet loss and round trip time per connected client, from the -logStats lines (logstats.Network). The question it

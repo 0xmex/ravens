@@ -9,8 +9,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/0xmex/ravens/muninn/internal/initcost"
-	"github.com/0xmex/ravens/muninn/internal/workshop"
+	"github.com/ravens-arma/ravens/muninn/internal/initcost"
+	"github.com/ravens-arma/ravens/muninn/internal/workshop"
 )
 
 // Watchlist is ravens-data's watchlist.json: the mods the measuring workflow keeps measured.

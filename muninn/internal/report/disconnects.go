@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logfile"
-	"github.com/0xmex/ravens/muninn/internal/logstats"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logstats"
 )
 
 // Player connections that ended, from the engine's RPL lines. Seen in a live log (7 December 2026, 56 ends):

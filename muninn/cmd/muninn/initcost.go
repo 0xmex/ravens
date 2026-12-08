@@ -14,9 +14,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/community"
-	"github.com/0xmex/ravens/muninn/internal/initcost"
-	"github.com/0xmex/ravens/muninn/internal/workshop"
+	"github.com/ravens-arma/ravens/muninn/internal/community"
+	"github.com/ravens-arma/ravens/muninn/internal/initcost"
+	"github.com/ravens-arma/ravens/muninn/internal/workshop"
 )
 
 const initcostUsage = `usage: muninn initcost -config <server config.json> [options]

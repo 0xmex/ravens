@@ -48,10 +48,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/0xmex/ravens/muninn/internal/chart"
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
-	"github.com/0xmex/ravens/muninn/internal/report"
-	"github.com/0xmex/ravens/muninn/internal/workshop"
+	"github.com/ravens-arma/ravens/muninn/internal/chart"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/report"
+	"github.com/ravens-arma/ravens/muninn/internal/workshop"
 )
 
 const usage = `usage: muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-workshop] [-intervals N] [-hitches N] [-messages N]

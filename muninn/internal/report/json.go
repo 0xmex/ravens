@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/huginn"
-	"github.com/0xmex/ravens/muninn/internal/logfile"
-	"github.com/0xmex/ravens/muninn/internal/logmsg"
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
-	"github.com/0xmex/ravens/muninn/internal/nearby"
+	"github.com/ravens-arma/ravens/muninn/internal/huginn"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logmsg"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/nearby"
 )
 
 // SchemaVersion is the version of the findings.json layout; it grows only when fields change meaning or go away.

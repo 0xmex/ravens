@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
 )
 
 func entries(t *testing.T, txt string) []logfile.Entry {

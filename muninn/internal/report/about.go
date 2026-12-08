@@ -15,7 +15,7 @@ type jsonAbout struct {
 
 // docURL is a doc of this Muninn version, raw so that agents can fetch it.
 func docURL(file string) string {
-	return fmt.Sprintf("https://raw.githubusercontent.com/0xmex/ravens/v%s/docs/%s", Version, file)
+	return fmt.Sprintf("https://raw.githubusercontent.com/ravens-arma/ravens/v%s/docs/%s", Version, file)
 }
 
 func about(compare bool) jsonAbout {

@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logfile"
-	"github.com/0xmex/ravens/muninn/internal/logmsg"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logmsg"
 )
 
 const (

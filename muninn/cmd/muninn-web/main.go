@@ -24,8 +24,8 @@ import (
 	"strings"
 	"syscall/js"
 
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
-	"github.com/0xmex/ravens/muninn/internal/report"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/report"
 )
 
 // commit is set at build time (-ldflags "-X main.commit=<sha>").

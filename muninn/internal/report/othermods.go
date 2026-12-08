@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logstats"
-	"github.com/0xmex/ravens/muninn/internal/modperf"
+	"github.com/ravens-arma/ravens/muninn/internal/logstats"
+	"github.com/ravens-arma/ravens/muninn/internal/modperf"
 )
 
 const (

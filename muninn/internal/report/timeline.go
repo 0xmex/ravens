@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/huginn"
-	"github.com/0xmex/ravens/muninn/internal/logmsg"
-	"github.com/0xmex/ravens/muninn/internal/nearby"
+	"github.com/ravens-arma/ravens/muninn/internal/huginn"
+	"github.com/ravens-arma/ravens/muninn/internal/logmsg"
+	"github.com/ravens-arma/ravens/muninn/internal/nearby"
 
-	"github.com/0xmex/ravens/muninn/internal/logstats"
+	"github.com/ravens-arma/ravens/muninn/internal/logstats"
 )
 
 // TimelineVersion is the format version of the timeline data (the charts of the web page and chart.html).

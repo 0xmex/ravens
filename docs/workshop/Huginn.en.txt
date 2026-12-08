@@ -31,7 +31,7 @@ WHAT HUGINN DOES
 
 MUNINN: THE REPORT
 
-Huginn only writes log lines; Muninn reads them. Open https://0xmex.github.io/ravens/ and drop the session's log folder onto the page: your logs stay in your browser, nothing is uploaded. Or download Muninn for Windows, Linux or macOS from GitHub.
+Huginn only writes log lines; Muninn reads them. Open https://ravens-arma.github.io/ravens/ and drop the session's log folder onto the page: your logs stay in your browser, nothing is uploaded. Or download Muninn for Windows, Linux or macOS from GitHub.
 
 - A report with FPS, frame times, hitches and what happened around each of them.
 - Charts over the whole session: FPS, frame time, players, AI, entities and log messages, with zoom.
@@ -46,7 +46,7 @@ Muninn also works without Huginn, on the engine's own log lines. Huginn adds the
 COMMUNITY DATA: WHAT MODS COST
 
 All scripts of a server share two engine limits. When the room runs out, the server fails with "Too many instructions" or crashes in #InitGlobals, and the file named in the log is rarely the cause. Muninn measures how much room each mod takes (muninn initcost -alone -limits, on your own PC with the free dedicated server) and offers to share the result. The table of all shared measurements, by mod and game version:
-https://0xmex.github.io/ravens-data/
+https://ravens-arma.github.io/ravens-data/
 
 Check a mod before you add it, and share your measurements: every one makes the data better.
 
@@ -59,7 +59,7 @@ Huginn only observes: it never changes, stops or slows down other mods or script
 OPEN CODE, MADE FOR THE COMMUNITY
 
 Huginn and Muninn are open source (MIT license):
-https://github.com/0xmex/ravens
+https://github.com/ravens-arma/ravens
 
 Report bugs, suggest features, open pull requests or fix a translation (all texts are in one CSV file, no Workbench needed). The design and the admin guide are there too. Share what you found: the more modsets are measured, the easier it gets to see which mods cost what.
 

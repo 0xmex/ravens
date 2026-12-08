@@ -1,5 +1,5 @@
 // Package community checks measurements of `muninn initcost -alone` and files them into the community data
-// (the repo 0xmex/ravens-data, docs/DESIGN.md "Script limits"). Its rules make the values authoritative:
+// (the repo ravens-arma/ravens-data, docs/DESIGN.md "Script limits"). Its rules make the values authoritative:
 //
 //   - The key of a value is the game version, the mod's GUID and version, and the mods it was measured with
 //     (GUID and version). Only measurements of a mod alone (with the mods it needs, against no mods) are taken.
@@ -26,7 +26,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/0xmex/ravens/muninn/internal/initcost"
+	"github.com/ravens-arma/ravens/muninn/internal/initcost"
 )
 
 // Status of an entry.
@@ -545,7 +545,7 @@ func Problems(bad []string) string {
 
 // Repo is the community data's GitHub repo; Form its issue form for measurements.
 const (
-	Repo = "0xmex/ravens-data"
+	Repo = "ravens-arma/ravens-data"
 	Form = "submit.yml"
 )
 
@@ -646,7 +646,7 @@ func measuredCount(r *initcost.Report) int {
 }
 
 // IndexURL is the community data's index, as GitHub Pages serves it.
-const IndexURL = "https://0xmex.github.io/ravens-data/data/index.json"
+const IndexURL = "https://ravens-arma.github.io/ravens-data/data/index.json"
 
 // ReadIndex reads data/index.json.
 func ReadIndex(r io.Reader) ([]IndexEntry, error) {

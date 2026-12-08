@@ -29,9 +29,9 @@
       <span class="brand-sub">Arma Reforger server log analyser</span>
     </a>
     <nav class="nav">
-      <a href="https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md">Admin guide</a>
-      <a href="https://github.com/0xmex/ravens/releases">Download</a>
-      <a href="https://github.com/0xmex/ravens">GitHub</a>
+      <a href="https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md">Admin guide</a>
+      <a href="https://github.com/ravens-arma/ravens/releases">Download</a>
+      <a href="https://github.com/ravens-arma/ravens">GitHub</a>
     </nav>
   </div>
 </header>
@@ -41,12 +41,12 @@
     <h1>What slows your server down?</h1>
     <p class="lead">Pick a session's <code>console.log</code> or a whole logs folder. Muninn reports frame times,
       hitches, load and start parameter problems, draws the session on one time axis, and compares sessions, the first
-      one being the baseline. Part of <a href="https://github.com/0xmex/ravens">Ravens</a>.</p>
+      one being the baseline. Part of <a href="https://github.com/ravens-arma/ravens">Ravens</a>.</p>
     <div class="trust">
       <p class="trust-head"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>
         <span><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads nothing
         from other servers and cannot send data anywhere. Prefer a program?
-        <a href="https://github.com/0xmex/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</span></p>
+        <a href="https://github.com/ravens-arma/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</span></p>
       <details class="verify">
         <summary>Don't trust us: check it yourself</summary>
         <div class="verify-body">
@@ -56,7 +56,7 @@
             needs the internet, to download the community's measurements.</p>
           <h3>2. Is this page the code on GitHub? (no tools needed)</h3>
           <p>This page runs a <code>muninn.wasm</code> whose SHA-256 (its fingerprint) starts with
-            <code id="verify-hash" class="hash">…</code>. Open <a href="https://github.com/0xmex/ravens/attestations">the
+            <code id="verify-hash" class="hash">…</code>. Open <a href="https://github.com/ravens-arma/ravens/attestations">the
             attestations on GitHub</a>, click the newest one and search the page (Ctrl+F, on a Mac Cmd+F) for these
             characters. If GitHub lists them there, GitHub's own build server made this file from the public code;
             the attestation names the workflow and the commit.</p>
@@ -74,19 +74,19 @@
               <pre>winget install --id GitHub.cli
 gh auth login
 cd $HOME\Downloads
-gh attestation verify muninn.wasm --repo 0xmex/ravens</pre></div>
+gh attestation verify muninn.wasm --repo ravens-arma/ravens</pre></div>
             <div><strong>macOS</strong> <span>Terminal</span>
               <pre>brew install gh
 gh auth login
 cd ~/Downloads
-gh attestation verify muninn.wasm --repo 0xmex/ravens</pre></div>
+gh attestation verify muninn.wasm --repo ravens-arma/ravens</pre></div>
             <div><strong>Linux</strong> <span>Terminal</span>
               <pre>sudo apt install gh       # Debian, Ubuntu
 sudo dnf install gh       # Fedora
 sudo pacman -S github-cli # Arch
 gh auth login
 cd ~/Downloads
-gh attestation verify muninn.wasm --repo 0xmex/ravens</pre></div>
+gh attestation verify muninn.wasm --repo ravens-arma/ravens</pre></div>
           </div>
           <p><code>Verification succeeded!</code> means GitHub's build server made the file from the public code.</p>
         </div>

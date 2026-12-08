@@ -231,7 +231,7 @@ Written in Go (decided 5 December 2026): one static binary per platform (Windows
 from Linux, no runtime to install, standard library only. Admins download it from GitHub releases (with SHA256
 checksums) and run it on a log folder; most will run it on Windows with logs downloaded from a rented server.
 No AppImage needed, the Linux binary already runs without installation. The same code also runs as a web page
-(built in 0.3.0, https://0xmex.github.io/ravens/): `cmd/muninn-web` compiles `internal/report` to WebAssembly and
+(built in 0.3.0, https://ravens-arma.github.io/ravens/): `cmd/muninn-web` compiles `internal/report` to WebAssembly and
 reads the picked files as Blob streams, so the logs never leave the browser and large logs need little memory; a
 content security policy limits every request to the page's own origin; CI checks that the web build prints exactly
 what the program prints (`tools/web-parity.sh`). Charts in the page come in a later version. Windows code signing
@@ -396,7 +396,7 @@ Plan (Ben, 6 December 2026):
 2. Headroom measurement and share per mod (done): `muninn initcost -limits`, table SCRIPT LIMITS.
 3. For 1.9.0: `initcost.json` next to `initcost.txt` (game and engine version, per mod GUID, name, version, the start-up
    costs and both shares) and a view of it on the web page (upload, table, bars; nothing leaves the browser).
-4. After 1.9.0: community data in a separate repo (`0xmex/ravens-data`): an issue form "submit a measurement" takes
+4. After 1.9.0: community data in a separate repo (`ravens-arma/ravens-data`): an issue form "submit a measurement" takes
    an `initcost.json`; a GitHub Action checks it against the schema and against impossible values, files the values
    per mod version and game version, commits and closes the issue; GitHub Pages shows the table (search by mod,
    history over versions), and Muninn and the page can read it later ("your modset takes about X, Y left").

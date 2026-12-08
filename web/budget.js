@@ -4,10 +4,10 @@
 "use strict";
 
 const RavensBudget = (() => {
-  const INDEX = "https://0xmex.github.io/ravens-data/data/index.json";
-  const DATA = "https://0xmex.github.io/ravens-data/";
-  const GUIDE = "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#script-limits-too-many-instructions-per-function-and-crashes-in-initglobals";
-  const WHOLE = "https://github.com/0xmex/ravens/blob/main/docs/ADMIN.md#the-script-budget-on-muninns-page-added-up-or-measured";
+  const INDEX = "https://ravens-arma.github.io/ravens-data/data/index.json";
+  const DATA = "https://ravens-arma.github.io/ravens-data/";
+  const GUIDE = "https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md#script-limits-too-many-instructions-per-function-and-crashes-in-initglobals";
+  const WHOLE = "https://github.com/ravens-arma/ravens/blob/main/docs/ADMIN.md#the-script-budget-on-muninns-page-added-up-or-measured";
   // what a server over each limit logs (docs/DESIGN.md "Script limits"; Muninn's findings script_limit_crash and
   // init_budget_exceeded)
   const LIMITS = [

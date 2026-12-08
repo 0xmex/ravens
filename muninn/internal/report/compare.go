@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/addons"
-	"github.com/0xmex/ravens/muninn/internal/logmsg"
-	"github.com/0xmex/ravens/muninn/internal/logstats"
-	"github.com/0xmex/ravens/muninn/internal/modperf"
-	"github.com/0xmex/ravens/muninn/internal/startup"
+	"github.com/ravens-arma/ravens/muninn/internal/addons"
+	"github.com/ravens-arma/ravens/muninn/internal/logmsg"
+	"github.com/ravens-arma/ravens/muninn/internal/logstats"
+	"github.com/ravens-arma/ravens/muninn/internal/modperf"
+	"github.com/ravens-arma/ravens/muninn/internal/startup"
 )
 
 // compRow is one session of a comparison.

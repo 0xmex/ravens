@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/0xmex/ravens/muninn/internal/workshop"
+	"github.com/ravens-arma/ravens/muninn/internal/workshop"
 )
 
 func TestNeededGone(t *testing.T) {

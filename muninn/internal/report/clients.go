@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/huginn"
+	"github.com/ravens-arma/ravens/muninn/internal/huginn"
 )
 
 // Client probe (Huginn 1.9.0 and later): players who switched it on send one summary per minute; the server logs

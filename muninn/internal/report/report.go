@@ -12,20 +12,20 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/addons"
-	"github.com/0xmex/ravens/muninn/internal/cliparams"
-	"github.com/0xmex/ravens/muninn/internal/huginn"
-	"github.com/0xmex/ravens/muninn/internal/logfile"
-	"github.com/0xmex/ravens/muninn/internal/logmsg"
-	"github.com/0xmex/ravens/muninn/internal/logstats"
-	"github.com/0xmex/ravens/muninn/internal/modperf"
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
-	"github.com/0xmex/ravens/muninn/internal/nearby"
-	"github.com/0xmex/ravens/muninn/internal/startup"
+	"github.com/ravens-arma/ravens/muninn/internal/addons"
+	"github.com/ravens-arma/ravens/muninn/internal/cliparams"
+	"github.com/ravens-arma/ravens/muninn/internal/huginn"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logmsg"
+	"github.com/ravens-arma/ravens/muninn/internal/logstats"
+	"github.com/ravens-arma/ravens/muninn/internal/modperf"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/nearby"
+	"github.com/ravens-arma/ravens/muninn/internal/startup"
 )
 
 // Version is the Ravens version; Huginn and Muninn share one number (CHANGELOG.md).
-const Version = "0.11.19"
+const Version = "0.11.20"
 
 // Input is one session log: a name for the report (path or file name) and its console.log content.
 type Input struct {

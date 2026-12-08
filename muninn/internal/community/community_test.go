@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xmex/ravens/muninn/internal/initcost"
+	"github.com/ravens-arma/ravens/muninn/internal/initcost"
 )
 
 func measurement() *initcost.Report {
@@ -137,7 +137,7 @@ func TestSubmitURL(t *testing.T) {
 	r := measurement()
 	raw, _ := json.Marshal(r)
 	link, ok := SubmitURL(r, raw)
-	if !ok || !strings.HasPrefix(link, "https://github.com/0xmex/ravens-data/issues/new?") || !strings.Contains(link, "template=submit.yml") {
+	if !ok || !strings.HasPrefix(link, "https://github.com/ravens-arma/ravens-data/issues/new?") || !strings.Contains(link, "template=submit.yml") {
 		t.Fatalf("%v %s", ok, link)
 	}
 	u, err := url.Parse(link)

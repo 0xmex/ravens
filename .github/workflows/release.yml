@@ -60,7 +60,7 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           {
-            echo "**Muninn in the browser:** https://0xmex.github.io/ravens/ (your logs stay in the browser)."
+            echo "**Muninn in the browser:** https://ravens-arma.github.io/ravens/ (your logs stay in the browser)."
             echo
             echo "**Muninn as a program:** pick the file for your system (Windows: \`muninn-$v-windows-amd64.exe\`) and run it"
             echo "in a terminal on a downloaded session log folder: \`muninn <folder>\`. It prints the report and writes"
@@ -70,9 +70,9 @@ jobs:
             echo "Every file here and every file of the web page has a build provenance signed by GitHub: check one with"
             echo "\`gh attestation verify <file> --repo $GITHUB_REPOSITORY\` ([all attestations](https://github.com/$GITHUB_REPOSITORY/attestations))."
             echo
-            echo "Admin guide: [docs/ADMIN.md](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/docs/ADMIN.md) ·"
-            echo "Changelog: [English](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.md) ·"
-            echo "[Deutsch](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.de.md)"
+            echo "Admin guide: [docs/ADMIN.md](https://github.com/ravens-arma/ravens/blob/$GITHUB_REF_NAME/docs/ADMIN.md) ·"
+            echo "Changelog: [English](https://github.com/ravens-arma/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.md) ·"
+            echo "[Deutsch](https://github.com/ravens-arma/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.de.md)"
             echo
             echo "## Changes"
             awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.md

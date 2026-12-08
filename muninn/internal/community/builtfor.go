@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/0xmex/ravens/muninn/internal/workshop"
+	"github.com/ravens-arma/ravens/muninn/internal/workshop"
 )
 
 // Unknown is BuiltFor when the Workshop no longer lists the mod version (its page shows the last 10) or the mod.

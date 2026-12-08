@@ -19,8 +19,11 @@
   `CHANGELOG.md` with every user-visible change and `CHANGELOG.de.md` (German translation) at each release at the
   latest; tag `v<version>`, no tag without the German section. Release notes and announcements carry both changelogs, English
   and German (Ben, 6 December 2026); the release workflow puts both sections into the GitHub release.
-- Own Git repo (`main`, no remote yet), ignored by the outer `~/arma` repo. Hosting decided 5 December 2026: GitHub
-  under Ben's account `0xmex` (not the quartermaster-mods org); repo `0xmex/ravens`, public. Ravens is open for
+- Own Git repo (`main`), ignored by the outer `~/arma` repo. Hosted on GitHub in the org `ravens-arma` (moved from
+  Ben's account `0xmex` on 8 December 2026, with Arma 4 in mind): `ravens-arma/ravens` (Huginn and Muninn together,
+  public) and `ravens-arma/ravens-data`; the page is https://ravens-arma.github.io/ravens/, and
+  0xmex.github.io/ravens redirects there. Never create repos named `ravens` or `ravens-data` under `0xmex`: that
+  would break GitHub's redirects of the old URLs. Ravens is open for
   everyone, Huginn included as a public Workshop mod (Ben, 5 December 2026).
 - Ben decides scope and priorities; Claude leads the technical side. Talk to Ben in German; everything in the repo is
   English (code, comments, commits, docs).

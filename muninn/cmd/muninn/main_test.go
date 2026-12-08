@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/0xmex/ravens/muninn/internal/report"
+	"github.com/ravens-arma/ravens/muninn/internal/report"
 	"os"
 	"path/filepath"
 	"strings"

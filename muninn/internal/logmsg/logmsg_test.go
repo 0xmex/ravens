@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logfile"
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
 )
 
 const sample = `2026-12-06 20:00:00.000 SCRIPT    (W): @"Scripts/Game/UI/Backend/CareerBackend.c,787": 'RoomID' is obsolete

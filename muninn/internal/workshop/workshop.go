@@ -66,7 +66,7 @@ func (c *Client) page(u string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "muninn (github.com/0xmex/ravens)")
+	req.Header.Set("User-Agent", "muninn (github.com/ravens-arma/ravens)")
 	resp, err := c.HTTP.Do(req)
 	if err != nil {
 		return nil, err

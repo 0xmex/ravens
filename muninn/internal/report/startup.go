@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/0xmex/ravens/muninn/internal/startup"
+	"github.com/ravens-arma/ravens/muninn/internal/startup"
 )
 
 const (

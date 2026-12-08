@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
 )
 
 // MeasureLocal estimates what a mod still in the making costs at start-up (muninn initcost -local): its unpacked

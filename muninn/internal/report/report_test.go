@@ -4,14 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/cliparams"
-	"github.com/0xmex/ravens/muninn/internal/logfile"
-	"github.com/0xmex/ravens/muninn/internal/logstats"
+	"github.com/ravens-arma/ravens/muninn/internal/cliparams"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logstats"
 )
 
 // withStats is a summary with stats lines every 10 s, so that only the command line decides the -logStats hints.

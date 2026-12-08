@@ -14,7 +14,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/0xmex/ravens/muninn/internal/pak"
+	"github.com/ravens-arma/ravens/muninn/internal/pak"
 )
 
 // Package is one mod package.

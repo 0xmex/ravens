@@ -9,6 +9,13 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [0.11.20] - 2026-12-08 (umgezogen zu ravens-arma)
+
+### Geändert
+- Ravens ist in die GitHub-Organisation `ravens-arma` umgezogen: Das Repository ist https://github.com/ravens-arma/ravens,
+  die Webseite https://ravens-arma.github.io/ravens/. Alte GitHub-Links leiten weiter, die alte Seitenadresse ebenso.
+  Die Community-Daten sind mit umgezogen (`ravens-arma/ravens-data`).
+
 ## [0.11.19] - 2026-12-08 (Vertrauenskasten oben)
 
 ### Geändert
@@ -22,7 +29,7 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 - Webseite: ein Kasten „Don't trust us: check it yourself“ unter der Dateiauswahl: der Offline-Test, was der
   Netzwerk-Tab des Browsers zeigt und wie man prüft, dass die Seite der Code auf GitHub ist.
 - Release: GitHub signiert für jede Release-Datei und jede Datei der Webseite einen Build-Nachweis (Provenance);
-  prüfen mit `gh attestation verify <datei> --repo 0xmex/ravens`. Release-Notes und Admin-Guide erklären es.
+  prüfen mit `gh attestation verify <datei> --repo ravens-arma/ravens`. Release-Notes und Admin-Guide erklären es.
 
 ## [0.11.17] - 2026-12-07 (Server-FPS richtig gelesen)
 
@@ -246,7 +253,7 @@ Version 0.11.15 wurde getaggt, aber nie veröffentlicht (GitHubs Release-Lauf st
   Lauf, bevor er einsortiert wird.
 
 ### Geändert
-- Repository: Der Ordner `analyser/` heißt jetzt `muninn/`, neben `Huginn/` (Go-Modul `github.com/0xmex/ravens/muninn`).
+- Repository: Der Ordner `analyser/` heißt jetzt `muninn/`, neben `Huginn/` (Go-Modul `github.com/ravens-arma/ravens/muninn`).
 
 ## [0.11.4] - 2026-12-06 (Messungen bestätigen)
 
@@ -309,7 +316,7 @@ Version 0.11.15 wurde getaggt, aber nie veröffentlicht (GitHubs Release-Lauf st
 ### Hinzugefügt
 - `muninn initcost -alone` misst jede Mod nur mit den Mods, die sie braucht, gegen einen Start ohne Mods: Werte, die
   nicht vom Rest des Modsets abhängen. Am Ende fragt Muninn, ob es sie mit den Gemeinschaftsdaten
-  (github.com/0xmex/ravens-data) teilen soll, und öffnet das ausgefüllte Issue-Formular; Muninn selbst sendet nichts.
+  (github.com/ravens-arma/ravens-data) teilen soll, und öffnet das ausgefüllte Issue-Formular; Muninn selbst sendet nichts.
   `muninn data` prüft solche Messungen und legt sie ab (für den Workflow der Gemeinschaftsdaten).
 - Muninn ordnet mehr Logmeldungen einer Mod zu: Eine Zeile, die mit einem Kürzel wie `[MCF]` beginnt, geht an die
   Mod, deren Skriptdateien es tragen (`MCF_*.c`), und ein Fehler ohne eigene Datei geht an die Datei, die die Engine
@@ -507,7 +514,7 @@ Version 0.11.15 wurde getaggt, aber nie veröffentlicht (GitHubs Release-Lauf st
 ## [0.3.0] - 2026-12-05 (Muninn im Browser)
 
 ### Neu
-- Muninn als Webseite: https://0xmex.github.io/ravens/. Eine `console.log`, mehrere davon oder einen Log-Ordner
+- Muninn als Webseite: https://ravens-arma.github.io/ravens/. Eine `console.log`, mehrere davon oder einen Log-Ordner
   auswählen (oder auf die Seite ziehen); der Bericht gleicht dem des Programms Zeichen für Zeichen. Die Logs werden
   im Browser gelesen und nie hochgeladen: Die Sicherheitsrichtlinie der Seite (Content Security Policy) erlaubt
   Anfragen nur an die eigene Seite. Die Seite zeigt Version, Commit und die SHA-256-Prüfsumme der

@@ -31,7 +31,7 @@ WAS HUGINN MACHT
 
 MUNINN: DER BERICHT
 
-Huginn schreibt nur Logzeilen; Muninn liest sie. Öffne https://0xmex.github.io/ravens/ und zieh den Log-Ordner der Sitzung auf die Seite: Deine Logs bleiben in deinem Browser, nichts wird hochgeladen. Oder lade Muninn für Windows, Linux oder macOS von GitHub herunter.
+Huginn schreibt nur Logzeilen; Muninn liest sie. Öffne https://ravens-arma.github.io/ravens/ und zieh den Log-Ordner der Sitzung auf die Seite: Deine Logs bleiben in deinem Browser, nichts wird hochgeladen. Oder lade Muninn für Windows, Linux oder macOS von GitHub herunter.
 
 - Ein Bericht mit FPS, Frame-Zeiten, Rucklern und dem, was rund um jeden passiert ist.
 - Diagramme über die ganze Sitzung: FPS, Frame-Zeit, Spieler, KI, Entities und Logmeldungen, mit Zoom.
@@ -46,7 +46,7 @@ Muninn funktioniert auch ohne Huginn, mit den eigenen Logzeilen der Engine. Hugi
 GEMEINSCHAFTSDATEN: WAS MODS KOSTEN
 
 Alle Skripte eines Servers teilen sich zwei Grenzen der Engine. Ist der Platz aufgebraucht, scheitert der Start mit „Too many instructions“ oder stürzt in #InitGlobals ab, und die Datei im Log ist selten die Ursache. Muninn misst, wie viel Platz jede Mod belegt (muninn initcost -alone -limits, auf deinem eigenen PC mit dem kostenlosen Dedicated Server), und bietet an, das Ergebnis zu teilen. Die Tabelle aller geteilten Messungen, nach Mod und Spielversion:
-https://0xmex.github.io/ravens-data/
+https://ravens-arma.github.io/ravens-data/
 
 Prüf eine Mod, bevor du sie einbaust, und teile deine Messungen: Jede macht die Daten besser.
 
@@ -59,7 +59,7 @@ Huginn beobachtet nur: Es ändert, stoppt oder bremst keine anderen Mods oder Sk
 OFFENER CODE, FÜR DIE COMMUNITY GEMACHT
 
 Huginn und Muninn sind Open Source (MIT-Lizenz):
-https://github.com/0xmex/ravens
+https://github.com/ravens-arma/ravens
 
 Melde Fehler, schlag Funktionen vor, öffne Pull Requests oder korrigiere eine Übersetzung (alle Texte stehen in einer CSV-Datei, kein Workbench nötig). Das Design und die Admin-Anleitung liegen dort auch. Teile, was du herausgefunden hast: Je mehr Modsets gemessen werden, desto leichter sieht man, welche Mod was kostet.
 

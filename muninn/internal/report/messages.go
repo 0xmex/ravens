@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logmsg"
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/logmsg"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
 )
 
 // ModSource gives the downloaded packages of the mods in a modset (muninn -addons, or the page's mod folder).

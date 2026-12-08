@@ -32,9 +32,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logfile"
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
-	"github.com/0xmex/ravens/muninn/internal/startup"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/startup"
 )
 
 // DefaultScenario is used without a config and without -scenario: vanilla Conflict Arland.

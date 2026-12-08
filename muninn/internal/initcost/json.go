@@ -6,8 +6,8 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
-	"github.com/0xmex/ravens/muninn/internal/report"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/report"
 )
 
 // initcost.json: the measurement for the web page and for community data (docs/DESIGN.md, "Script limits"). It

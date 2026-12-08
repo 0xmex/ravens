@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
 )
 
 // Phase is one "<name> took: N ms" line.

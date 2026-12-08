@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/0xmex/ravens/muninn/internal/modpkg"
+	"github.com/ravens-arma/ravens/muninn/internal/modpkg"
 )
 
 // Mod reports: per mod the script exceptions and errors of the session, ready to pass on to its author, with a
@@ -337,7 +337,7 @@ func ReportText(r ModReport, game, muninn string) string {
 		}
 	}
 	fmt.Fprintf(&b, "\nThe modset has more mods; I can send the full list or the log lines if that helps.\n"+
-		"(Summary made with Muninn %s, github.com/0xmex/ravens.)\n", muninn)
+		"(Summary made with Muninn %s, github.com/ravens-arma/ravens.)\n", muninn)
 	return b.String()
 }
 

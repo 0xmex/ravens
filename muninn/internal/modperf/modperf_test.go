@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0xmex/ravens/muninn/internal/logfile"
+	"github.com/ravens-arma/ravens/muninn/internal/logfile"
 )
 
 func collect(t *testing.T, log string) Summary {

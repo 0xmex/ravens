@@ -30,7 +30,7 @@ async function load() {
   build.textContent = "";
   build.append(`Muninn ${muninn.version} · `);
   const a = document.createElement("a");
-  a.href = `https://github.com/0xmex/ravens/tree/${muninn.commit}`;
+  a.href = `https://github.com/ravens-arma/ravens/tree/${muninn.commit}`;
   a.textContent = `commit ${muninn.commit.slice(0, 7)}`;
   build.append(a, ` · built with ${muninn.go} · muninn.wasm SHA-256 ${hash}`);
   $("verify-hash").textContent = hash.slice(0, 12);

@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0xmex/ravens/muninn/internal/community"
-	"github.com/0xmex/ravens/muninn/internal/initcost"
-	"github.com/0xmex/ravens/muninn/internal/workshop"
+	"github.com/ravens-arma/ravens/muninn/internal/community"
+	"github.com/ravens-arma/ravens/muninn/internal/initcost"
+	"github.com/ravens-arma/ravens/muninn/internal/workshop"
 )
 
 const dataUsage = `usage: muninn data check <initcost.json | issue body>
@@ -23,7 +23,7 @@ const dataUsage = `usage: muninn data check <initcost.json | issue body>
        muninn data watch -watchlist <file> -index <index.json> [-game <version>] [-all] [-o <plan.json>]
        muninn data body <initcost.json>
 
-Community data (github.com/0xmex/ravens-data): check a measurement of muninn initcost -alone -limits, or file it
+Community data (github.com/ravens-arma/ravens-data): check a measurement of muninn initcost -alone -limits, or file it
 into the data folder. The input is initcost.json or an issue body that carries it. With -reply, the text for the
 issue (what was filed, or what is wrong) is written to that file; add exits with status 3 when the measurement
 cannot be filed. withdraw takes back every submission of an issue (maintainer only, via the /withdraw comment):
