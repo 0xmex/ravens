@@ -6,6 +6,8 @@ const $ = (id) => document.getElementById(id);
 let ready = null; // Promise resolved when muninn is loaded
 let sessions = []; // [{name, file}]
 let initcosts = []; // initcost.json files, [{name, file}]
+let configs = []; // server configs (config.json), [{name, mods}]: only their mod lists are kept
+let measureAddon = null; // muninn-web.json says muninn-measure is connected (behind muninn-web only)
 let mods = []; // files of the picked mod folder, [{path, file}]
 let cache = new Map(); // view key -> {report, findings, timeline}; findings and timeline only for single sessions
 let tab = "report"; // "report", "charts" or "budget"
@@ -102,19 +104,37 @@ async function start(list) {
   } else if (keepInitcosts) {
     initcosts = oldInitcosts;
   }
+  // .json files: a server config (game.mods) goes to the Measure modset view, anything else is an initcost.json
+  const found = [];
+  for (const f of initcosts) {
+    const parsed = RavensMeasure.fromConfig(await f.file.text().catch(() => ""));
+    if (parsed) found.push({ name: f.name, mods: parsed.mods });
+  }
+  if (found.length) {
+    configs = found;
+    initcosts = initcosts.filter((f) => !found.some((c) => c.name === f.name));
+  } else if (!keepSessions) {
+    configs = [];
+  }
   if (!keepSessions) cache = new Map();
   document.body.classList.add("has-result");
   $("result").hidden = false;
   $("report").textContent = "";
   const view = $("view");
   view.textContent = "";
-  if (sessions.length === 0 && initcosts.length === 0) {
-    status("No console.log found. Pick a session folder, a logs folder, console.log files or an initcost.json.", true);
+  if (sessions.length === 0 && initcosts.length === 0 && configs.length === 0) {
+    status("No console.log found. Pick a session folder, a logs folder, console.log files, an initcost.json or a server's config.json.", true);
     return;
   }
   if (sessions.length > 1) view.add(new Option(`Comparison of ${sessions.length} sessions`, "compare"));
   sessions.forEach((s, i) => view.add(new Option(`#${i + 1} ${s.name}`, String(i))));
   initcosts.forEach((s, i) => view.add(new Option(`Init cost: ${s.name}`, `ic${i}`)));
+  configs.forEach((s, i) => view.add(new Option(`Measure modset: ${s.name}`, `mc${i}`)));
+  if (keepSessions && found.length) {
+    view.value = `mc${configs.length - 1}`;
+    await show(view.value);
+    return;
+  }
   if (keepSessions && [...view.options].some((o) => o.value === oldView) && !oldView.startsWith("ic")) {
     view.value = oldView; // stay on the session: the Script budget tab now uses the added measurement
     await show(view.value);
@@ -122,6 +142,23 @@ async function start(list) {
     return;
   }
   await show(view.value);
+}
+
+function hideViews() {
+  for (const id of ["report", "charts", "tabs", "budget", "findings-tools", "report-tools", "server", "initcost", "measure"]) $(id).hidden = true;
+}
+
+async function showMeasure(key) {
+  const c = configs[Number(key.slice(2))];
+  hideViews();
+  const box = $("measure");
+  box.hidden = false;
+  if (measureAddon === null) {
+    measureAddon = await fetch("muninn-web.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null))
+      .then((j) => !!(j && j.measure)).catch(() => false);
+  }
+  RavensMeasure.render(box, c.mods, `Measure modset: ${c.name}`, measureAddon);
+  status("");
 }
 
 async function showInitcost(key) {
@@ -147,8 +184,10 @@ async function showInitcost(key) {
 
 async function show(key) {
   $("initcost").hidden = true;
+  $("measure").hidden = true;
   $("report-tools").hidden = false;
   if (key.startsWith("ic")) return showInitcost(key);
+  if (key.startsWith("mc")) return showMeasure(key);
   const chosen = key === "compare" ? sessions : [sessions[Number(key)]];
   const size = chosen.reduce((n, s) => n + s.file.size, 0);
   status(`Reading ${(size / 1048576).toFixed(1)} MB…`);

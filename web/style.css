@@ -302,3 +302,11 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .dp-edge.dp-in { stroke: var(--warn); stroke-width: 1.6; }
 .dp-tip { position: absolute; max-width: 26rem; padding: .5rem .7rem; font-size: .82rem; line-height: 1.45; background: var(--panel); border: 1px solid var(--line-2); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.15); pointer-events: none; }
 .dp-tip[hidden] { display: none; }
+
+/* Measure modset (measure.js) */
+.ms-ways { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); margin: 1rem 0 1.5rem; }
+.ms-way { padding: .9rem 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.ms-way h3 { margin: 0 0 .3rem; font-size: 1rem; }
+.ms-way p { margin: 0 0 .8rem; color: var(--muted); font-size: .9rem; }
+.ms-way .button { display: inline-block; text-decoration: none; }
+.ms-way button:disabled { opacity: .5; cursor: not-allowed; }

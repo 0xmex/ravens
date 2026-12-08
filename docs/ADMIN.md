@@ -497,6 +497,21 @@ Why it is worth it:
 When to measure again: after a game update, after mod updates that add scripts, and when the page says the
 modset differs by more than a few mods.
 
+
+### Getting mods measured: the "Measure modset" view
+
+Drop your server's `config.json` on [Muninn's page](https://ravens-arma.github.io/ravens/) (it never leaves the
+browser; only the mod list is read, never the passwords). The page offers three ways:
+
+- **GitHub measures it:** opens a [measurement request](https://github.com/ravens-arma/ravens-data/issues/new?template=request.yml)
+  filled in with GUIDs and versions. You submit it with your GitHub account; the reply lists per mod whether it is
+  already measured (with a link), already waiting, or queued with the expected run. The key is mod **and** version,
+  so your version gets measured even when another version is known. A first request waits for a maintainer.
+- **Measure it yourself:** on your own server with the `muninn-measure` add-on next to `muninn-web` (greyed out
+  without it).
+- **With Muninn on a computer:** copies `muninn initcost -mods GUID@version,... -alone -limits -skip-known`.
+
+The Script budget tab has the same request button for the versions of a log's modset the data lacks.
 ### Reporting errors to mod authors
 
 With the mod folder (`-addons`, or the page's mod folder) Muninn puts exceptions and errors on the mods they come

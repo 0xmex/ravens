@@ -285,6 +285,14 @@ const RavensBudget = (() => {
         link(`${DATA}#help`, "Measure and submit them"), " (muninn initcost -alone -limits -skip-known).");
     }
     notes.append(p1);
+    // mods without values, and mods measured only in another version: request exactly the versions of this server
+    const want = rows.filter((r) => !r.values || (!r.exact && r.mod.version)).map((r) => ({ guid: r.mod.guid, version: r.mod.version || "", name: r.mod.name }));
+    if (want.length && typeof RavensMeasure !== "undefined") {
+      const ask = el("p", "");
+      ask.append(RavensMeasure.requestButton(want, `Have GitHub measure ${count(want.length, "version", "versions")}`),
+        " ", el("span", "", `the ${want.length > 1 ? "versions" : "version"} of this server the data lacks; you submit the filled-in request with your GitHub account.`));
+      notes.append(ask);
+    }
     if (other.length) notes.append(el("p", "", `${count(other.length, "mod uses", "mods use")} the values of another version of that mod (marked ≈ in the table).`));
     if (unknown.length) notes.append(el("p", "", `The log does not name the versions of ${count(unknown.length, "mod", "mods")}, so the newest measured version is used (marked ≈). Pick the server's mod folder above for the exact versions.`));
     if (!w) notes.append(el("p", "", "The bars add up each mod's own share (what it adds to the mods it needs); a mod with a negative share replaces vanilla scripts and frees room. The sum is an estimate: for functions and generic types it comes out too high (shared generic types count once on the server; with 146 mods by about 200), static initializers add up closely. For the exact room run muninn initcost -whole -limits on the modset and pick its initcost.json together with the log."));

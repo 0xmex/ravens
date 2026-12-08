@@ -15,6 +15,7 @@
 <script src="wasm_exec.js" defer></script>
 <script src="chart.js" defer></script>
 <script src="initcost.js" defer></script>
+<script src="measure.js" defer></script>
 <script src="budget.js" defer></script>
 <script src="reports.js" defer></script>
 <script src="deps.js" defer></script>
@@ -105,7 +106,7 @@ gh attestation verify muninn.wasm --repo ravens-arma/ravens</pre></div>
       <h2 id="drop-title">Logs</h2>
       <p class="drop-here">Drop files or folders anywhere on the page, or</p>
       <div class="buttons">
-        <label class="button">Choose console.log or initcost.json files
+        <label class="button">Choose console.log, initcost.json or config.json files
           <input id="pick-files" type="file" multiple accept=".log,.json,text/plain,application/json">
         </label>
         <label class="button">Choose a logs folder
@@ -116,7 +117,9 @@ gh attestation verify muninn.wasm --repo ravens-arma/ravens</pre></div>
         <code>logs_&lt;date&gt;_&lt;time&gt;</code>), sorted by path, which is their order in time. An
         <code>initcost.json</code> from <code>muninn initcost</code> is shown as a table per mod. One of the whole
         modset (<code>-whole -limits</code>) goes with a log: pick both together, or the log first and then the
-        <code>initcost.json</code>, and the Script budget tab shows the measured room.</p>
+        <code>initcost.json</code>, and the Script budget tab shows the measured room. A server's
+        <code>config.json</code> opens <strong>Measure modset</strong>: only its mod list is read, to have the mods
+        measured; its passwords stay unread, in your browser.</p>
     </div>
     <div class="card mods">
       <h2>Mod folder <span class="tag">optional</span></h2>
@@ -172,6 +175,7 @@ gh attestation verify muninn.wasm --repo ravens-arma/ravens</pre></div>
     <div id="deps" class="initcost" hidden></div>
     <div id="authors" class="initcost" hidden></div>
     <div id="initcost" class="initcost" hidden></div>
+    <div id="measure" class="initcost" hidden></div>
   </section>
 </main>
 

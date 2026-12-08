@@ -12,6 +12,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Added
+- Web page: a server's `config.json` opens **Measure modset** (only the mod list is read, in the browser): a
+  button opens a filled-in measurement request in ravens-data, the `muninn initcost` command can be copied, and
+  "Measure on this server" waits for the `muninn-measure` add-on. The Script budget tab requests the versions the
+  community data lacks the same way.
 - Measurement requests (community data): `muninn data request` answers an issue that lists mods (GUID and
   version; the key is both, so a unit's version is measured even when others are known) with one line per mod:
   already measured, already waiting, added with the expected run, or not queued when the queue is full. Runs are

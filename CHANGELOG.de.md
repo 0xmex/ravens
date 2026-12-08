@@ -12,6 +12,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Webseite: Die `config.json` eines Servers öffnet **Measure modset** (gelesen wird nur die Mod-Liste, im
+  Browser): ein Knopf öffnet eine ausgefüllte Messanfrage in ravens-data, der `muninn initcost`-Befehl lässt sich
+  kopieren, und „Measure on this server“ wartet auf das Add-on `muninn-measure`. Der Script-Budget-Tab fragt die
+  Versionen, die den Community-Daten fehlen, genauso an.
 - Messanfragen (Community-Daten): `muninn data request` beantwortet ein Issue mit einer Mod-Liste (GUID und
   Version; der Schlüssel ist beides, so wird die Version einer Unit gemessen, auch wenn andere bekannt sind) mit
   einer Zeile pro Mod: schon gemessen, wartet schon, aufgenommen mit dem erwarteten Lauf, oder nicht aufgenommen,
