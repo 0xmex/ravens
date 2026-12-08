@@ -25,6 +25,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -204,14 +205,38 @@ func (m *Mirror) syncMirror(ctx context.Context) error {
 	if cur, _ := m.Current(); cur != nil && (cur.Commit == s.Commit || !s.Date.After(cur.Date)) {
 		return nil // nothing newer: the own copy stays, a verified one stays verified
 	}
-	for p := range s.Files {
-		if !served(p) || !fs(p) {
+	// another instance's copy is not verified: take only the data files, never pages or scripts
+	files := map[string]string{}
+	for p, h := range s.Files {
+		if !fs(p) {
 			return fmt.Errorf("state.json lists a bad path %q", p)
 		}
+		if DataFile(p) {
+			files[p] = h
+		}
 	}
+	if _, ok := files["data/index.json"]; !ok {
+		return errors.New("state.json lists no data/index.json")
+	}
+	if len(files) > maxFiles {
+		return fmt.Errorf("state.json lists %d data files, more than %d", len(files), maxFiles)
+	}
+	s.Files = files
 	s.Source, s.Verified = strings.TrimRight(m.Fallback, "/"), false
 	return m.write(ctx, &s, base)
 }
+
+// DataFile reports whether p is one of the community data's files (data/..., JSON): what muninn-web serves from a
+// copy, and all a copy from another instance may hold.
+func DataFile(p string) bool {
+	return fs(p) && served(p) && strings.HasPrefix(p, "data/") && strings.HasSuffix(p, ".json")
+}
+
+// maxFiles and maxBytes bound a copy from another instance (the real data: about 330 files, 2 MB).
+const (
+	maxFiles = 20000
+	maxBytes = 512 << 20
+)
 
 // fs reports whether p is a clean relative path that stays inside the copy.
 func fs(p string) bool {
@@ -257,13 +282,14 @@ func (m *Mirror) write(ctx context.Context, s *State, base string) error {
 	// unchanged files come from the current copy, the others are downloaded, a few at a time
 	jobs := make(chan string)
 	errs := make(chan error, len(paths))
+	var total atomic.Int64 // bytes of the copy, against a source that never ends
 	var wg sync.WaitGroup
 	for range downloads {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			for p := range jobs {
-				errs <- m.place(ctx, dir, base, p, s.Files[p], cur, curPath)
+				errs <- m.place(ctx, dir, base, p, s.Files[p], cur, curPath, &total)
 			}
 		}()
 	}
@@ -306,7 +332,7 @@ const downloads = 8
 
 // place writes the file p with blob hash want into dir: copied from the current copy when unchanged there, else
 // downloaded from base and checked.
-func (m *Mirror) place(ctx context.Context, dir, base, p, want string, cur *State, curPath string) error {
+func (m *Mirror) place(ctx context.Context, dir, base, p, want string, cur *State, curPath string, total *atomic.Int64) error {
 	var b []byte
 	if cur != nil && cur.Files[p] == want {
 		if c, err := os.ReadFile(filepath.Join(curPath, filepath.FromSlash(p))); err == nil && BlobHash(c) == want {
@@ -321,6 +347,9 @@ func (m *Mirror) place(ctx context.Context, dir, base, p, want string, cur *Stat
 		if got := BlobHash(b); got != want {
 			return fmt.Errorf("%s: hash %s, expected %s", p, got, want)
 		}
+	}
+	if total.Add(int64(len(b))) > maxBytes {
+		return fmt.Errorf("the copy is larger than %d MB", maxBytes>>20)
 	}
 	out := filepath.Join(dir, filepath.FromSlash(p))
 	if err := os.MkdirAll(filepath.Dir(out), 0o755); err != nil {

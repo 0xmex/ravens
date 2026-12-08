@@ -2,8 +2,10 @@ package main
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,7 +31,7 @@ func TestHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := handler(site, m)
+	h := handler(site, m, nil, false)
 
 	// before the first fetch: the page runs, the data is not there yet
 	if w := get(t, h, "GET", "/"); w.Code != 200 || !strings.Contains(w.Body.String(), "page") {
@@ -53,7 +55,7 @@ func TestHandler(t *testing.T) {
 	if m, err = mirror.Open(data); err != nil {
 		t.Fatal(err)
 	}
-	h = handler(site, m)
+	h = handler(site, m, nil, false)
 	if w := get(t, h, "GET", "/ravens-data/data/index.json"); w.Code != 200 || w.Body.String() != "[]" {
 		t.Errorf("data: %d %q", w.Code, w.Body)
 	}
@@ -83,5 +85,68 @@ func TestHandler(t *testing.T) {
 	}
 	if w := get(t, h, "GET", "/healthz"); w.Code != 200 {
 		t.Errorf("healthz: %d", w.Code)
+	}
+	for _, k := range []string{"Content-Security-Policy", "X-Frame-Options", "Cross-Origin-Opener-Policy", "Permissions-Policy"} {
+		if w.Header().Get(k) == "" {
+			t.Errorf("no %s", k)
+		}
+	}
+	if w.Header().Get("Strict-Transport-Security") != "" {
+		t.Error("HSTS over plain HTTP")
+	}
+
+	// from the copy only the data and state.json, sandboxed: a mirror's page or script never runs on this origin
+	os.WriteFile(filepath.Join(dir, "index.html"), []byte("<script>x</script>"), 0o644)
+	os.WriteFile(filepath.Join(dir, "data", "evil.js"), []byte("x"), 0o644)
+	for _, p := range []string{"/ravens-data/index.html", "/ravens-data/data/evil.js", "/ravens-data/"} {
+		if w := get(t, h, "GET", p); w.Code != http.StatusNotFound {
+			t.Errorf("%s: %d", p, w.Code)
+		}
+	}
+	if w := get(t, h, "GET", "/ravens-data/data/index.json"); !strings.HasPrefix(w.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Errorf("data CSP %q", w.Header().Get("Content-Security-Policy"))
+	}
+}
+
+// TestMeasureProxy: /measure/ goes to the add-on, POST only there, and the page learns it is connected.
+func TestMeasureProxy(t *testing.T) {
+	add := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		w.Write([]byte(r.Method + " " + r.URL.Path + " " + r.Header.Get("Authorization") + " " + string(b)))
+	}))
+	defer add.Close()
+	u, _ := url.Parse(add.URL)
+	m, _ := mirror.Open(t.TempDir())
+	h := handler(t.TempDir(), m, u, true)
+	req := httptest.NewRequest("POST", "/measure/start", strings.NewReader("{}"))
+	req.Header.Set("Authorization", "Bearer x")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Body.String() != "POST /measure/start Bearer x {}" {
+		t.Errorf("proxied: %d %q", w.Code, w.Body)
+	}
+	if ct, csp := w.Header().Get("Content-Type"), w.Header().Get("Content-Security-Policy"); ct != "application/json" || !strings.HasPrefix(csp, "sandbox") {
+		t.Errorf("proxied answer: type %q, CSP %q", ct, csp)
+	}
+	if w.Header().Get("Strict-Transport-Security") == "" {
+		t.Error("no HSTS over HTTPS")
+	}
+	// only the add-on's four paths, each with its method
+	for _, c := range []struct{ method, path string }{{"GET", "/measure/start"}, {"POST", "/measure/status"}, {"GET", "/measure/debug"}, {"GET", "/measure/status?x=1"}} {
+		if w := get(t, h, c.method, c.path); w.Code != http.StatusNotFound && w.Code != http.StatusMethodNotAllowed {
+			t.Errorf("%s %s: %d", c.method, c.path, w.Code)
+		}
+	}
+	big := httptest.NewRequest("POST", "/measure/start", strings.NewReader(strings.Repeat("x", 100<<10)))
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, big)
+	if strings.Contains(w.Body.String(), strings.Repeat("x", 70<<10)) {
+		t.Error("a body over 64 KB reached the add-on")
+	}
+	if w := get(t, h, "POST", "/muninn-web.json"); w.Code != http.StatusMethodNotAllowed {
+		t.Errorf("POST elsewhere: %d", w.Code)
+	}
+	if w := get(t, h, "GET", "/muninn-web.json"); !strings.Contains(w.Body.String(), `"measure":true`) {
+		t.Errorf("config: %s", w.Body)
 	}
 }

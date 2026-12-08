@@ -5,6 +5,7 @@
 //	                    instance can mirror it from here
 //	/muninn-web.json    tells the page where its data is and where it came from
 //	/healthz            for Docker's health check
+//	/measure/           forwarded to the muninn-measure add-on when MUNINN_MEASURE names it
 //
 // The data is fetched at start and then every RAVENS_DATA_INTERVAL (default 6h) after the last successful fetch;
 // a failed fetch is retried every RAVENS_DATA_RETRY (default 30m). GitHub is the source; RAVENS_DATA_SOURCE names
@@ -23,6 +24,8 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/signal"
 	"path"
@@ -60,6 +63,8 @@ type config struct {
 	Repo   string        `json:"repo"`   // the single source of truth
 	State  *mirror.State `json:"state"`  // nil while there is no copy yet; files left out
 	Muninn string        `json:"muninn"` // version of this server
+	// Measure: the muninn-measure add-on is connected (MUNINN_MEASURE); the page offers measuring on this server.
+	Measure bool `json:"measure,omitempty"`
 }
 
 func main() {
@@ -88,17 +93,27 @@ func main() {
 	defer stop()
 	go keep(ctx, m, interval, retry)
 
-	srv := &http.Server{Addr: addr, Handler: handler(site, m), ReadHeaderTimeout: 10 * time.Second}
+	var measure *url.URL
+	if v := os.Getenv("MUNINN_MEASURE"); v != "" {
+		if measure, err = url.Parse(v); err != nil || (measure.Scheme != "http" && measure.Scheme != "https") || measure.Host == "" {
+			log.Fatalf("MUNINN_MEASURE=%q: want the add-on's address, such as http://muninn-measure:8080", v)
+		}
+		log.Printf("measuring: forwarded to %s", measure.Redacted())
+	}
+	cert, key := os.Getenv("MUNINN_WEB_TLS_CERT"), os.Getenv("MUNINN_WEB_TLS_KEY")
+	if (cert == "") != (key == "") {
+		log.Fatal("HTTPS needs both MUNINN_WEB_TLS_CERT and MUNINN_WEB_TLS_KEY")
+	}
+	// timeouts against clients that hold connections open; the write timeout leaves a slow line minutes for the
+	// WebAssembly file (a few MB)
+	srv := &http.Server{Addr: addr, Handler: handler(site, m, measure, cert != ""), ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout: 30 * time.Second, WriteTimeout: 5 * time.Minute, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10}
 	go func() {
 		<-ctx.Done()
 		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		srv.Shutdown(c)
 	}()
-	cert, key := os.Getenv("MUNINN_WEB_TLS_CERT"), os.Getenv("MUNINN_WEB_TLS_KEY")
-	if (cert == "") != (key == "") {
-		log.Fatal("HTTPS needs both MUNINN_WEB_TLS_CERT and MUNINN_WEB_TLS_KEY")
-	}
 	scheme := "http"
 	if cert != "" {
 		kp := &keyPair{cert: cert, key: key}
@@ -221,14 +236,14 @@ func keep(ctx context.Context, m *mirror.Mirror, interval, retry time.Duration) 
 	}
 }
 
-func handler(site string, m *mirror.Mirror) http.Handler {
+func handler(site string, m *mirror.Mirror, measure *url.URL, https bool) http.Handler {
 	mime.AddExtensionType(".wasm", "application/wasm")
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("ok\n"))
 	})
 	mux.HandleFunc("/muninn-web.json", func(w http.ResponseWriter, r *http.Request) {
-		c := config{Data: "ravens-data/", Repo: "https://github.com/" + mirror.Repo, Muninn: report.Version}
+		c := config{Data: "ravens-data/", Repo: "https://github.com/" + mirror.Repo, Muninn: report.Version, Measure: measure != nil}
 		if s, _ := m.Current(); s != nil {
 			st := *s
 			st.Files = nil
@@ -243,20 +258,96 @@ func handler(site string, m *mirror.Mirror) http.Handler {
 			http.Error(w, "the community data has not been fetched yet", http.StatusServiceUnavailable)
 			return
 		}
+		// only the data and state.json: the copy may come from another instance and is not trusted with pages or
+		// scripts on this origin (the GitHub page's own index.html stays on GitHub)
+		p := strings.TrimPrefix(r.URL.Path, "/ravens-data/")
+		if p != "state.json" && !mirror.DataFile(p) {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Security-Policy", sandboxCSP)
 		http.StripPrefix("/ravens-data", http.FileServer(noDirs{http.Dir(dir)})).ServeHTTP(w, r)
 	})
 	mux.Handle("/", http.FileServer(noDirs{http.Dir(site)}))
-	return headers(mux)
+	if measure != nil {
+		mux.Handle("/measure/", measureProxy(measure))
+	}
+	return headers(mux, https)
 }
 
-// headers adds what a static page needs behind any reverse proxy: no sniffing, no referrer, and revalidation so a
-// new release shows at once (the files are small; unchanged ones come back as 304).
-func headers(h http.Handler) http.Handler {
+// sandboxCSP is for answers that are data, not pages: a document served with it has no origin and runs nothing.
+const sandboxCSP = "sandbox; default-src 'none'; frame-ancestors 'none'"
+
+// pageCSP allows the page what it uses and nothing else: its own scripts and the WebAssembly build of Muninn, its
+// styles and fonts, requests to itself (logs are read in the browser and never sent anywhere), downloads as blob:.
+const pageCSP = "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; " +
+	"img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; " +
+	"frame-ancestors 'none'"
+
+// measurePaths are the add-on's paths; anything else under /measure/ does not reach it.
+var measurePaths = map[string]string{
+	"/measure/status": http.MethodGet, "/measure/result": http.MethodGet,
+	"/measure/start": http.MethodPost, "/measure/cancel": http.MethodPost,
+}
+
+// measureProxy forwards the add-on's four paths and treats its answers as data: JSON only, no cookies, sandboxed,
+// so a compromised add-on cannot put a page or a script on this origin.
+func measureProxy(to *url.URL) http.Handler {
+	p := &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(to)
+			r.Out.Header.Del("Cookie")
+		},
+		ModifyResponse: func(resp *http.Response) error {
+			resp.Header.Del("Set-Cookie")
+			resp.Header.Set("Content-Type", "application/json")
+			resp.Header.Set("Content-Security-Policy", sandboxCSP)
+			resp.Header.Set("Cache-Control", "no-store")
+			resp.Body = http.MaxBytesReader(nil, resp.Body, 64<<20)
+			return nil
+		},
+		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
+			log.Printf("measuring: %v", err)
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusBadGateway)
+			w.Write([]byte(`{"error":"muninn-measure does not answer"}` + "\n"))
+		},
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Cache-Control", "no-cache")
-		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		method, ok := measurePaths[r.URL.Path]
+		if !ok || r.URL.RawQuery != "" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Method != method && !(method == http.MethodGet && r.Method == http.MethodHead) {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		w.Header().Del("Content-Security-Policy") // the page's; ModifyResponse sets the sandbox
+		p.ServeHTTP(w, r)
+	})
+}
+
+// headers adds what a static page needs behind any reverse proxy: no sniffing, no referrer, no framing, no access
+// for other origins, a content security policy, HSTS over HTTPS, and revalidation so a new release shows at once
+// (the files are small; unchanged ones come back as 304).
+func headers(h http.Handler, https bool) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hd := w.Header()
+		hd.Set("X-Content-Type-Options", "nosniff")
+		hd.Set("Referrer-Policy", "no-referrer")
+		hd.Set("Cache-Control", "no-cache")
+		hd.Set("Content-Security-Policy", pageCSP) // the data and the add-on's answers replace it with sandboxCSP
+		hd.Set("X-Frame-Options", "DENY")
+		hd.Set("Cross-Origin-Opener-Policy", "same-origin")
+		hd.Set("Cross-Origin-Resource-Policy", "same-origin")
+		hd.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), payment=(), interest-cohort=()")
+		if https {
+			hd.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		post := r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/measure/")
+		if r.Method != http.MethodGet && r.Method != http.MethodHead && !post {
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
 		}

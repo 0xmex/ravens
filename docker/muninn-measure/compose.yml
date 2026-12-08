@@ -1,0 +1,55 @@
+# muninn-web with the muninn-measure add-on: measure modsets on your own server from Muninn's page.
+#   echo 'MUNINN_MEASURE_TOKEN=<a long password>' > .env   # openssl rand -base64 24
+#   docker compose up -d        then open http://<server>:8080/ and drop a server's config.json on the page
+# muninn-measure has no port of its own: the page reaches it through muninn-web (/measure/), so it stays on the
+# internal network. More, and the egress firewall it wants: docker/muninn-measure/README.md
+#
+# The containers run with everything an add-on and a web server do not need taken away: read-only root filesystem,
+# every Linux capability dropped, no new privileges, and limits on processes and memory. muninn-measure compiles
+# untrusted Workshop mod code, so it is the one to keep small and fenced in.
+services:
+  muninn-web:
+    image: ghcr.io/ravens-arma/muninn-web:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 512m
+    tmpfs:
+      - /tmp:size=16m
+    ports:
+      - "8080:8080"
+    environment:
+      MUNINN_MEASURE: http://muninn-measure:8080
+    volumes:
+      - muninn-web-data:/var/lib/muninn-web
+    networks: [front, measure]
+    depends_on:
+      - muninn-measure
+
+  muninn-measure:
+    image: ghcr.io/ravens-arma/muninn-measure:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 2048   # the dedicated server and steamcmd start many threads
+    mem_limit: 12g     # a measurement runs the server; keep it off the live server's memory
+    tmpfs:
+      - /tmp:size=256m
+    environment:
+      MUNINN_MEASURE_TOKEN: ${MUNINN_MEASURE_TOKEN:?set MUNINN_MEASURE_TOKEN in .env (openssl rand -base64 24)}
+    volumes:
+      - muninn-measure-data:/data   # the dedicated server, the mods, steamcmd and the results (several GB)
+    networks: [measure]
+    # a measurement starts the server many times: keep it off the live server's cores while people play
+    # cpus: "4"
+
+networks:
+  front:    # muninn-web and the internet
+  measure:  # muninn-web to muninn-measure; muninn-measure also reaches the internet here for steamcmd and the mods
+
+volumes:
+  muninn-web-data:
+  muninn-measure-data:

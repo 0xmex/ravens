@@ -5,6 +5,13 @@ services:
   muninn-web:
     image: ghcr.io/ravens-arma/muninn-web:latest
     restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 512m
+    tmpfs:
+      - /tmp:size=16m
     ports:
       - "8080:8080"
     volumes:

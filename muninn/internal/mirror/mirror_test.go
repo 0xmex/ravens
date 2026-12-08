@@ -161,7 +161,7 @@ func TestSyncRejectsTamperedFile(t *testing.T) {
 // TestFallbackMirror: GitHub down, another instance serves its copy; it is taken unverified, and the next sync
 // from GitHub replaces it.
 func TestFallbackMirror(t *testing.T) {
-	gh := &fakeGitHub{commit: "c1", files: map[string]string{"data/index.json": "[1]"}}
+	gh := &fakeGitHub{commit: "c1", files: map[string]string{"data/index.json": "[1]", "index.html": "<script>x</script>", "data/x.js": "x"}}
 	srv := httptest.NewServer(gh.handler())
 	defer srv.Close()
 	other := newMirror(t, srv)
@@ -182,6 +182,10 @@ func TestFallbackMirror(t *testing.T) {
 	got, _ := m.Current()
 	if got == nil || got.Verified || got.Source != inst.URL || got.Commit != s.Commit || read(t, m, "data/index.json") != "[1]" {
 		t.Fatalf("mirror copy %+v", got)
+	}
+	// an unverified copy holds the data only: no page, no script
+	if len(got.Files) != 1 || got.Files["data/index.json"] == "" {
+		t.Errorf("mirror copy took %v", got.Files)
 	}
 
 	// GitHub back, a newer commit; then down again: the older mirror must not replace the newer verified copy

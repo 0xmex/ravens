@@ -12,6 +12,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [Unreleased]
 
 ### Added
+- Web page: a **Community data** link to https://ravens-arma.github.io/ravens-data/ (and the data page links back
+  to the Muninn page).
+- muninn-web and muninn-measure hardened: security headers with a content security policy, HSTS over HTTPS, server
+  timeouts, and request-size limits; the `/measure/` proxy forwards only the add-on's four paths and treats its
+  answers as sandboxed JSON; muninn-web serves only the data files (JSON) from an unverified copy, never pages or
+  scripts, and bounds a copy's size. muninn-measure keeps the auth token out of the environment the untrusted
+  Workshop mod code runs in, requires a token of at least 16 characters on every endpoint, runs steamcmd from the
+  volume so the root filesystem can be read-only, and prunes old runs. The compose files run both containers
+  read-only, drop every Linux capability, forbid new privileges, and limit processes and memory; the README adds an
+  egress firewall for the measuring container.
 - `muninn data withdraw -mod <GUID>` takes back one mod's submissions from an issue and keeps the issue's other
   mods; in ravens-data as `/withdraw <GUID> <reason>`.
 - Web page: a server's `config.json` opens **Measure modset** (only the mod list is read, in the browser): a

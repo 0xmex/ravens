@@ -30,3 +30,4 @@ __pycache__/
 # ...but the probe's database is needed: Muninn embeds it (muninn/internal/initcost/limits.go)
 !/RavensProbe/resourceDatabase.rdb
 !/muninn/internal/initcost/probe/resourceDatabase.rdb
+muninn-bin

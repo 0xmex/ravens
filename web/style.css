@@ -310,3 +310,8 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .ms-way p { margin: 0 0 .8rem; color: var(--muted); font-size: .9rem; }
 .ms-way .button { display: inline-block; text-decoration: none; }
 .ms-way button:disabled { opacity: .5; cursor: not-allowed; }
+.ms-pw { display: block; width: 100%; margin: 0 0 .6rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; }
+.ms-progress { margin: 0 0 1.5rem; }
+.ms-bar { height: .6rem; background: var(--line); border-radius: 99px; overflow: hidden; margin: .4rem 0; }
+.ms-bar > div { height: 100%; background: var(--accent); transition: width .5s; }
+.ms-result { margin-top: 1rem; }

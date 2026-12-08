@@ -100,11 +100,16 @@ const RavensMeasure = (() => {
     const self = el("div", "ms-way");
     self.append(el("h3", "", "Measure it yourself"));
     if (measure) {
-      self.append(el("p", "", "On this server's muninn-measure add-on."));
-      const b = el("button", "", "Measure on this server");
-      b.disabled = true;
-      b.title = "Coming with muninn-measure";
-      self.append(b);
+      self.append(el("p", "", "On this server's muninn-measure add-on: the password is the one set for it (MUNINN_MEASURE_TOKEN)."));
+      const pw = el("input", "ms-pw");
+      pw.type = "password";
+      pw.placeholder = "Password";
+      pw.autocomplete = "current-password";
+      pw.addEventListener("change", () => poll()); // the status and the result need the password too
+      pwField = pw;
+      const b = el("button", "primary", "Measure on this server");
+      b.addEventListener("click", () => start(pw.value, mods));
+      self.append(pw, b);
     } else {
       const p = el("p", "");
       p.append("Needs the ", link(ADDON, "muninn-measure"), " add-on next to muninn-web on your own server.");
@@ -121,6 +126,11 @@ const RavensMeasure = (() => {
     cli.append(copy);
     ways.append(gh, self, cli);
     target.append(ways);
+    if (measure) {
+      progress = el("div", "ms-progress");
+      target.append(progress);
+      poll();
+    }
 
     if (noVersion) target.append(el("p", "ic-muted", `${noVersion} of ${mods.length} mods have no version in the config: the newest version is measured for them.`));
     const table = el("table", "ic-table");
@@ -135,6 +145,122 @@ const RavensMeasure = (() => {
       table.append(tr);
     }
     target.append(table);
+  }
+
+  // Measuring on this server (muninn-measure behind muninn-web's /measure/).
+  let progress = null; // the box of the shown view
+  let pwField = null; // its password field: every request to muninn-measure carries the password
+  let timer = 0;
+  const auth = () => ({ Authorization: `Bearer ${pwField ? pwField.value : ""}` });
+  // the only link the status may carry: ravens-data's issue form (the add-on's answers are not trusted with others)
+  const SUBMIT = "https://github.com/ravens-arma/ravens-data/issues/new?";
+  const STATES = { updating: "Updating the dedicated server", measuring: "Measuring" };
+
+  const duration = (s) => {
+    if (s < 0) return "estimating…";
+    const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+    return h ? `about ${h} h ${m} min left` : m ? `about ${m} min left` : "less than a minute left";
+  };
+
+  async function start(password, mods) {
+    if (!password) return show({ error: "Enter the password of muninn-measure." });
+    const body = { mods: mods.map((m) => (m.version ? { guid: m.guid, version: m.version } : { guid: m.guid })) };
+    // no scenario: the community data's values are measured on the default one, so this measurement stays comparable
+    try {
+      const r = await fetch("measure/start", { method: "POST", headers: { "Content-Type": "application/json", ...auth() }, body: JSON.stringify(body) });
+      const j = await r.json().catch(() => ({ error: r.statusText }));
+      if (!r.ok) return show({ error: j.error || r.statusText });
+      show(j);
+      poll();
+    } catch (e) {
+      show({ error: String(e.message || e) });
+    }
+  }
+
+  async function poll() {
+    clearTimeout(timer);
+    if (!progress || !progress.isConnected) return;
+    if (!pwField || !pwField.value) {
+      progress.textContent = "";
+      progress.append(el("p", "ic-muted", "Enter the password to see this server's measurements."));
+      return;
+    }
+    let s;
+    try {
+      const r = await fetch("measure/status", { cache: "no-store", headers: auth() });
+      s = r.status === 401 ? { error: "Wrong password." } : await r.json();
+    } catch {
+      s = { error: "muninn-measure does not answer" };
+    }
+    show(s);
+    if (s.state === "updating" || s.state === "measuring") timer = setTimeout(poll, 5000);
+  }
+
+  function show(s) {
+    if (!progress) return;
+    progress.textContent = "";
+    if (s.error && !s.state) {
+      progress.append(el("p", "ic-bad", s.error));
+      return;
+    }
+    if (!s.state || s.state === "idle") return;
+    const running = s.state === "updating" || s.state === "measuring";
+    if (running) {
+      const head = el("p", "");
+      head.append(el("strong", "", `${STATES[s.state]}: `), s.total ? `start ${s.done + 1} of ${s.total}, ${duration(s.eta_seconds)}` : "first start, the server downloads the mods…");
+      progress.append(head);
+      const bar = el("div", "ms-bar");
+      const fill = el("div", "");
+      fill.style.width = `${s.total ? Math.round((100 * s.done) / s.total) : 2}%`;
+      bar.append(fill);
+      progress.append(bar);
+      if (s.line) progress.append(el("p", "ic-muted ic-small", s.line));
+      const stop = el("button", "", "Cancel");
+      stop.addEventListener("click", async () => {
+        await fetch("measure/cancel", { method: "POST", headers: auth() })
+          .then((r) => (r.ok ? null : r.json().then((j) => show({ error: j.error }))));
+        poll();
+      });
+      progress.append(stop);
+      return;
+    }
+    if (s.state === "failed") progress.append(el("p", "ic-bad", `The measurement failed: ${s.error}`));
+    if (s.state === "cancelled") progress.append(el("p", "ic-muted", "The measurement was cancelled."));
+    if (s.result) {
+      const p = el("p", "");
+      const when = s.finished ? ` (${s.finished.slice(0, 16).replace("T", " ")} UTC)` : "";
+      p.append(el("strong", "", `Measurement of this server${when}: `));
+      const dl = el("button", "", "Download initcost.json");
+      dl.addEventListener("click", () => result().then((j) => {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(j, null, 1)], { type: "application/json" }));
+        const a = el("a");
+        a.href = url;
+        a.download = "initcost.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }).catch((e) => show({ error: String(e.message || e) })));
+      p.append(dl, " Pick it together with a log for the exact Script budget.");
+      progress.append(p);
+      if (typeof s.submit === "string" && s.submit.startsWith(SUBMIT)) {
+        const sub = link(s.submit, "Submit it to the community data");
+        sub.className = "button";
+        const why = el("span", "ic-muted ic-small", s.submit_fits ? " with your GitHub account; the form is filled in."
+          : " with your GitHub account; the measurement is too long for the link: paste the downloaded initcost.json into the Measurement field.");
+        progress.append(sub, why);
+      }
+      const box = el("div", "ms-result");
+      progress.append(box);
+      result()
+        .then((j) => typeof RavensInitcost !== "undefined" && RavensInitcost.render(box, j, "initcost.json"))
+        .catch(() => {});
+    }
+  }
+
+  function result() {
+    return fetch("measure/result", { cache: "no-store", headers: auth() }).then((r) => {
+      if (!r.ok) throw new Error(r.status === 401 ? "Wrong password." : `the result: ${r.status}`);
+      return r.json();
+    });
   }
 
   return { fromConfig, requestURL, requestButton, render, command };

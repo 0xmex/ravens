@@ -12,6 +12,17 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ## [Unveröffentlicht]
 
 ### Hinzugefügt
+- Webseite: ein **Community data**-Link auf https://ravens-arma.github.io/ravens-data/ (und die Datenseite verlinkt
+  zurück auf die Muninn-Seite).
+- muninn-web und muninn-measure gehärtet: Sicherheits-Header mit Content-Security-Policy, HSTS über HTTPS,
+  Server-Timeouts und Größengrenzen für Anfragen; der `/measure/`-Proxy leitet nur die vier Pfade des Add-ons weiter
+  und behandelt dessen Antworten als eingesperrtes JSON; muninn-web liefert aus einer ungeprüften Kopie nur die
+  Datendateien (JSON), nie Seiten oder Skripte, und begrenzt die Größe einer Kopie. muninn-measure hält den
+  Auth-Token aus der Umgebung heraus, in der der ungeprüfte Workshop-Mod-Code läuft, verlangt an jedem Endpunkt
+  einen Token von mindestens 16 Zeichen, startet steamcmd aus dem Volume, damit das Root-Dateisystem schreibgeschützt
+  sein kann, und räumt alte Läufe auf. Die Compose-Dateien starten beide Container schreibgeschützt, entziehen alle
+  Linux-Capabilities, verbieten neue Privilegien und begrenzen Prozesse und Speicher; das README ergänzt eine
+  Egress-Firewall für den Mess-Container.
 - `muninn data withdraw -mod <GUID>` zieht die Messungen einer Mod aus einem Issue zurück und lässt die übrigen
   Mods des Issues stehen; in ravens-data als `/withdraw <GUID> <Grund>`.
 - Webseite: Die `config.json` eines Servers öffnet **Measure modset** (gelesen wird nur die Mod-Liste, im
