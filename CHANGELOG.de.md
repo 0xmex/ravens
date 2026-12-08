@@ -32,6 +32,16 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 - Webseite: Hinter `muninn-web` sagt der Script-Budget-Tab, woher die Community-Daten stammen (Commit und Datum), und
   warnt, wenn es die Kopie eines Spiegels ist oder sie seit mehr als 7 Tagen nicht abgeholt wurde.
 
+## [Huginn 1.9.0] - 2026-12-08 (erste öffentliche Version)
+
+Huginn im Workshop für alle: „Huginn - Ravens Server Monitor“ (6B0B5C75E278A8F2), für Reforger 1.9. Getestet auf
+einem Live-Server mit Spielern auf PC und PlayStation 5.
+
+### Geändert
+- Die Server-Zeile nimmt den Namen aus dem neuen Schlüssel `serverName` in `huginn.json` und wird beim Start
+  geschrieben. Der dedizierte Server kann seinen eigenen Namen nicht aus dem Spiel lesen (auf einem Live-Server kam
+  keine Zeile); vorhandene Dateien bekommen den Schlüssel leer dazu.
+
 ## [Muninn 0.11.21] - 2026-12-08 (eigene Versionen)
 
 ### Geändert

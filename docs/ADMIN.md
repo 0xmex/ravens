@@ -44,7 +44,7 @@ Add Huginn to the server's mod list like any other mod. It measures on the serve
 Clients load it too; their game measures only for players who switch it on themselves (see "Client probe" below). Check after the start that `console.log` contains:
 
 ```
-SCRIPT       : HGN 1 start version=0.11.20
+SCRIPT       : HGN 1 start version=1.9.0
 SCRIPT       : HGN 1 config file=created hitches=1 census=1 censusMinutes=5 events=1 eventMods=1 clients=1 net=1
 ```
 
@@ -674,6 +674,7 @@ What follows for reading the report:
   usage "as reported internally by the server".
 - Without a clean shutdown the stop line is missing (Muninn says so); the minute lines are still complete.
 - Client probe: a client minute is compared with the server by the time the server logged it, so a stutter within a
-  second or two of a server hitch may land in the neighbouring minute. Tested on PC so far; clients report no memory
-  (`mem=` is missing), most likely because the engine counts it only in the diag builds; consoles are untested. Network quality per client is in the `-logStats` lines (`PktLoss`, `Rtt`), not in the
-  client reports.
+  second or two of a server hitch may land in the neighbouring minute. Tested on PC (Steam under Proton) and
+  PlayStation 5 (live server, 8 December 2026). Memory (`mem=`) comes from the PS5; the PC under Proton reports none,
+  a native Windows client is still untested. Each report carries the client's own round trip and its loss on the way
+  to the server (`rtt`, `uloss`), which the server cannot see itself.

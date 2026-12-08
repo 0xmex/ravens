@@ -11,11 +11,6 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
-### Changed
-- Huginn: the server line takes the name from the new `serverName` key in `huginn.json` and is written at the
-  start. The dedicated server cannot read its own name from the game (no line came on a live server); existing
-  files get the key added, empty.
-
 ### Added
 - Web page: a server's `config.json` opens **Measure modset** (only the mod list is read, in the browser): a
   button opens a filled-in measurement request in ravens-data, the `muninn initcost` command can be copied, and
@@ -34,6 +29,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   renewal. Built and signed by the Muninn release. Setup: `docker/muninn-web/README.md`.
 - Web page: behind `muninn-web` the Script budget tab says where the community data came from (commit and date) and
   warns when it is a mirror's copy or was not fetched for more than 7 days.
+
+## [Huginn 1.9.0] - 2026-12-08 (first public release)
+
+Huginn on the Workshop for everyone: "Huginn - Ravens Server Monitor" (6B0B5C75E278A8F2), for Reforger 1.9.
+Tested on a live server with players on PC and PlayStation 5.
+
+### Changed
+- The server line takes the name from the new `serverName` key in `huginn.json` and is written at the start. The
+  dedicated server cannot read its own name from the game (no line came on a live server); existing files get the
+  key added, empty.
 
 ## [Muninn 0.11.21] - 2026-12-08 (own versions)
 
