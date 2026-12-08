@@ -9,6 +9,12 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Added
+- Web page: a box "Don't trust us: check it yourself" under the pickers: the offline test, what the browser's network
+  tab shows, and how to check that the page is the code on GitHub.
+- Release: GitHub signs a build provenance for every release file and every file of the web page; check one with
+  `gh attestation verify <file> --repo 0xmex/ravens`. The release notes and the admin guide say how.
+
 ## [0.11.17] - 2026-12-07 (server FPS read right)
 
 ### Added

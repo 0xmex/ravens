@@ -83,6 +83,26 @@
       <span><strong>Your logs never leave your browser.</strong> Muninn runs here as WebAssembly; the page loads nothing
       from other servers and cannot send data anywhere. Prefer a program?
       <a href="https://github.com/0xmex/ravens/releases">Download Muninn</a> for Windows, Linux or macOS.</span></p>
+    <details class="verify">
+      <summary>Don't trust us: check it yourself</summary>
+      <div class="verify-body">
+        <p><strong>Without any tools.</strong> Load this page, then switch off your internet (Wi-Fi off or cable out)
+          and drop a <code>console.log</code>. The report and the charts still appear: the analysis runs on your
+          computer. Only the Script budget tab needs the internet, to download the community's measurements.</p>
+        <p><strong>With the browser's tools.</strong> Press F12, open the Network tab and drop a log. You see the
+          page's own files being loaded (<code>muninn.wasm</code>, scripts, styles) and, on the Script budget tab, the
+          download of <code>index.json</code>. Nothing is sent. The page's Content-Security-Policy (in the page
+          source) lets the browser connect to this site only, and GitHub Pages is static hosting that accepts no
+          uploads.</p>
+        <p><strong>Is this page the code on GitHub?</strong> The footer shows the commit this page was built from and
+          the SHA-256 of the <code>muninn.wasm</code> it runs; the code is at
+          <a href="https://github.com/0xmex/ravens">github.com/0xmex/ravens</a>. Every file of the page and every
+          release file has a build provenance signed by GitHub: it says which workflow built the file from which
+          commit. Save <a href="muninn.wasm" download>muninn.wasm</a> (or any other file of the page) and run
+          <code>gh attestation verify muninn.wasm --repo 0xmex/ravens</code>, or browse
+          <a href="https://github.com/0xmex/ravens/attestations">all attestations</a>.</p>
+      </div>
+    </details>
   </section>
 
   <section id="result" hidden aria-live="polite">

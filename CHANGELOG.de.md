@@ -9,6 +9,12 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Hinzugefügt
+- Webseite: ein Kasten „Don't trust us: check it yourself“ unter der Dateiauswahl: der Offline-Test, was der
+  Netzwerk-Tab des Browsers zeigt und wie man prüft, dass die Seite der Code auf GitHub ist.
+- Release: GitHub signiert für jede Release-Datei und jede Datei der Webseite einen Build-Nachweis (Provenance);
+  prüfen mit `gh attestation verify <datei> --repo 0xmex/ravens`. Release-Notes und Admin-Guide erklären es.
+
 ## [0.11.17] - 2026-12-07 (Server-FPS richtig gelesen)
 
 ### Hinzugefügt

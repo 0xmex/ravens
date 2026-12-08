@@ -12,6 +12,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # id-token and attestations: GitHub signs a build provenance (Sigstore) for every release file and every file of
+    # the web page, so anyone can check with `gh attestation verify` that a file was built by this workflow from the
+    # tagged commit.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
@@ -57,6 +64,8 @@ jobs:
             echo "\`report.txt\` and \`findings.json\` (for AI tools) into the current folder. No installation needed. Check the"
             echo "download against \`SHA256SUMS\`. The files are not code-signed, so Windows SmartScreen and macOS Gatekeeper may"
             echo "warn on first start. \`muninn-$v.wasm\` is the file the web page runs, built with $(go version | cut -d' ' -f3)."
+            echo "Every file here and every file of the web page has a build provenance signed by GitHub: check one with"
+            echo "\`gh attestation verify <file> --repo $GITHUB_REPOSITORY\` ([all attestations](https://github.com/$GITHUB_REPOSITORY/attestations))."
             echo
             echo "Admin guide: [docs/ADMIN.md](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/docs/ADMIN.md) ·"
             echo "Changelog: [English](https://github.com/0xmex/ravens/blob/$GITHUB_REF_NAME/CHANGELOG.md) ·"
@@ -69,6 +78,12 @@ jobs:
             awk -v v="$v" '$0 ~ "^## \\[" v "\\]" {f=1; next} /^## \[/ {f=0} f' CHANGELOG.de.md
           } > dist/notes.md
           cat dist/notes.md
+      - name: attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            dist/release/muninn-*
+            dist/site/**
       - uses: actions/upload-artifact@v7
         with:
           name: release

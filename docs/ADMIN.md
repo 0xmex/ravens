@@ -7,7 +7,8 @@ hitch and what was going on around it.
 
 Ravens is in development (0.x): Huginn is not on the Workshop yet. Muninn is a single file per system on the
 [releases page](https://github.com/0xmex/ravens/releases) (Windows: `muninn-<version>-windows-amd64.exe`), no
-installation needed; check it against `SHA256SUMS`. The files are not code-signed, so Windows SmartScreen and macOS
+installation needed; check it against `SHA256SUMS`, or its GitHub-signed build provenance with
+`gh attestation verify <file> --repo 0xmex/ravens`. The files are not code-signed, so Windows SmartScreen and macOS
 Gatekeeper may warn on first start. To build it yourself, see the [README](../README.md). The easiest way needs no
 download at all: **https://0xmex.github.io/ravens/** runs Muninn in the browser (see below).
 
@@ -173,7 +174,11 @@ below); the page reads only their headers and file lists, even of multi-GB packa
 page's content security policy only allows requests to the page's own site, which you can check in the browser's
 developer tools (network tab). For a single session, **Charts** next to **Report** shows the session on one time
 axis (see "Charts" below). The footer shows the version, the commit and the SHA-256 of the WebAssembly file;
-it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release.
+it matches `muninn-<version>.wasm` in `SHA256SUMS` of the release. Every file of the page and of the release has a
+build provenance signed by GitHub (which workflow built it from which commit): save a file of the page, such as
+`muninn.wasm`, and run `gh attestation verify muninn.wasm --repo 0xmex/ravens`. Without any tools: load the page,
+go offline and drop a log; the report still appears, only the Script budget tab needs the internet. The page's
+**Don't trust us: check it yourself** box under the pickers says the same.
 
 **As a program** (same report, character for character):
 
