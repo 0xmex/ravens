@@ -319,7 +319,7 @@ func settle(e *Entry) {
 	e.Own = nil
 	for i := range e.Submissions {
 		s := &e.Submissions[i]
-		if s.Withdrawn != "" {
+		if !counts(e, s) {
 			continue
 		}
 		if first == nil {
@@ -339,8 +339,9 @@ func settle(e *Entry) {
 
 func status(e *Entry) string {
 	by := map[string]bool{}
-	for _, s := range e.Submissions {
-		if s.Withdrawn != "" {
+	for i := range e.Submissions {
+		s := &e.Submissions[i]
+		if !counts(e, s) {
 			continue
 		}
 		if s.Values != e.Values || s.Own != nil && e.Own != nil && *s.Own != *e.Own {
@@ -382,12 +383,52 @@ type IndexEntry struct {
 	Values      Values         `json:"values"`
 	Own         *Values        `json:"own,omitempty"`
 	CI          bool           `json:"ci,omitempty"` // a submission that counts came from the measuring workflow (a [bot] login)
+	// Recheck: measured only before Muninn fixed the load order of needed mods (LoadOrderFixed): measured again
+	Recheck bool `json:"recheck,omitempty"`
+}
+
+// LoadOrderFixed is the first Muninn that loads a mod's dependencies in a fixed order (0.11.12). Before it, a mod
+// that needs two or more others could be measured with a different load order, and its values could be off (as
+// Bundeswehr Equipment's were).
+const LoadOrderFixed = "0.11.12"
+
+// orderMatters: the entry needs two or more mods, so the load order of a measurement can change its values.
+func orderMatters(e *Entry) bool { return len(e.Needs) >= 2 }
+
+// counts: the submission counts for the entry's values and status. Withdrawn ones never count; with two or more
+// needed mods, one from before LoadOrderFixed stops counting once a later Muninn measured the entry (superseded).
+func counts(e *Entry, s *Submission) bool {
+	if s.Withdrawn != "" {
+		return false
+	}
+	if !orderMatters(e) || !versionLess(s.Muninn, LoadOrderFixed) {
+		return true
+	}
+	return Recheck(e) // counts only while nothing newer measured the entry
+}
+
+// Recheck: the entry needs two or more mods and no submission that counts came from LoadOrderFixed or later, so
+// its values may come from another load order; requests and the daily run measure it again.
+func Recheck(e *Entry) bool {
+	if !orderMatters(e) {
+		return false
+	}
+	live := false
+	for _, s := range e.Submissions {
+		if s.Withdrawn == "" {
+			if !versionLess(s.Muninn, LoadOrderFixed) {
+				return false
+			}
+			live = true
+		}
+	}
+	return live
 }
 
 // fromCI: one of the entry's submissions that count came from an app (the measuring workflow), not a person.
 func fromCI(e Entry) bool {
-	for _, s := range e.Submissions {
-		if s.Withdrawn == "" && strings.HasSuffix(s.By, "[bot]") {
+	for i := range e.Submissions {
+		if s := &e.Submissions[i]; counts(&e, s) && strings.HasSuffix(s.By, "[bot]") {
 			return true
 		}
 	}
@@ -423,7 +464,7 @@ func Index(dir string) error {
 	for _, f := range files {
 		for _, e := range f.Entries {
 			idx = append(idx, IndexEntry{GUID: f.GUID, Name: f.Name, Game: e.Game, Version: e.Version, BuiltFor: e.BuiltFor, Needs: e.Needs,
-				Status: e.Status, Submissions: len(e.Submissions), Values: e.Values, Own: e.Own, CI: fromCI(e)})
+				Status: e.Status, Submissions: len(e.Submissions), Values: e.Values, Own: e.Own, CI: fromCI(e), Recheck: Recheck(&e)})
 		}
 	}
 	b, err := json.MarshalIndent(idx, "", " ")
@@ -668,7 +709,7 @@ func Known(idx []IndexEntry, onlyConfirmed bool) func(game, guid, version string
 			if e.GUID != guid || !sameKey(Entry{Game: e.Game, Version: e.Version, Needs: e.Needs}, key) {
 				continue
 			}
-			if e.Status == Differs || e.Status == Withdrawn || e.Own == nil && len(e.Needs) > 0 || onlyConfirmed && e.Status != Confirmed {
+			if e.Status == Differs || e.Status == Withdrawn || e.Recheck || e.Own == nil && len(e.Needs) > 0 || onlyConfirmed && e.Status != Confirmed {
 				return ""
 			}
 			return e.Status

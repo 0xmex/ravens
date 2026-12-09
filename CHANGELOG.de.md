@@ -11,6 +11,12 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Community-Daten: Eine Mod, die zwei oder mehr andere braucht und nur vor Muninn 0.11.12 gemessen wurde (das die
+  Ladereihenfolge der benötigten Mods festgelegt hat), steht im Index als `recheck`; Anfragen, der tägliche Lauf und
+  `initcost -skip-known` messen sie neu. Eine Messung ab 0.11.12 ersetzt die älteren dieses Eintrags, statt ihn auf
+  `differs` zu setzen (sie bleiben in der Historie).
+
 ## [Muninn 0.11.22] - 2026-12-09 (eigener Server, messen, Sicherheit)
 
 ### Hinzugefügt

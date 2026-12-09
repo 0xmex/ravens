@@ -333,3 +333,35 @@ func TestSummary(t *testing.T) {
 		}
 	}
 }
+
+func TestRecheckLoadOrder(t *testing.T) {
+	needs := []initcost.Dep{{GUID: "AAAA00000000000A", Version: "1"}, {GUID: "BBBB00000000000B", Version: "1"}}
+	good, bad := Values{Files: 10, Static: 5104}, Values{Files: 10, Static: 5101}
+	old := func(by string, v Values) Submission { return Submission{By: by, Muninn: "0.11.9", Values: v} }
+	e := Entry{Needs: needs, Submissions: []Submission{old("alice", bad), old("bob", bad)}}
+	settle(&e)
+	if !Recheck(&e) || e.Status != Confirmed || e.Values != bad {
+		t.Fatalf("only old submissions: recheck %v, %s %+v", Recheck(&e), e.Status, e.Values)
+	}
+	// a measurement with the fixed load order supersedes the old ones: no "differs", its values count
+	e.Submissions = append(e.Submissions, Submission{By: "github-actions[bot]", Muninn: LoadOrderFixed, Values: good})
+	settle(&e)
+	if Recheck(&e) || e.Status != Submitted || e.Values != good {
+		t.Fatalf("after a new measurement: recheck %v, %s %+v", Recheck(&e), e.Status, e.Values)
+	}
+	// with one needed mod the order cannot change anything: old submissions keep counting
+	one := Entry{Needs: needs[:1], Submissions: []Submission{old("alice", bad), {By: "bob", Muninn: "0.11.22", Values: good}}}
+	settle(&one)
+	if Recheck(&one) || one.Status != Differs {
+		t.Fatalf("one needed mod: recheck %v, %s", Recheck(&one), one.Status)
+	}
+	// Known lets a recheck entry be measured again
+	idx := []IndexEntry{{GUID: "CCCC00000000000C", Game: "1.9.0.42", Version: "3", Needs: needs, Status: Confirmed, Own: &good, Recheck: true}}
+	if k := Known(idx, false)("1.9.0.42", "CCCC00000000000C", "3", needs); k != "" {
+		t.Errorf("a recheck entry counts as known: %q", k)
+	}
+	idx[0].Recheck = false
+	if k := Known(idx, false)("1.9.0.42", "CCCC00000000000C", "3", needs); k != Confirmed {
+		t.Errorf("a checked entry: %q", k)
+	}
+}
