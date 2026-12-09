@@ -11,6 +11,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [Muninn 0.11.23] - 2026-12-09 (Nachmessen, ruhigerer Start)
+
 ### Geändert
 - Community-Daten: Eine Mod, die zwei oder mehr andere braucht und nur vor Muninn 0.11.12 gemessen wurde (das die
   Ladereihenfolge der benötigten Mods festgelegt hat), steht im Index als `recheck`; Anfragen, der tägliche Lauf und

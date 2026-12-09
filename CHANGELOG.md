@@ -11,6 +11,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [Muninn 0.11.23] - 2026-12-09 (recheck, quieter start-up)
+
 ### Changed
 - Community data: a mod that needs two or more others and was measured only before Muninn 0.11.12 (which fixed the
   load order of needed mods) is marked `recheck` in the index; requests, the daily run and `initcost -skip-known`
