@@ -14,6 +14,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 ### Geändert
 - Messanfragen: `ci/rules.json` in ravens-data kennt `runs_per_day` (Läufe in gleichen Abständen ab `run_at`), damit
   die Warteschlange mehrmals am Tag gemessen wird; der erwartete Lauf in der Antwort richtet sich danach.
+- Messanfragen: Der erwartete Lauf in der Antwort verlinkt auf timeanddate.com, das ihn in der Zeitzone des Lesers
+  zeigt (GitHub hat dafür kein Markup).
 
 ## [Muninn 0.11.24] - 2026-12-09 (Anfragen messen nach)
 

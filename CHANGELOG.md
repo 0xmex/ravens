@@ -14,6 +14,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 ### Changed
 - Measurement requests: ravens-data's `ci/rules.json` takes `runs_per_day` (runs evenly spaced from `run_at`), so the
   queue is measured several times a day; the expected run in a reply follows it.
+- Measurement requests: the expected run in a reply links to timeanddate.com, which shows it in the reader's own
+  time zone (GitHub has no markup for that).
 
 ## [Muninn 0.11.24] - 2026-12-09 (requests recheck)
 

@@ -468,6 +468,13 @@ func RequestGroups(due []Queued) []Group {
 	return out
 }
 
+// runTime is a run's start in UTC, linked to a page that shows it in the reader's own time zone (GitHub has no
+// markup for a time that each reader sees in their zone).
+func runTime(t time.Time) string {
+	t = t.UTC()
+	return fmt.Sprintf("[%s](https://www.timeanddate.com/worldclock/fixedtime.html?iso=%s)", t.Format("2006-01-02 15:04 UTC"), t.Format("20060102T1504"))
+}
+
 // Reply is the answer to a request as Markdown: one line per mod, then what to do when mods did not fit.
 func Reply(answers []Answer, r Rules) string {
 	var b strings.Builder
@@ -482,9 +489,9 @@ func Reply(answers []Answer, r Rules) string {
 		var st string
 		switch a.Status {
 		case Added:
-			st = "added, measured in the run of about " + a.Run.Format("2006-01-02 15:04 UTC")
+			st = "added, measured in the run of about " + runTime(a.Run)
 		case Waiting:
-			st = fmt.Sprintf("already in the queue (#%d), measured in the run of about %s", a.Issue, a.Run.Format("2006-01-02 15:04 UTC"))
+			st = fmt.Sprintf("already in the queue (#%d), measured in the run of about %s", a.Issue, runTime(a.Run))
 		case Measured:
 			st = fmt.Sprintf("already measured: [results](https://github.com/%s/blob/main/data/mods/%s.json)", Repo, a.GUID)
 		case NoVersion:
