@@ -169,7 +169,7 @@ func TestDue(t *testing.T) {
 	idx := []IndexEntry{{GUID: gB, Version: "1.1", Game: "1.6", Status: Submitted}}
 	at := time.Date(2026, 12, 9, 4, 20, 0, 0, time.UTC) // the run started a few minutes ago
 	due, rest := Due(q, r, idx, "1.6", at)
-	if len(due) != 2 || due[0].GUID != gA || due[1].GUID != gC || len(rest.Queue) != 3 || rest.Queue[0].Planned != "2026-12-09" || rest.Queue[2].Planned != "" {
+	if len(due) != 2 || due[0].GUID != gA || due[1].GUID != gC || len(rest.Queue) != 3 || rest.Queue[0].Planned != "2026-12-09T04:20:00Z" || rest.Queue[2].Planned != "" {
 		t.Fatalf("due %v, queue %+v", due, rest.Queue)
 	}
 	groups := RequestGroups(due)
@@ -186,5 +186,32 @@ func TestDue(t *testing.T) {
 	due, _ = Due(rest2, r, idx, "1.6", at.Add(ReviewDays*24*time.Hour))
 	if len(due) != 2 || due[0].Version != "1.0" {
 		t.Errorf("replanned %v", due)
+	}
+}
+
+// Four runs a day: every 6 hours from RunAt; the queue spreads over them, and an old queue's date still counts.
+func TestRunsPerDay(t *testing.T) {
+	r := Rules{ModsPerRun: 1, GBPerRun: 100, MaxWaitRuns: 8, RunAt: "04:17", RunsPerDay: 4}
+	for now, want := range map[string]string{
+		"2026-12-09T01:00:00Z": "2026-12-09T04:17:00Z",
+		"2026-12-09T04:17:00Z": "2026-12-09T10:17:00Z",
+		"2026-12-09T21:00:00Z": "2026-12-09T22:17:00Z",
+		"2026-12-09T23:00:00Z": "2026-12-10T04:17:00Z",
+	} {
+		at, _ := time.Parse(time.RFC3339, now)
+		if got := NextRun(r, at).Format(time.RFC3339); got != want {
+			t.Errorf("next run after %s: %s, want %s", now, got, want)
+		}
+	}
+	at := time.Date(2026, 12, 9, 1, 0, 0, 0, time.UTC)
+	runs := Schedule([]Queued{{GUID: gA, Version: "1"}, {GUID: gB, Version: "1"}, {GUID: gC, Version: "1"}}, r, at)
+	if runs[1].Sub(runs[0]) != 6*time.Hour || runs[2].Format("15:04") != "16:17" {
+		t.Errorf("runs %v", runs)
+	}
+	if p, ok := plannedAt(Queued{Planned: "2026-12-09"}, r); !ok || p.Format(time.RFC3339) != "2026-12-09T04:17:00Z" {
+		t.Errorf("an old queue's date: %v", p)
+	}
+	if r := DefaultRules; r.Every() != 24*time.Hour {
+		t.Errorf("default every %v", r.Every())
 	}
 }

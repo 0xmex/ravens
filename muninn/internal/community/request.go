@@ -23,13 +23,14 @@ type Rules struct {
 	MaxWaitRuns     int      `json:"max_wait_runs"`     // a mod that would wait longer is not queued: measure it yourself
 	ModsPerRequest  int      `json:"mods_per_request"`  // lines one request may hold
 	RequestsPerWeek int      `json:"requests_per_week"` // per GitHub user, maintainers excepted
-	RunAt           string   `json:"run_at"`            // "HH:MM" UTC, the measuring workflow's daily start
+	RunAt           string   `json:"run_at"`            // "HH:MM" UTC, the measuring workflow's first start of a day
+	RunsPerDay      int      `json:"runs_per_day"`      // starts a day, evenly spaced from RunAt (1, 2, 3, 4, 6, …)
 	Maintainers     []string `json:"maintainers"`       // GitHub logins without the weekly limit
 	Notes           []string `json:"notes,omitempty"`
 }
 
 // DefaultRules apply when ci/rules.json is missing.
-var DefaultRules = Rules{ModsPerRun: 60, GBPerRun: 60, MaxWaitRuns: 7, ModsPerRequest: 300, RequestsPerWeek: 2, RunAt: "04:17"}
+var DefaultRules = Rules{ModsPerRun: 60, GBPerRun: 60, MaxWaitRuns: 7, ModsPerRequest: 300, RequestsPerWeek: 2, RunAt: "04:17", RunsPerDay: 1}
 
 // Queued is a mod version waiting to be measured.
 type Queued struct {
@@ -41,7 +42,7 @@ type Queued struct {
 	By      string `json:"by"`               // its author
 	Added   string `json:"added"`            // date
 	Others  []int  `json:"others,omitempty"` // later requests that asked for the same version
-	// Planned: the date a run took it. It stays out of the next runs while the measurement waits for review, and is
+	// Planned: when a run took it (RFC 3339; a date in older queues). It stays out of the next runs while the measurement waits for review, and is
 	// planned again after ReviewDays if the data still lacks it (the measurement failed or was dropped).
 	Planned string `json:"planned,omitempty"`
 }
@@ -93,6 +94,9 @@ func ReadRules(path string) (Rules, error) {
 	}
 	if _, err := time.Parse("15:04", r.RunAt); err != nil {
 		r.RunAt = d.RunAt
+	}
+	if r.RunsPerDay <= 0 || 24*60%r.RunsPerDay != 0 {
+		r.RunsPerDay = d.RunsPerDay
 	}
 	return r, nil
 }
@@ -340,25 +344,46 @@ func queued(q []Queued, guid, version string) int {
 	return -1
 }
 
-// NextRun is the first daily start (RunAt, UTC) after now.
+// Every is the time between two runs.
+func (r Rules) Every() time.Duration {
+	if r.RunsPerDay <= 1 {
+		return 24 * time.Hour
+	}
+	return 24 * time.Hour / time.Duration(r.RunsPerDay)
+}
+
+// NextRun is the first start (RunAt and every Every after it, UTC) after now.
 func NextRun(r Rules, now time.Time) time.Time {
 	t, _ := time.Parse("15:04", r.RunAt)
 	now = now.UTC()
-	run := time.Date(now.Year(), now.Month(), now.Day(), t.Hour(), t.Minute(), 0, 0, time.UTC)
-	if !run.After(now) {
-		run = run.Add(24 * time.Hour)
+	run := time.Date(now.Year(), now.Month(), now.Day(), t.Hour(), t.Minute(), 0, 0, time.UTC).Add(-24 * time.Hour)
+	for !run.After(now) {
+		run = run.Add(r.Every())
 	}
 	return run
 }
 
+// plannedAt: when a run took the mod. Older queues hold the date only: then that day's first run.
+func plannedAt(e Queued, r Rules) (time.Time, bool) {
+	if t, err := time.Parse(time.RFC3339, e.Planned); err == nil {
+		return t, true
+	}
+	d, err := time.Parse("2006-01-02", e.Planned)
+	if err != nil {
+		return time.Time{}, false
+	}
+	t, _ := time.Parse("15:04", r.RunAt)
+	return d.Add(time.Duration(t.Hour())*time.Hour + time.Duration(t.Minute())*time.Minute), true
+}
+
 // waiting: a run took the mod less than ReviewDays ago; its measurement waits for review.
 func waiting(e Queued, now time.Time) bool {
-	d, err := time.Parse("2006-01-02", e.Planned)
-	return err == nil && now.Sub(d) < ReviewDays*24*time.Hour
+	t, ok := plannedAt(e, DefaultRules)
+	return ok && now.Sub(t) < ReviewDays*24*time.Hour
 }
 
 // Schedule gives each queued mod, in queue order, the run expected to measure it: runs take ModsPerRun mods and
-// GBPerRun of downloads at most, one run a day. A mod that would wait longer than MaxWaitRuns gets the zero time;
+// GBPerRun of downloads at most, RunsPerDay runs a day. A mod that would wait longer than MaxWaitRuns gets the zero time;
 // one a run took already (waiting for review) gets the date of that run.
 func Schedule(q []Queued, r Rules, now time.Time) []time.Time {
 	out := make([]time.Time, len(q))
@@ -366,9 +391,7 @@ func Schedule(q []Queued, r Rules, now time.Time) []time.Time {
 	run, n, gb := 0, 0, 0.0
 	for i, e := range q {
 		if waiting(e, now) {
-			d, _ := time.Parse("2006-01-02", e.Planned)
-			t, _ := time.Parse("15:04", r.RunAt)
-			out[i] = d.Add(time.Duration(t.Hour())*time.Hour + time.Duration(t.Minute())*time.Minute)
+			out[i], _ = plannedAt(e, r)
 			continue
 		}
 		size := float64(e.Bytes) / (1 << 30)
@@ -380,7 +403,7 @@ func Schedule(q []Queued, r Rules, now time.Time) []time.Time {
 		}
 		n++
 		gb += size
-		out[i] = first.Add(time.Duration(run) * 24 * time.Hour)
+		out[i] = first.Add(time.Duration(run) * r.Every())
 	}
 	return out
 }
@@ -391,6 +414,9 @@ func Due(q Queue, r Rules, idx []IndexEntry, game string, now time.Time) ([]Queu
 	keep := []Queued{}
 	for _, e := range q.Queue {
 		if !measured(idx, game, e.GUID, e.Version) {
+			if e.Planned != "" && !waiting(e, now) {
+				e.Planned = "" // its review time is over at this run: planned again
+			}
 			keep = append(keep, e)
 		}
 	}
@@ -402,7 +428,7 @@ func Due(q Queue, r Rules, idx []IndexEntry, game string, now time.Time) ([]Queu
 	var due []Queued
 	for i := range q.Queue {
 		if e := &q.Queue[i]; !waiting(*e, now) && runs[i].Equal(first) {
-			e.Planned = now.UTC().Format("2006-01-02")
+			e.Planned = now.UTC().Truncate(time.Minute).Format(time.RFC3339)
 			due = append(due, *e)
 		}
 	}
