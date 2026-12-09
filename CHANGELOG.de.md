@@ -11,6 +11,11 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [Muninn 0.11.24] - 2026-12-09 (Anfragen messen nach)
+
+### Behoben
+- Messanfragen messen einen `recheck`-Eintrag neu, statt ihn als schon gemessen zu beantworten.
+
 ## [Muninn 0.11.23] - 2026-12-09 (Nachmessen, ruhigerer Start)
 
 ### Geändert

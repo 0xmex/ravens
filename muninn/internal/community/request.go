@@ -324,7 +324,7 @@ func containsInt(xs []int, x int) bool {
 // measured: the data holds GUID and version for game, counting (not withdrawn, not differing).
 func measured(idx []IndexEntry, game, guid, version string) bool {
 	for _, e := range idx {
-		if e.GUID == guid && e.Version == version && e.Game == game && e.Status != Withdrawn && e.Status != Differs {
+		if e.GUID == guid && e.Version == version && e.Game == game && e.Status != Withdrawn && e.Status != Differs && !e.Recheck {
 			return true
 		}
 	}

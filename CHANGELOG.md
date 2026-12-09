@@ -11,6 +11,11 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [Muninn 0.11.24] - 2026-12-09 (requests recheck)
+
+### Fixed
+- Measurement requests measure a `recheck` entry again instead of answering it as already measured.
+
 ## [Muninn 0.11.23] - 2026-12-09 (recheck, quieter start-up)
 
 ### Changed

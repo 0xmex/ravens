@@ -360,7 +360,13 @@ func TestRecheckLoadOrder(t *testing.T) {
 	if k := Known(idx, false)("1.9.0.42", "CCCC00000000000C", "3", needs); k != "" {
 		t.Errorf("a recheck entry counts as known: %q", k)
 	}
+	if measured(idx, "1.9.0.42", "CCCC00000000000C", "3") {
+		t.Error("a request answers a recheck entry as already measured")
+	}
 	idx[0].Recheck = false
+	if !measured(idx, "1.9.0.42", "CCCC00000000000C", "3") {
+		t.Error("a checked entry is not measured for requests")
+	}
 	if k := Known(idx, false)("1.9.0.42", "CCCC00000000000C", "3", needs); k != Confirmed {
 		t.Errorf("a checked entry: %q", k)
 	}
