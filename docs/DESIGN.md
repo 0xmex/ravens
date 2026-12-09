@@ -645,6 +645,10 @@ released together with it (the `-read` change of `eaa7126` waits for it).
 - Tests: the search against a simulated server (which subsets show the message), then one real run on the test
   server with a start-up message from the Fsch modset; `-join` tested with Ben on the Fsch case.
 - Effort: about half a day.
+- With it (Ben, 9 December 2026): ravens-data's measuring runs start the next run themselves while requests wait
+  (the done job dispatches measure.yml), the schedule only as a fallback: GitHub ran the 04:17 run of 9 December at
+  17:55 and dropped the 10:17 and 16:17 ones. Also: watched mods whose measurement waits for review are planned
+  again by the next run (the index lacks them until filed); skip mods with an open `ci-review` issue.
 
 ## Parked: diag server ("Slow script")
 
