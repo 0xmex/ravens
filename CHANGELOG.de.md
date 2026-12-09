@@ -11,6 +11,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [Muninn 0.11.22] - 2026-12-09 (eigener Server, messen, Sicherheit)
+
 ### Hinzugefügt
 - Webseite: ein **Community data**-Link auf https://ravens-arma.github.io/ravens-data/ (und die Datenseite verlinkt
   zurück auf die Muninn-Seite).
@@ -44,6 +46,13 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   `docker/muninn-web/README.md`.
 - Webseite: Hinter `muninn-web` sagt der Script-Budget-Tab, woher die Community-Daten stammen (Commit und Datum), und
   warnt, wenn es die Kopie eines Spiegels ist oder sie seit mehr als 7 Tagen nicht abgeholt wurde.
+- Images bleiben aktuell: Eine tägliche Prüfung baut muninn-web und muninn-measure der neuesten Release neu, wenn
+  Debian ein Update für ein enthaltenes Paket hat oder Trivy eine behebbare Lücke findet (neuer Tag
+  `:<version>-<datum>`, mit SBOM); neue Basis-Image-Digests von Dependabot werden übernommen und neu gebaut, sobald
+  beide Images bauen. muninn-measure erscheint jetzt mit jeder Release. Releases, Seite und Images werden mit dem
+  neuesten Go gebaut (0.11.21 war mit Go 1.24 gebaut, das keine Sicherheitsupdates mehr bekommt); govulncheck läuft
+  bei jeder Änderung. Die GitHub Actions sind auf Commits festgelegt.
+- `SECURITY.md`: wie man eine Lücke vertraulich meldet, was jeder Teil erreicht, und die Prüfung der Container.
 
 ## [Huginn 1.9.0] - 2026-12-08 (erste öffentliche Version)
 

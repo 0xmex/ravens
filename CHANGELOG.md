@@ -11,6 +11,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [Muninn 0.11.22] - 2026-12-09 (own server, measuring, security)
+
 ### Added
 - Web page: a **Community data** link to https://ravens-arma.github.io/ravens-data/ (and the data page links back
   to the Muninn page).
