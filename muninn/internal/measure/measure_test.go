@@ -1,3 +1,7 @@
+// The runner starts processes, which WebAssembly cannot (the CI also tests ./internal/... as js/wasm).
+
+//go:build !js
+
 package measure
 
 import (
