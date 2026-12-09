@@ -623,6 +623,29 @@ only there.
 - The documentation warns: a measurement starts the server several times and costs CPU and memory; on the live
   server's machine only outside play time and on other ports.
 
+## Plan: `muninn bisect` (9 December 2026, next: Muninn 0.11.26)
+
+Ben's idea: find the mod behind a log message by splitting the modset, instead of by hand. Muninn 0.11.26 is
+released together with it (the `-read` change of `eaa7126` waits for it).
+
+- `muninn bisect -config server.json -match "<text>"` (or `-mods`, `-regex`); the match is a text, script path or
+  identifier, searched in console.log, script.log and error.log of each start.
+- Two checks first: the full modset must show the message (else: it does not come at start-up, see `-join` and
+  `-wait`), the start without mods must not (else vanilla logs it, no mod to blame).
+- Search: halve the modset, each half with what its mods need (initcost's closure, load order and start code:
+  `modset`, `withNeeded`, `loadOrder`, `runConfig`, `start`, `newestLog`), about 8-10 starts for 145 mods from the
+  cache. When neither half shows it, two mods together cause it: go on with delta debugging (ddmin with
+  complements) to the smallest combination. Then narrow inside its dependency closure (a needed mod may be it).
+- Result: the mod or smallest combination, the starts with their hits, a command to check it again.
+- `-join`: for messages that need a player (Can't open config file "" with the Fsch modset comes at the
+  SCR_PlayerController of a join): each half waits for a join or Enter. `-wait <duration>`: keep the server
+  running before the log is read, for messages after some play time.
+- Findable: the report and the page print the `muninn bisect` command next to an error whose mod is unknown
+  ("shipped by: unknown"); a section in docs/ADMIN.md.
+- Tests: the search against a simulated server (which subsets show the message), then one real run on the test
+  server with a start-up message from the Fsch modset; `-join` tested with Ben on the Fsch case.
+- Effort: about half a day.
+
 ## Parked: diag server ("Slow script")
 
 Parked as an idea on 6 December 2026 (Ben), no longer a release item. Findings so far:

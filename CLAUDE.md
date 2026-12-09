@@ -212,3 +212,5 @@
   org owner (role admin) but comments as MEMBER: workflows check the repository permission, not the association.
 - Muninn skips `Wrong GUID/name ... .st" in property "StringTableSource"`: every packed mod with own string tables
   logs it (37 on Ben's live server), it is no Huginn bug.
+- Next (Ben, 9 December 2026): `muninn bisect` (docs/DESIGN.md "Plan: `muninn bisect`"), then release Muninn
+  0.11.26 with it and the waiting `-read`/`-only` change (`eaa7126`). Do not release 0.11.26 before.
