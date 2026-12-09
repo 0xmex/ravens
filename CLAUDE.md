@@ -193,3 +193,22 @@
   (needs `tools/build-web.sh` first; `.dockerignore` lets only `muninn/` and `dist/site` in). Test locally with
   Podman: `podman build -f docker/muninn-web/Dockerfile -t localhost/muninn-web:test .`. Plan for measuring:
   docs/DESIGN.md "Plan: self-hosting and measuring for everyone".
+- `muninn-measure` (9 December 2026): `cmd/muninn-measure-server` + `internal/measure`, image from
+  `docker/muninn-measure/` (Debian trixie-slim, steamcmd checked against its SHA-256), behind muninn-web's
+  `/measure/` proxy only; hardened (token not in the child environment, read-only root, caps dropped, see
+  `SECURITY.md`). Docker 29 with compose is installed: `sudo docker ...`, Ben is not in the docker group on purpose.
+  The egress rules in `docker/muninn-measure/README.md` were checked on real Docker (LAN dropped, internet kept).
+- Images (9 December 2026): `.github/workflows/images.yml` builds both images for a release (called by release.yml)
+  and checks them daily (Debian updates in muninn-measure, Trivy fixable HIGH/CRITICAL, govulncheck → issue);
+  rebuilds take the release's source and main's Dockerfiles, tags `:<v>`, `:<v>-<date>`, `:latest`. Dependabot
+  digest-only PRs of the base images are merged by ci.yml once both images build, which then dispatches
+  images.yml. Every workflow builds with `go-version: stable` (0.11.21 was built with Go 1.24 from go.mod's go line).
+  Actions are pinned by commit SHA in both repos. Both ghcr.io packages are public (Ben, 9 December 2026).
+- Release speed: tag right after the push; the release job runs the tests itself (about 6 minutes in all).
+- Community data (9 December 2026): entries with two or more needed mods measured only before Muninn 0.11.12
+  (load order fix) are `recheck` in the index and measured again; a newer submission supersedes the older ones.
+  ravens-data measures four times a day (`ci/rules.json` `runs_per_day`; only the 04:17 run takes the watchlist),
+  eight runners in parallel. Withdraw one mod with `/withdraw <GUID> <reason>` (label `partly-withdrawn`). Ben is
+  org owner (role admin) but comments as MEMBER: workflows check the repository permission, not the association.
+- Muninn skips `Wrong GUID/name ... .st" in property "StringTableSource"`: every packed mod with own string tables
+  logs it (37 on Ben's live server), it is no Huginn bug.
