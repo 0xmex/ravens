@@ -11,6 +11,8 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [Muninn 0.11.25] - 2026-12-09 (vier Läufe am Tag)
+
 ### Geändert
 - Messanfragen: `ci/rules.json` in ravens-data kennt `runs_per_day` (Läufe in gleichen Abständen ab `run_at`), damit
   die Warteschlange mehrmals am Tag gemessen wird; der erwartete Lauf in der Antwort richtet sich danach.

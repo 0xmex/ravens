@@ -11,6 +11,8 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [Muninn 0.11.25] - 2026-12-09 (four runs a day)
+
 ### Changed
 - Measurement requests: ravens-data's `ci/rules.json` takes `runs_per_day` (runs evenly spaced from `run_at`), so the
   queue is measured several times a day; the expected run in a reply follows it.
