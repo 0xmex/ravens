@@ -247,3 +247,18 @@ func TestReferrerShared(t *testing.T) {
 		t.Errorf("numbers in the path normalized: %q", w.Key)
 	}
 }
+
+// A packed mod has no string table source (.st): the engine says so for each one at every start, which is no error
+// of the mod (9 December 2026, 37 on a live server, Huginn's among them). Other wrong GUIDs stay.
+func TestStringTableSourceSkipped(t *testing.T) {
+	log := `2026-12-09 00:09:20.000 RESOURCES (E): Wrong GUID/name for resource @"{6B52600F5E1C75EF}Language/hgn_localization.st" in property "StringTableSource"
+2026-12-09 00:09:21.000 RESOURCES (E): Wrong GUID/name for resource @"{6A58ADD30913F600}Configs/Systems/RallySystems.conf" in property "SystemsConfig"
+`
+	s := collect(t, log, nil)
+	if find(s, "hgn_localization.st") != nil {
+		t.Error("the string table source of a packed mod is reported")
+	}
+	if find(s, "RallySystems.conf") == nil {
+		t.Error("another wrong GUID is gone too")
+	}
+}

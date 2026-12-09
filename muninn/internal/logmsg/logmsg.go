@@ -421,6 +421,11 @@ func isRunStart(e logfile.Entry) bool {
 // packages), and the engine's context lines (normal level, a bare name such as "UpdateEntities" or
 // "rpl::Pip::ProcessNetToGame" that only says where in the frame the next message was logged).
 func skip(e logfile.Entry) bool {
+	// a packed mod ships only the runtime string tables (.conf), not their source (.st) its addon.gproj names: the
+	// engine reports that for every such mod at each start (37 on a server with 145 mods), and the texts still work
+	if e.Channel == "RESOURCES" && strings.HasSuffix(e.Text, `.st" in property "StringTableSource"`) {
+		return true
+	}
 	if e.Level == 0 {
 		if e.Channel == "DEFAULT" && strings.HasPrefix(e.Text, "FPS: ") {
 			return true

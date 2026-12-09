@@ -16,6 +16,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
   load order of needed mods) is marked `recheck` in the index; requests, the daily run and `initcost -skip-known`
   measure it again. A measurement from 0.11.12 or later supersedes the older ones of that entry instead of making
   it `differs` (they stay in the history).
+- Messages: `Wrong GUID/name ... .st" in property "StringTableSource"` is no longer listed as an error. A packed
+  mod ships only its runtime string tables, so the engine says this for every mod with its own texts at each start
+  (37 on a live server with 145 mods, Huginn among them); the texts work.
 
 ## [Muninn 0.11.22] - 2026-12-09 (own server, measuring, security)
 

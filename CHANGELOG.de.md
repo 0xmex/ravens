@@ -16,6 +16,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
   Ladereihenfolge der benötigten Mods festgelegt hat), steht im Index als `recheck`; Anfragen, der tägliche Lauf und
   `initcost -skip-known` messen sie neu. Eine Messung ab 0.11.12 ersetzt die älteren dieses Eintrags, statt ihn auf
   `differs` zu setzen (sie bleiben in der Historie).
+- Meldungen: `Wrong GUID/name ... .st" in property "StringTableSource"` steht nicht mehr unter den Fehlern. Eine
+  gepackte Mod enthält nur ihre Laufzeit-String-Tabellen, darum meldet die Engine das bei jedem Start für jede Mod
+  mit eigenen Texten (37 auf einem Live-Server mit 145 Mods, Huginn darunter); die Texte funktionieren.
 
 ## [Muninn 0.11.22] - 2026-12-09 (eigener Server, messen, Sicherheit)
 
