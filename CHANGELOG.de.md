@@ -11,6 +11,10 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- `muninn initcost -read <Ordner>` braucht nichts weiter: Die Ordner der Starts verraten die Mods und die Art der
+  Messung (`-alone`, `-whole`, `-limits`). `-only <GUID>,…` reicht nur diese der gemessenen Mods ein.
+
 ## [Muninn 0.11.25] - 2026-12-09 (vier Läufe am Tag)
 
 ### Geändert

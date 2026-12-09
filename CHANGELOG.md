@@ -11,6 +11,10 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- `muninn initcost -read <folder>` needs nothing else: the folders of the starts tell the mods and the kind of
+  measurement (`-alone`, `-whole`, `-limits`). `-only <GUID>,…` submits only these of the measured mods.
+
 ## [Muninn 0.11.25] - 2026-12-09 (four runs a day)
 
 ### Changed

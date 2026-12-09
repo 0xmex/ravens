@@ -30,7 +30,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs := flag.NewFlagSet("initcost", flag.ContinueOnError)
 	fs.SetOutput(w)
 	var o initcost.Options
-	var mods, readDir, local string
+	var mods, readDir, local, only string
 	var submit, noSubmit, skipKnown, skipConfirmed bool
 	fs.StringVar(&o.Config, "config", "", "the server config (JSON) with the modset in game.mods and the scenario in game.scenarioId")
 	fs.StringVar(&mods, "mods", "", "comma-separated mod GUIDs, instead of -config; GUID@version measures that version instead of the newest")
@@ -50,6 +50,7 @@ func runInitcost(args []string, w io.Writer) error {
 	fs.BoolVar(&skipKnown, "skip-known", false, "with -alone: do not measure mods the community data already holds for this game version, mod version and versions of the mods they need (downloads its public index)")
 	fs.BoolVar(&skipConfirmed, "skip-confirmed", false, "with -alone: like -skip-known, but measure the mods with only one measurement so far, to confirm them")
 	fs.BoolVar(&noSubmit, "no-submit", false, "with -alone: do not ask whether to submit the measurement")
+	fs.StringVar(&only, "only", "", "with -alone: submit only these mods of the measurement (comma-separated GUIDs), e.g. not your own unpublished ones")
 	fs.StringVar(&local, "local", "", "estimate the cost of a mod in the making from its unpacked Workbench project (the folder with addon.gproj), with the Workshop mods it needs, against no mods; prints the result only, nothing is saved or submitted")
 	fs.StringVar(&readDir, "read", "", "evaluate the starts of an earlier measurement in this folder, start nothing")
 	fs.BoolVar(&o.Complete, "complete", false, "with -read: start the runs the folder does not hold yet (new kinds of runs of a newer Muninn, or the runs an interrupted measurement did not reach)")
@@ -92,6 +93,12 @@ func runInitcost(args []string, w io.Writer) error {
 	}
 	if o.Whole && o.Alone {
 		return errors.New("-whole and -alone exclude each other")
+	}
+	if o.Config == "" && len(o.Mods) == 0 && readDir != "" {
+		// -read alone: the folder tells the mods and the kind of measurement
+		if err := readOptions(readDir, &o); err != nil {
+			return err
+		}
 	}
 	if o.Config == "" && len(o.Mods) == 0 {
 		fs.Usage()
@@ -153,14 +160,88 @@ func runInitcost(args []string, w io.Writer) error {
 		return err
 	}
 	if o.Alone && !noSubmit {
-		return offerSubmit(filepath.Join(o.Out, "initcost.json"), submit, os.Stdin, w)
+		return offerSubmit(filepath.Join(o.Out, "initcost.json"), submit, onlyMods(only), os.Stdin, w)
+	}
+	return nil
+}
+
+// onlyMods: the GUIDs of -only, upper case; nil when not given.
+func onlyMods(list string) map[string]bool {
+	var m map[string]bool
+	for _, g := range strings.Split(list, ",") {
+		if g = strings.ToUpper(strings.TrimSpace(g)); g != "" {
+			if m == nil {
+				m = map[string]bool{}
+			}
+			m[g] = true
+		}
+	}
+	return m
+}
+
+// readOptions takes what -read needs from the folder of an earlier measurement when -mods and -config are not
+// given: the mods and the kind of measurement. alone-<GUID> folders make an -alone measurement of those mods;
+// otherwise the mods are those of full-1's server config, without-<GUID> folders mean the default kind and their
+// absence -whole. A limits.json in any start means -limits.
+func readOptions(dir string, o *initcost.Options) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	var alone []string
+	without, full := false, false
+	for _, e := range entries {
+		if !e.IsDir() {
+			continue
+		}
+		name := e.Name()
+		switch {
+		case strings.HasPrefix(name, "alone-"):
+			alone = append(alone, strings.ToUpper(strings.TrimPrefix(name, "alone-")))
+		case strings.HasPrefix(name, "without-"):
+			without = true
+		case name == "full-1":
+			full = true
+		}
+		if _, err := os.Stat(filepath.Join(dir, name, "limits.json")); err == nil {
+			o.Limits = true
+		}
+	}
+	switch {
+	case len(alone) > 0:
+		o.Alone, o.Mods = true, alone
+	case full:
+		raw, err := os.ReadFile(filepath.Join(dir, "full-1", "server.json"))
+		if err != nil {
+			return err
+		}
+		var cfg struct {
+			Game struct {
+				Scenario string `json:"scenarioId"`
+				Mods     []struct {
+					ID string `json:"modId"`
+				} `json:"mods"`
+			} `json:"game"`
+		}
+		if err := json.Unmarshal(raw, &cfg); err != nil {
+			return fmt.Errorf("%s: %w", filepath.Join(dir, "full-1", "server.json"), err)
+		}
+		for _, m := range cfg.Game.Mods {
+			o.Mods = append(o.Mods, strings.ToUpper(m.ID))
+		}
+		if o.Scenario == "" {
+			o.Scenario = cfg.Game.Scenario
+		}
+		o.Whole = !without
+	default:
+		return fmt.Errorf("%s holds no measurement (no alone-<GUID> or full-1 folder): give -mods or -config", dir)
 	}
 	return nil
 }
 
 // offerSubmit asks whether to submit the measurement to the community data (or does with yes), and opens the
 // filled issue form in the browser. Nothing is sent by Muninn itself: the admin submits the form.
-func offerSubmit(path string, yes bool, in *os.File, w io.Writer) error {
+func offerSubmit(path string, yes bool, only map[string]bool, in *os.File, w io.Writer) error {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return err
@@ -168,6 +249,22 @@ func offerSubmit(path string, yes bool, in *os.File, w io.Writer) error {
 	var r initcost.Report
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return err
+	}
+	if only != nil {
+		var keep []initcost.Mod
+		for _, m := range r.Mods {
+			if only[strings.ToUpper(m.GUID)] {
+				keep = append(keep, m)
+			}
+		}
+		if len(keep) == 0 {
+			return errors.New("-only names none of the measured mods")
+		}
+		fmt.Fprintf(w, "\nSubmitting %d of the %d measured mods (-only).\n", len(keep), len(r.Mods))
+		r.Mods = keep
+		if raw, err = json.MarshalIndent(&r, "", " "); err != nil {
+			return err
+		}
 	}
 	if bad := community.Check(&r); len(bad) > 0 {
 		fmt.Fprintf(w, "\nNot for the community data: %s\n", strings.Join(bad, "; "))
