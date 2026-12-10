@@ -649,6 +649,10 @@ released together with it (the `-read` change of `eaa7126` waits for it).
   (the done job dispatches measure.yml), the schedule only as a fallback: GitHub ran the 04:17 run of 9 December at
   17:55 and dropped the 10:17 and 16:17 ones. Also: watched mods whose measurement waits for review are planned
   again by the next run (the index lacks them until filed); skip mods with an open `ci-review` issue.
+- Also with it (10 December 2026): "Failed to fetch addon details from workshop API" stops the whole full start, so a
+  whole group goes unmeasured (#30, #36, #39 in ravens-data). Not a missing dependency version and not one mod: the
+  same mods start locally and in other CI groups. Retry the full start (after a pause) before giving up, and keep the
+  server's console log of a failed start in the artifact so the cause can be seen.
 
 ## Parked: diag server ("Slow script")
 
