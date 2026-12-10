@@ -654,6 +654,29 @@ released together with it (the `-read` change of `eaa7126` waits for it).
   same mods start locally and in other CI groups. Retry the full start (after a pause) before giving up, and keep the
   server's console log of a failed start in the artifact so the cause can be seen.
 
+### Also in 0.11.26 (Ben, 10 December 2026, from the Quartermaster session's feedback)
+
+Planned, not started. Source: the QM session's notes (testdata/feedback-from-qm-2026-12-09.md, not in Git) and its
+test-run analyses.
+
+- **Mod folders from the log first** (prerequisite for showing `bisect` next to "shipped by: unknown", else the hint
+  would also show for messages whose mod is knowable): the console.log's `CLI Params` line carries `-addonsDir` and
+  `-addons`, the engine logs "Adding package '<path>'". CLI: use those folders as the default for `-addons` when they
+  exist on this machine (an explicit `-addons` still wins). Web page: it cannot read paths from disk, so it names the
+  folders the log used ("pick C:/qmaddons and …/ArmaReforger/addons") next to the folder picker and asks only for
+  those; Ben noticed the page always making him pick the folder by hand.
+- **`initcost -add <GUID>` and `-add-local <project>`**: the cost of one mod in a modset, two starts (the modset from
+  `-config` with and without the mod, `-whole -limits`), reported as that mod's share in this modset next to its
+  standalone share (shared vanilla code makes it smaller). The mod author's most common question ("what does QM cost
+  in our 144-mod modset?"). Shares the subset-start code with `bisect` (closure, load order, run config).
+- **Percent next to functions/types**: everywhere a function/type count stands against the room (initcost, `-local`,
+  the page, findings), also its share of the vanilla room, e.g. "121 functions/types (2.66 %)".
+- **`-h`, `-help`, `--help`** print the usage (top level and every subcommand) and exit 0 instead of
+  "unknown option".
+- Later, not 0.11.26: when a client is kicked for a script checksum mismatch, hint at mods loaded unpacked on a
+  Linux server whose script folder differs in case (`Scripts/` against `scripts/`); seen with QM and Bacon.
+- Effort with `bisect`: about one day.
+
 ## Parked: diag server ("Slow script")
 
 Parked as an idea on 6 December 2026 (Ben), no longer a release item. Findings so far:
