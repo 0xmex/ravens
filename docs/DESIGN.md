@@ -684,6 +684,19 @@ test-run analyses.
      approves as now; the page creates nothing). Says clearly that the run measures the mod alone, with only the mods
      it needs, not together with the admin's modset; once filed, step 1 works.
   Effort: about three quarters of a day on top (step 2 the most).
+- **A server that did not start** (Ben, 10 December 2026; seen in a Pelican server's log: Smokeable Smokes 3.2.6
+  did not compile on game 1.9.0.47, `SPK_CharacterControllerComponent.c,442: Can't find variable 'Default'`):
+  - Name the mod behind the failing script even without `-addons`: the script path is known, and the console.log
+    lists every mod folder ("Adding package '<folder>' ... under name <name>"); the mod folder names carry the GUID.
+    Where the files are not on this machine (a container), say which mods could ship the path instead of nothing
+    (prefix match like `SPK_`, or the mods whose folders the log names) and point at `bisect`.
+  - The short form of the error in WHAT TO DO is cut in the middle of words ("Can'…'Default'…"): shorten at word
+    or quote boundaries, and keep file, line and the message itself whole ("SPK_CharacterControllerComponent.c,442:
+    Can't find variable 'Default'").
+  - When the server did not start, drop the findings that only make sense for a running server ("-logStats is
+    set, but the log has no stats line", FPS, hitches); say instead that the session never started.
+  - Also say the game version next to the error when it differs from the version the mod was built for (Workshop
+    `gameVersion`, with `-workshop`): here 1.9.0.47 against 1.9.0.42.
 - **Percent next to functions/types**: everywhere a function/type count stands against the room (initcost, `-local`,
   the page, findings), also its share of the vanilla room, e.g. "121 functions/types (2.66 %)".
 - **`-h`, `-help`, `--help`** print the usage (top level and every subcommand) and exit 0 instead of
