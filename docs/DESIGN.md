@@ -669,13 +669,28 @@ test-run analyses.
   `-config` with and without the mod, `-whole -limits`), reported as that mod's share in this modset next to its
   standalone share (shared vanilla code makes it smaller). The mod author's most common question ("what does QM cost
   in our 144-mod modset?"). Shares the subset-start code with `bisect` (closure, load order, run config).
+- **"Add a mod" on the web page** (Ben, 10 December 2026), on an initcost.json of a `-whole -limits` measurement of
+  the admin's modset (check that it carries the modset and the room left; add them if not). Three steps, the page
+  offers what applies, and always shows the CLI command `muninn initcost -config … -add <GUID>` to copy:
+  1. **Estimate from the community data** (page and CLI the same, web-parity test): the mod's own share plus the
+     shares of the mods it needs that the modset lacks, against the room left: "at most +121 functions/types
+     (2.66 %), at least 503 left". Says it is an estimate: next to other mods a mod usually costs less.
+  2. **Exact, with the admin's own muninn-measure**: `/measure/start` takes an `add` field and runs the two starts of
+     `-add` (progress and cancel over both). Only where the page runs with MUNINN_MEASURE; elsewhere (the public
+     GitHub Pages page included) the step says it needs a deployed muninn-measure (Docker), which we do not host,
+     and links docker/muninn-measure/README.md.
+  3. **No community data yet: a measurement request** in ravens-data, the same request runs users file by issue
+     today: a link to a prefilled request issue with the GUID (the user files it with their own GitHub account, Ben
+     approves as now; the page creates nothing). Says clearly that the run measures the mod alone, with only the mods
+     it needs, not together with the admin's modset; once filed, step 1 works.
+  Effort: about three quarters of a day on top (step 2 the most).
 - **Percent next to functions/types**: everywhere a function/type count stands against the room (initcost, `-local`,
   the page, findings), also its share of the vanilla room, e.g. "121 functions/types (2.66 %)".
 - **`-h`, `-help`, `--help`** print the usage (top level and every subcommand) and exit 0 instead of
   "unknown option".
 - Later, not 0.11.26: when a client is kicked for a script checksum mismatch, hint at mods loaded unpacked on a
   Linux server whose script folder differs in case (`Scripts/` against `scripts/`); seen with QM and Bacon.
-- Effort with `bisect`: about one day.
+- Effort with `bisect`: about one day, plus "Add a mod" on the page.
 
 ## Parked: diag server ("Slow script")
 
