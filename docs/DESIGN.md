@@ -692,6 +692,19 @@ test-run analyses.
   Linux server whose script folder differs in case (`Scripts/` against `scripts/`); seen with QM and Bacon.
 - Effort with `bisect`: about one day, plus "Add a mod" on the page.
 
+## Ideas (Ben, 10 December 2026), not planned for a release yet
+
+- **Players on the web page: grouping on request, and choosing players.** Today the page groups the reporting
+  clients by itself (by platform, PC and console, the first players with a line of their own and the rest as
+  "other clients"). Wanted: grouping only when the reader asks for it, and switching players on and off in the
+  tables and charts, by platform and by player. Players stay pseudonyms (player A, B, ...): the session id from the
+  `player` line is never shown, so choosing "by player" means by pseudonym.
+- **Why the server stopped.** The report could say how the session ended: a stop command or an admin's shutdown,
+  a crash (the log ends without the engine's shutdown lines; crash files in the log folder), the script-limit crash
+  Muninn already finds, or something else (the log just ends: killed from outside, out of memory, the host
+  restarting). Before building: collect the last lines of real logs for each case (normal stop, `#shutdown`, crash,
+  `docker stop`/SIGTERM, kill) and check which files the engine leaves; never guess the engine's wording.
+
 ## Parked: diag server ("Slow script")
 
 Parked as an idea on 6 December 2026 (Ben), no longer a release item. Findings so far:
