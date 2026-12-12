@@ -726,6 +726,32 @@ test-run analyses.
   Then word the advice by the result: either "a higher cap softens dips (CPU clock)" with the measured numbers and a
   note on the CPU cost (lab: 171 against 512 CPU seconds), or "above 120 costs CPU only". Cite Bohemia only with a
   source.
+- **Player impact as a coloured background** (Ben, 12 December 2026). Huginn and Muninn together:
+  - Huginn's minute line gets raw values, cheap per frame (one addition): `t33=`, `t50=`, `t100=` (milliseconds of
+    the minute spent in frames of 33, 50 and 100 ms or more: time, not count), `world=` (game time over wall time,
+    `BaseWorld.GetWorldTime()` against `System.GetTickCount()`) and `ai=` (active AI at the minute's end,
+    `AIWorld.GetCurrentNumOfActiveAIs()`, already read for the hitch lines). No AI update rate on the server (it
+    would walk every AI each minute: not cheap, and says little when the AI stands still; it stays a lab value).
+  - Muninn computes the impact per minute from those (the curve lives in Muninn, so it can change without a Workshop
+    release): a frame of 100 ms or more counts 100 % (the game slows from there, `world` gives it exactly), below
+    it rises in steps over 33, 50 and 100 ms, time-weighted (a minute of 120 ms frames is 100 %, one 400 ms spike a
+    small bump). The weights below 100 ms are provisional until the fixed-work lab test (after the release) and the
+    report says so. Without the new fields (older Huginn, no Huginn): estimated from the stats FPS, marked as such.
+  - Shown as the background of the three time charts on one time axis: server FPS, frame times, client FPS. Never
+    as a coloured line (the client chart's lines already carry one colour per player).
+  - Readable without prior knowledge: each chart carries its own legend strip for the bands ("players notice
+    nothing", "slight", "clear", "game slows down") with the thresholds, and the frame-time chart dashed lines at
+    33, 50 and 100 ms with their labels; game time slowed (100 ms and more) is hatched on top of the colour.
+  - Colours as a setting: red-to-green (default, Ben's choice) and a colour-blind-safe scale (one hue, stronger with
+    the impact; Ben's unit leader has a red-green weakness); the page keeps the choice (localStorage), the CLI
+    charts take `-colors` (default red-green). Both checked in light and dark mode.
+  - Tooltip on every chart: the minute, impact in %, game speed (e.g. 0.92), server FPS, longest frame, active AI.
+- **Players on the page: grouping on request, players and platforms on and off** (moved here from the ideas, Ben,
+  12 December 2026): grouping by platform (and PC/console) only when the reader picks it; every player (pseudonym,
+  never the session id) and every platform can be switched on and off, for the tables and the charts alike; with
+  the impact background this shows whether, say, the console players felt the server's dips. The CLI report shows
+  the same groups.
+- The fixed-work lab test (Ben's high-cap thesis) comes after the release.
 - **Percent next to functions/types**: everywhere a function/type count stands against the room (initcost, `-local`,
   the page, findings), also its share of the vanilla room, e.g. "121 functions/types (2.66 %)".
 - **`-h`, `-help`, `--help`** print the usage (top level and every subcommand) and exit 0 instead of
@@ -736,11 +762,6 @@ test-run analyses.
 
 ## Ideas (Ben, 10 December 2026), not planned for a release yet
 
-- **Players on the web page: grouping on request, and choosing players.** Today the page groups the reporting
-  clients by itself (by platform, PC and console, the first players with a line of their own and the rest as
-  "other clients"). Wanted: grouping only when the reader asks for it, and switching players on and off in the
-  tables and charts, by platform and by player. Players stay pseudonyms (player A, B, ...): the session id from the
-  `player` line is never shown, so choosing "by player" means by pseudonym.
 - **Why the server stopped.** The report could say how the session ended: a stop command or an admin's shutdown,
   a crash (the log ends without the engine's shutdown lines; crash files in the log folder), the script-limit crash
   Muninn already finds, or something else (the log just ends: killed from outside, out of memory, the host
