@@ -11,6 +11,24 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Neu
+- Huginn 1.9.1: Die Minutenzeile bekommt `t33=`, `t50=` und `t100=` (Millisekunden in Frames ab 33, 50 und 100 ms),
+  `world=` (Spielzeit gegen die Echtzeit: ein Frame über 100 ms bringt die Welt nur 100 ms weiter) und `ai=` (aktive KI).
+- Diagramme: Server-FPS, Frame-Zeit und Client-FPS zeigen die Auswirkung auf die Spieler als Hintergrund, in vier
+  Stufen von "players notice nothing" bis "game slows down" (schraffiert), jedes Diagramm mit eigener Legende;
+  die Frame-Zeit hat gestrichelte Linien bei 33, 50 und 100 ms. Mit Huginn 1.9.1 je Minute, sonst aus `-logStats`
+  geschätzt.
+- Diagramme: Die Farben dieses Hintergrunds sind einstellbar, Rot bis Grün oder farbenblind-sicher (ein Farbton); die
+  Seite merkt sich die Wahl, `muninn -chart -colors rg|cb` setzt sie für chart.html.
+- Diagramme: Der Tooltip nennt Auswirkung, Spielgeschwindigkeit, FPS, längsten Frame und aktive KI der Minute.
+- Diagramme: Jeder meldende Spieler bekommt eine eigene Linie (vorher sieben, der Rest teilte sich eine); das
+  Client-FPS-Diagramm schaltet Plattformen an und aus und zeigt auf Wunsch eine Median-Linie je Plattform.
+- Befunde `game_slowed` (wie lange das Spiel langsamer als Echtzeit lief, die niedrigste Spielgeschwindigkeit) und
+  `player_impact` (wie lange Spieler den Server wahrscheinlich merkten), jeweils mit den FPS gegen `-maxFPS` in der
+  schlechtesten Minute.
+- Das Log eines Spiel-Clients wird erkannt (`-client` in der Befehlszeile): Muninn sagt das (`client_log`) und lässt
+  die Befunde für Server weg, etwa fehlendes `-maxFPS`, `-logStats` oder Huginn.
+
 ### Geändert
 - `muninn initcost -read <Ordner>` braucht nichts weiter: Die Ordner der Starts verraten die Mods und die Art der
   Messung (`-alone`, `-whole`, `-limits`). `-only <GUID>,…` reicht nur diese der gemessenen Mods ein.
