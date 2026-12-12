@@ -46,7 +46,7 @@
 //! The system must be listed in Configs/Systems/ChimeraSystemsConfig.conf (override in this addon).
 class HGN_FrameSamplerSystem : GameSystem
 {
-	protected static const string HGN_VERSION = "1.9.0";
+	protected static const string HGN_VERSION = "1.9.1";
 	protected static const int HGN_FORMAT = 1;
 
 	//! Frames of this length or more count as long frames and as hitch-length frames, in ms.

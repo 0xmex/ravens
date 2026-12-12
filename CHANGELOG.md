@@ -11,10 +11,16 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [Huginn 1.9.1] - 2026-12-12 (impact fields)
+
 ### Added
-- Huginn 1.9.1: the minute line gets `t33=`, `t50=` and `t100=` (milliseconds spent in frames of 33, 50 and
+- The minute line gets `t33=`, `t50=` and `t100=` (milliseconds spent in frames of 33, 50 and
   100 ms or more), `world=` (game time against the wall clock: a frame of more than 100 ms advances the world by
   100 ms only) and `ai=` (active AI).
+
+## [Muninn 0.11.26] - 2026-12-12 (impact on players)
+
+### Added
 - Charts: the server FPS, frame time and client FPS charts show the impact on players as their background, in four
   levels from "players notice nothing" to "game slows down" (hatched), each chart with its own legend; the frame time
   chart has dashed lines at 33, 50 and 100 ms. With Huginn 1.9.1 per minute, else estimated from `-logStats`.

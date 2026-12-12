@@ -212,7 +212,9 @@
   org owner (role admin) but comments as MEMBER: workflows check the repository permission, not the association.
 - Muninn skips `Wrong GUID/name ... .st" in property "StringTableSource"`: every packed mod with own string tables
   logs it (37 on Ben's live server), it is no Huginn bug.
-- Next (Ben, 9 December 2026): `muninn bisect` (docs/DESIGN.md "Plan: `muninn bisect`"), then release Muninn
-  0.11.26 with it and the waiting `-read`/`-only` change (`eaa7126`). Do not release 0.11.26 before. Also planned for
-  0.11.26 (Ben, 10 December 2026, not started): mod folders from the log's CLI Params, `initcost -add`, percent next
-  to functions/types, `-h`/`--help`, and ravens-data's retry and self-starting runs (DESIGN.md, same section).
+- Muninn 0.11.26 and Huginn 1.9.1 (12 December 2026, Ben wanted them the same day): impact on players as the
+  charts' background (Huginn's `t33/t50/t100/world/ai`, Muninn `internal/report/impact.go`), colour schemes,
+  platform toggles, client logs, findings `game_slowed`/`player_impact`, and the `-read`/`-only` change.
+- Next: Muninn 0.11.27 with `muninn bisect` (docs/DESIGN.md "Plan: `muninn bisect`") and the rest planned there
+  (Ben, 10 December 2026, not started): mod folders from the log's CLI Params, `initcost -add`, percent next to
+  functions/types, `-h`/`--help`, the not-started-server fixes, and ravens-data's retry and self-starting runs.

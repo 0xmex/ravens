@@ -11,9 +11,15 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [Huginn 1.9.1] - 2026-12-12 (Auswirkungsfelder)
+
 ### Neu
-- Huginn 1.9.1: Die Minutenzeile bekommt `t33=`, `t50=` und `t100=` (Millisekunden in Frames ab 33, 50 und 100 ms),
+- Die Minutenzeile bekommt `t33=`, `t50=` und `t100=` (Millisekunden in Frames ab 33, 50 und 100 ms),
   `world=` (Spielzeit gegen die Echtzeit: ein Frame über 100 ms bringt die Welt nur 100 ms weiter) und `ai=` (aktive KI).
+
+## [Muninn 0.11.26] - 2026-12-12 (Auswirkung auf Spieler)
+
+### Neu
 - Diagramme: Server-FPS, Frame-Zeit und Client-FPS zeigen die Auswirkung auf die Spieler als Hintergrund, in vier
   Stufen von "players notice nothing" bis "game slows down" (schraffiert), jedes Diagramm mit eigener Legende;
   die Frame-Zeit hat gestrichelte Linien bei 33, 50 und 100 ms. Mit Huginn 1.9.1 je Minute, sonst aus `-logStats`
