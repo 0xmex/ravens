@@ -14,7 +14,7 @@ second of a hitch and what happened around it.
 > **Status:** in development (0.x). Use Muninn in the browser at **https://ravens-arma.github.io/ravens/** (your logs
 > stay in the browser) or download it for Windows, Linux and macOS from the
 > [releases page](https://github.com/ravens-arma/ravens/releases). Huginn is not on the Workshop yet. The
-> design lives in [docs/DESIGN.md](docs/DESIGN.md), the admin guide in [docs/ADMIN.md](docs/ADMIN.md).
+> design lives in [docs/DESIGN.md](docs/DESIGN.md), the admin guide in [docs/ADMIN.md](docs/ADMIN.md), the guide for players in [docs/PLAYER.md](docs/PLAYER.md).
 
 **Community data:** what each mod costs under the script limits, measured by admins with
 `muninn initcost -alone -limits` and shared through [ravens-data](https://github.com/ravens-arma/ravens-data) (table:

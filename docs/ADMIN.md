@@ -155,6 +155,9 @@ weaker hardware is often the cause, and the comparison shows whether PC players 
 when the client stuttered while the server ran smoothly or ran below 30 FPS. To turn client reports off for your server,
 set `"clients": false` in `huginn.json`.
 
+For your players: [PLAYER.md](PLAYER.md) ([German](PLAYER.de.md)) explains why you ask, what is sent, what it costs
+their game and connection, how anonymous it is, and every line in the log. Link it with the text below.
+
 A text you can post for your players (English and German):
 
 > **Help us find the lag:** In the game options, tab **Huginn**, switch on **Share performance with the server**.
