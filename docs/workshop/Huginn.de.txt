@@ -18,6 +18,7 @@ Jeder Admin kennt den Abend: Die Spieler sagen, es ruckelt, die Server-FPS sehen
 HUGINN, AUF DEINEM SERVER
 
 - Jeder Server-Frame gemessen; jeder Ruckler ab 100 ms auf die Sekunde, mit Spielern, aktiver KI und den Frames davor und danach.
+- Wie viel die Spieler merken: Zeit in langsamen Frames (33, 50, 100 ms) und ob das Spiel langsamer als die Echtzeit lief, jede Minute.
 - Ereignisse rund um jeden Ruckler (Beitritte, Spawns, Tode, Platzierungen im Game Master) und aus welchen Mods die beteiligten Entities stammen.
 - Entities pro Mod alle 5 Minuten: Wer füllt deine Welt, und wie wächst das über den Abend?
 - Ping und Paketverlust jedes Spielers, vom Server gemessen: das Netz deines Hosters oder das WLAN eines Spielers?

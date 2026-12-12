@@ -1,0 +1,7 @@
+1.9.1
+
+[Added] The minute line measures how much players notice the server: time spent in frames of 33, 50 and 100 ms or more, the game time against real time (frames over 100 ms slow the game down), and the active AI.
+
+[Added] Muninn 0.11.26 shows this as the background of the server FPS, frame time and client FPS charts, with a colour-blind safe colour scheme, and reports when the game ran slower than real time.
+
+Full changelog: https://github.com/ravens-arma/ravens/blob/main/CHANGELOG.md

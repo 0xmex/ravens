@@ -18,6 +18,7 @@ Every admin knows the evening: the players say it lags, the server FPS looks fin
 HUGINN, ON YOUR SERVER
 
 - Every server frame measured; every hitch of 100 ms or more to the second, with players, active AI and the frames around it.
+- How much players notice: time in slow frames (33, 50, 100 ms) and whether the game ran slower than real time, every minute.
 - Events around each hitch (joins, spawns, deaths, Game Master placements) and the mods the entities involved come from.
 - Entities per mod every 5 minutes: who fills your world, and how it grows over the evening.
 - Ping and packet loss of every player, measured by the server: your host's network, or one player's Wi-Fi?

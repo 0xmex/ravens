@@ -9,6 +9,7 @@
 | `muninn-charts.png` | screenshot: the Charts tab on a real 12 h session (146 mods, no Huginn; numbers only; `src/charts.html`) |
 | `muninn-report.png` | screenshot: excerpts of the report of that session (performance, errors while loading files) |
 | `Huginn.en.txt`, `Huginn.de.txt` | title, summary (max. 200 characters in the publish dialog) and description |
+| `changenote.txt` | changenote of the latest Workshop upload (version line, tagged lines, full changelog last) |
 
 The two drawn images come from `src/*.html` (raven in `src/raven.svg`, font JetBrains Mono from
 `muninn/internal/chart/`). Render them again with:
