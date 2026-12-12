@@ -5,7 +5,11 @@
 //!   HGN 1 start version=1.9.0
 //!   HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0     (once per loaded addon, after the start line)
 //!   HGN 1 server name="My Server"     (once: at the start from huginn.json, else with the first minute line that finds it)
-//!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432] ev=spawn:12,death:3
+//!   HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 t33=120 t50=74 t100=124 world=1.000 ai=42
+//!     [hsup=2] [mem=185432] ev=spawn:12,death:3
+//!     t33/t50/t100: ms of the minute spent in frames of 33, 50, 100 ms or more (time, not count; Muninn weighs them
+//!     into the impact on players). world: game time over wall time of the minute (below 1 when frames over 100 ms
+//!     slow the game down). ai: active AI at the minute's end. Since Huginn 1.9.1; Muninn reads older lines without.
 //!   HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,...,312,... frames=60,60,...,41,...
 //!     evh=spawn:6 ev10=join:1 evmods=SilencePVEMod:6,DCOAI:6     (HGN_EventCounter)
 //!   HGN 1 ents why=timer total=38211 vanilla=30102 ... (HGN_EntityCensus, every 5 minutes and after a hitch)
@@ -35,6 +39,7 @@
 //! - PrintFormat(..., level: LogLevel.NORMAL): scripts/Game/Global/SCR_SortedArray.c:167
 //! - GetGame().GetPlayerManager().GetPlayerCount(): scripts/Game/Components/Voting/SCR_VotingBase.c:402
 //! - AIWorld.GetCurrentNumOfActiveAIs(): scripts/Game/generated/AI/AIWorld.c:19
+//! - BaseWorld.GetWorldTime() (float, ms): scripts/Game/AI/Behavior/SCR_AIObserveUnknownFireBehavior.c:110
 //! - float.ToString(lenDec: 1): scripts/Game/UserActions/SCR_CampaignBuildingBuildUserAction.c:230
 //! - GameProject.GetLoadedAddons, GetAddonID, IsVanillaAddon: scripts/Game/Global/SCR_AddonTools.c (LoadAddons,
 //!   IsVanillaAddon); signatures from the engine API (class GameProject)
@@ -46,6 +51,8 @@ class HGN_FrameSamplerSystem : GameSystem
 
 	//! Frames of this length or more count as long frames and as hitch-length frames, in ms.
 	protected static const float HGN_LONG_FRAME_MS = 50;
+	//! Frames of this length or more (below 30 FPS) count into t33 of the minute line, in ms.
+	protected static const float HGN_SLOW_FRAME_MS = 33;
 	protected static const float HGN_HITCH_FRAME_MS = 100;
 
 	//! Hitch threshold relative to the baseline, and the weight of a new frame in the baseline.
@@ -97,6 +104,13 @@ class HGN_FrameSamplerSystem : GameSystem
 	protected int m_iMinuteEvents;
 	protected int m_iMinuteSuppressed;
 	protected int m_iMinuteCount;
+
+	//! ms of the minute in frames of at least 33, 50 and 100 ms, and the world time at the minute's start
+	//! (-1: not read yet).
+	protected float m_fMinuteT33;
+	protected float m_fMinuteT50;
+	protected float m_fMinuteT100;
+	protected float m_fMinuteWorldStart = -1;
 
 	//! Huginn's own time in this minute (hitch lines, and the previous minute line), in ms.
 	protected int m_iSelfMs;
@@ -247,6 +261,9 @@ class HGN_FrameSamplerSystem : GameSystem
 		{
 			m_iFirstTick = now;
 			m_iLastTick = now;
+			BaseWorld world = GetGame().GetWorld();
+			if (world)
+				m_fMinuteWorldStart = world.GetWorldTime();
 			return;
 		}
 		float ms = now - m_iLastTick;
@@ -265,11 +282,19 @@ class HGN_FrameSamplerSystem : GameSystem
 		if (ms > m_fMinuteWorstMs)
 			m_fMinuteWorstMs = ms;
 
-		if (ms >= HGN_LONG_FRAME_MS)
+		if (ms >= HGN_SLOW_FRAME_MS)
 		{
-			m_iMinuteLong++;
-			if (ms >= HGN_HITCH_FRAME_MS)
-				m_iMinuteHitch++;
+			m_fMinuteT33 += ms;
+			if (ms >= HGN_LONG_FRAME_MS)
+			{
+				m_iMinuteLong++;
+				m_fMinuteT50 += ms;
+				if (ms >= HGN_HITCH_FRAME_MS)
+				{
+					m_iMinuteHitch++;
+					m_fMinuteT100 += ms;
+				}
+			}
 		}
 
 		m_Events.EndFrame(DetectHitch(now, ms), now - m_iFirstTick >= HGN_WARMUP_MS);
@@ -474,6 +499,24 @@ class HGN_FrameSamplerSystem : GameSystem
 			Math.Round(m_fMinuteMs / 1000), m_iMinuteFrames, m_fMinuteWorstMs, m_iMinuteLong, m_iMinuteHitch,
 			m_iMinuteEvents, m_iSelfMs);
 
+		line += string.Format(" t33=%1 t50=%2 t100=%3", Math.Round(m_fMinuteT33), Math.Round(m_fMinuteT50),
+			Math.Round(m_fMinuteT100));
+
+		// Game time against wall time: one frame advances the world by 100 ms at most, so longer frames slow the
+		// game down (Ben's -maxFPS lab, 12 December 2026: world/wall 0.7 at 6.9 FPS).
+		BaseWorld world = GetGame().GetWorld();
+		if (world)
+		{
+			float worldNow = world.GetWorldTime();
+			if (m_fMinuteWorldStart >= 0 && m_fMinuteMs > 0)
+				line += " world=" + ((worldNow - m_fMinuteWorldStart) / m_fMinuteMs).ToString(lenDec: 3);
+			m_fMinuteWorldStart = worldNow;
+		}
+
+		AIWorld aiWorld = GetGame().GetAIWorld();
+		if (aiWorld)
+			line += " ai=" + aiWorld.GetCurrentNumOfActiveAIs();
+
 		if (m_iMinuteSuppressed > 0)
 			line += " hsup=" + m_iMinuteSuppressed;
 
@@ -498,6 +541,9 @@ class HGN_FrameSamplerSystem : GameSystem
 		m_iMinuteHitch = 0;
 		m_iMinuteEvents = 0;
 		m_iMinuteSuppressed = 0;
+		m_fMinuteT33 = 0;
+		m_fMinuteT50 = 0;
+		m_fMinuteT100 = 0;
 
 		m_iMinuteCount++;
 		if (m_iMinuteCount % 60 == 0)

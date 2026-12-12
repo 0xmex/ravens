@@ -6,7 +6,9 @@
 //! AI counts of the hitch lines can be checked against -logStats), one 250 ms stall at 45 s, three within 2 s at
 //! 135 s (one event), one at 225 s together with a second squad spawned in the same frame (to check the event
 //! counts and the involved mods of a hitch line). After each stall a NULL pointer exception on purpose, so Muninn's
-//! mapping of script exceptions to mods can be checked (it must name Huginn).
+//! mapping of script exceptions to mods can be checked (it must name Huginn). From 270 s to 330 s every frame takes
+//! at least HGN_OVERLOAD_MS (overload, no exception): the game time then runs slower than the wall clock, so the
+//! minute line's world= and t100= can be checked (expected about 0.77 for 130 ms frames).
 //!
 //! APIs: SCR_SpawnPoint.GetSpawnPoints(): scripts/Game/GameMode/Respawn/SCR_SpawnPoint.c:527;
 //! GetGame().SpawnEntityPrefab(Resource.Load(...), world, params) with params.Transform[3]:
@@ -18,6 +20,9 @@ class HGN_TestStall
 	//! Resolved with rdb_guid_of (Prefabs/Groups/OPFOR/Group_USSR_RifleSquad.et).
 	protected static const ResourceName HGN_TEST_GROUP = "{E552DABF3636C2AD}Prefabs/Groups/OPFOR/Group_USSR_RifleSquad.et";
 	protected static const int HGN_SPAWN_AT_MS = 20000;
+	protected static const int HGN_OVERLOAD_MS = 130;
+	protected static const int HGN_OVERLOAD_FROM_MS = 270000;
+	protected static const int HGN_OVERLOAD_UNTIL_MS = 330000;
 
 	protected int m_iStep;
 	protected bool m_bSpawned;
@@ -30,6 +35,14 @@ class HGN_TestStall
 		{
 			m_bSpawned = true;
 			SpawnSquad();
+		}
+
+		if (sinceStartMs >= HGN_OVERLOAD_FROM_MS && sinceStartMs < HGN_OVERLOAD_UNTIL_MS)
+		{
+			int until = System.GetTickCount() + HGN_OVERLOAD_MS;
+			while (System.GetTickCount() < until)
+			{
+			}
 		}
 
 		int due;
