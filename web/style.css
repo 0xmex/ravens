@@ -315,3 +315,15 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .ms-bar { height: .6rem; background: var(--line); border-radius: 99px; overflow: hidden; margin: .4rem 0; }
 .ms-bar > div { height: 100%; background: var(--accent); transition: width .5s; }
 .ms-result { margin-top: 1rem; }
+
+/* Guide pages (players.html, players.de.html, made from docs/PLAYER*.md by cmd/mdpage) */
+.guide { max-width: 52rem; padding-top: 2rem; padding-bottom: 3rem; line-height: 1.6; }
+.guide h1 { font-size: 1.6rem; letter-spacing: -.02em; margin: 0 0 1rem; }
+.guide h2 { font-size: 1.15rem; margin: 2.2rem 0 .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+.guide pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem;
+  overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.guide-table { overflow-x: auto; margin: .6rem 0 1rem; }
+.guide table { border-collapse: collapse; width: 100%; }
+.guide th, .guide td { text-align: left; vertical-align: top; padding: .35rem .6rem; border-bottom: 1px solid var(--line); }
+.guide th { color: var(--muted); font-weight: 600; }
+.guide li { margin: .2rem 0; }

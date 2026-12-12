@@ -761,6 +761,28 @@ test-run analyses.
   Linux server whose script folder differs in case (`Scripts/` against `scripts/`); seen with QM and Bacon.
 - Effort with `bisect`: about one day, plus "Add a mod" on the page.
 
+## Plan: Huginn 1.9.2, the same player after a rejoin (Ben, 12 December 2026)
+
+Today a player who leaves and joins again usually gets a new session player ID from the game (QM retest server,
+9 December 2026: a rejoin after 2 min 18 s got PlayerId 2 instead of 1), so Muninn shows one player as two. Ben thought
+Huginn already recognised a rejoin; it does not. Planned:
+
+- Huginn, on each join (the existing `OnPlayerConnected` hook in HGN_ClientHub/HGN_EventCounter), reads the account's
+  identity with `SCR_PlayerIdentityUtils.GetPlayerIdentityId(int playerId)` (returns `UUID`,
+  `scripts/Game/Utilities/SCR_PlayerIdentityUtils.c:7`; the vanilla reconnect handling keys its data by it,
+  `scripts/Game/GameMode/Components/SCR_ReconnectComponent.c:125,136`). It keeps a map identity → a session number
+  (1, 2, 3, … in order of the first join since the server start), in memory only.
+- The player line gets the number: `HGN 1 player id=3 p=2 plat=STEAM [rejoin=1]`. The identity is never written, not
+  even hashed: the number means nothing outside this server run, and it restarts with every server start.
+- Muninn: pseudonyms by `p` when present (else by `id`, as now), so a rejoining player stays "player A"; the CLIENTS
+  section and the net and client lines of both connections fold into one player; the report counts rejoins.
+- Cost: one map entry per distinct player per server run (a few hundred at most), one lookup per join.
+- To check on the test server (`TODO(verify-api)`): the identity is already set when `OnPlayerConnected` fires (the
+  reconnect component reads it at disconnect and at spawn), and it is the same after a rejoin; Ben rejoins once
+  quickly (within the slot reservation) and once after it. Also what `UUID` offers to be a map key (`UUID.ToString`
+  or the type itself), checked in data007 before writing the code.
+- Docs: PLAYER.md and PLAYER.de.md ("Rejoining"/"Neu beitreten"), ADMIN.md, the line format in HGN_ClientHub.c.
+
 ## Ideas (Ben, 10 December 2026), not planned for a release yet
 
 - **Why the server stopped.** The report could say how the session ended: a stop command or an admin's shutdown,

@@ -218,3 +218,5 @@
 - Next: Muninn 0.11.27 with `muninn bisect` (docs/DESIGN.md "Plan: `muninn bisect`") and the rest planned there
   (Ben, 10 December 2026, not started): mod folders from the log's CLI Params, `initcost -add`, percent next to
   functions/types, `-h`/`--help`, the not-started-server fixes, and ravens-data's retry and self-starting runs.
+- Huginn 1.9.2 (Ben, 12 December 2026): the same session number for a player after a rejoin (DESIGN.md "Plan: Huginn
+  1.9.2"). Player guide: docs/PLAYER.md and PLAYER.de.md, also on the page as players.html (cmd/mdpage, build-web.sh).

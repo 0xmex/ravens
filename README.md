@@ -11,10 +11,22 @@ likely behind it. Named after Odin's ravens:
 Muninn works without Huginn, on the engine's own log lines. Huginn adds what the engine log cannot say: the exact
 second of a hitch and what happened around it.
 
-> **Status:** in development (0.x). Use Muninn in the browser at **https://ravens-arma.github.io/ravens/** (your logs
-> stay in the browser) or download it for Windows, Linux and macOS from the
-> [releases page](https://github.com/ravens-arma/ravens/releases). Huginn is not on the Workshop yet. The
-> design lives in [docs/DESIGN.md](docs/DESIGN.md), the admin guide in [docs/ADMIN.md](docs/ADMIN.md), the guide for players in [docs/PLAYER.md](docs/PLAYER.md).
+> **Status:** Huginn is on the Workshop as
+> [Huginn - Ravens Server Monitor](https://reforger.armaplatform.com/workshop/6B0B5C75E278A8F2). Use Muninn in the
+> browser at **https://ravens-arma.github.io/ravens/** (your logs stay in the browser) or download it for Windows,
+> Linux and macOS from the [releases page](https://github.com/ravens-arma/ravens/releases). The design lives in
+> [docs/DESIGN.md](docs/DESIGN.md), the admin guide in [docs/ADMIN.md](docs/ADMIN.md).
+
+## For players
+
+On a server with Huginn, players can switch on **Share performance with the server** (game settings, tab Huginn).
+Their game then sends its FPS, frame times, ping and packet loss once a minute, so the admins can tell server lag from
+lag on the player's side or connection. No name, nothing else, off by default, and it costs the game a few additions
+per frame and well under a kilobyte a minute.
+
+The guide for players explains why admins ask, exactly what is sent, what it costs, how anonymous it is, and what
+every line in the log means: [docs/PLAYER.md](docs/PLAYER.md), auf Deutsch [docs/PLAYER.de.md](docs/PLAYER.de.md),
+also on the web page: https://ravens-arma.github.io/ravens/players.html
 
 **Community data:** what each mod costs under the script limits, measured by admins with
 `muninn initcost -alone -limits` and shared through [ravens-data](https://github.com/ravens-arma/ravens-data) (table:
