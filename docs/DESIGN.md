@@ -697,6 +697,23 @@ test-run analyses.
     set, but the log has no stats line", FPS, hitches); say instead that the session never started.
   - Also say the game version next to the error when it differs from the version the mod was built for (Workshop
     `gameVersion`, with `-workshop`): here 1.9.0.47 against 1.9.0.42.
+- **Client logs** (Ben's -maxFPS lab, 12 December 2026, ~/arma/fpslab-2026-12-12, not in Git): Muninn reads a
+  client's console.log as a server log and reports "-maxFPS is missing", "-logStats is missing" and "Huginn is not
+  loaded" (Huginn was loaded; it logs on the server only). Recognise a client log (CLI Params with `-client`, an
+  `ArmaReforgerSteam.exe`/game executable, no server config, no "listening" line) and say so at the top; then drop
+  the server findings (start parameters, Huginn, stats timeline) and keep what holds on a client: script
+  exceptions, resource errors, mods, and the client's own frame times if the log has them. The page the same.
+- **Game time slower than real time.** A frame longer than 100 ms advances the world by 100 ms at most, so under
+  overload the game runs slow (lab: world/wall 0.7 at 6.9 FPS, ping doubled, AI updates a quarter). Muninn now only
+  says "100 % of the intervals had a frame of 100 ms or more". Muninn: a finding of its own ("the game ran at 70 %
+  of real time for N minutes"), from Huginn's minute line; without Huginn, estimate it from the long frames and
+  say it is an estimate. Huginn (next Huginn release, separate from Muninn 0.11.26): the minute line gets the
+  world time that passed (`BaseWorld.GetWorldTime()` against `System.GetTickCount()`, both used by the lab mod
+  `LAB_FpsLab.c`), e.g. `world=0.70`.
+- **Check the "-maxFPS 60 to 120 (Bohemia recommends)" wording** in advice.go and docs/ADMIN.md: the lab could not
+  reach the BI wiki to confirm it is Bohemia's words. Either cite the source or say what the lab measured: above
+  120 costs CPU only (60: 171 CPU seconds, uncapped: 512, same AI progress), and a cap does not protect a server
+  under load (it is below the cap then).
 - **Percent next to functions/types**: everywhere a function/type count stands against the room (initcost, `-local`,
   the page, findings), also its share of the vanilla room, e.g. "121 functions/types (2.66 %)".
 - **`-h`, `-help`, `--help`** print the usage (top level and every subcommand) and exit 0 instead of
