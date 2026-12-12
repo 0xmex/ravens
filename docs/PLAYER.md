@@ -155,9 +155,12 @@ The summary your game sent, only with the setting on:
   delete like any other log.
 - Ravens and its developers receive nothing. Huginn sends nothing anywhere except from your game to the server you
   are playing on.
-- Admins read the log with Muninn, Ravens' analyser. On the web page, the log stays in the admin's browser and is not
-  uploaded. Muninn's report never shows your number or a name: it calls the players "player A", "player B", … in the
-  order of their first report.
+- Admins read the log with Muninn, Ravens' analyser, on the web page https://ravens-arma.github.io/ravens/ or as a program
+  ([how admins run it](ADMIN.md#3-running-muninn)). On the web page, the log stays in the admin's browser and is not
+  uploaded; the page itself shows how to check that.
+- Muninn's report never shows your number or a name: it calls the players "player A", "player B", … in the order of
+  their first report. What the admin's report says about the players' reports is described in the admin guide,
+  [Client probe](ADMIN.md#client-probe-players-opt-in).
 
 ## How anonymous is it?
 
@@ -219,4 +222,4 @@ What else the reports tell:
 - **As a player:** switch off **Share performance with the server** in the Huginn tab. It takes effect with the next
   minute. Delete `huginn_client.json` in your profile folder if you want the setting file gone too.
 - **As an admin:** `"clients": false` in `huginn.json` makes the server ignore all client reports (see
-  [ADMIN.md](ADMIN.md)).
+  [huginn.json](ADMIN.md#huginnjson) in the admin guide).

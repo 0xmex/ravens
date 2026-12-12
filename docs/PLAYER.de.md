@@ -161,9 +161,12 @@ Die Zusammenfassung, die dein Spiel geschickt hat, nur mit eingeschalteter Einst
   wie jedes andere Log aufbewahren oder löschen.
 - Ravens und seine Entwickler bekommen nichts. Huginn sendet nirgendwohin, außer von deinem Spiel an den Server, auf
   dem du spielst.
-- Admins lesen das Log mit Muninn, dem Analysewerkzeug von Ravens. Auf der Webseite bleibt das Log im Browser des
-  Admins und wird nicht hochgeladen. Muninns Bericht zeigt nie deine Nummer oder einen Namen: Er nennt die Spieler
-  "player A", "player B", … in der Reihenfolge ihrer ersten Meldung.
+- Admins lesen das Log mit Muninn, dem Analysewerkzeug von Ravens, auf der Webseite https://ravens-arma.github.io/ravens/ oder als Programm
+  ([wie Admins es nutzen](ADMIN.md#3-running-muninn), englisch). Auf der Webseite bleibt das Log im Browser des
+  Admins und wird nicht hochgeladen; die Seite zeigt selbst, wie man das prüft.
+- Muninns Bericht zeigt nie deine Nummer oder einen Namen: Er nennt die Spieler "player A", "player B", … in der
+  Reihenfolge ihrer ersten Meldung. Was der Bericht des Admins über die Spielermeldungen sagt, steht in der
+  Admin-Anleitung unter [Client probe](ADMIN.md#client-probe-players-opt-in) (englisch).
 
 ## Wie anonym ist das?
 
@@ -230,4 +233,4 @@ Was die Meldungen sonst noch zeigen:
 - **Als Spieler:** Schalte **Leistungsdaten an den Server senden** im Reiter Huginn aus. Das wirkt ab der nächsten
   Minute. Lösche `huginn_client.json` in deinem Profilordner, wenn auch die Einstellungsdatei weg soll.
 - **Als Admin:** `"clients": false` in `huginn.json` lässt den Server alle Client-Meldungen ignorieren (siehe
-  [ADMIN.md](ADMIN.md)).
+  [huginn.json](ADMIN.md#huginnjson) in der Admin-Anleitung, englisch).
