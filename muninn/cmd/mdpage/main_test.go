@@ -7,7 +7,7 @@ import (
 )
 
 func TestConvert(t *testing.T) {
-	md := "# Title\n\nText with `a<b>` and **bold**, see [ADMIN.md](ADMIN.md) and [here](#how-to-switch-it-on).\n\n" +
+	md := "# Title\n\n*An example.*\n\nText with `a<b>` and **bold**, see [ADMIN.md](ADMIN.md) and [here](#how-to-switch-it-on).\n\n" +
 		"- one\n  two\n- three\n\n1. first\n2. second\n\n| A | B |\n| --- | --- |\n| `x` | y |\n\n```\nHGN 1 <line>\n```\n" +
 		"![A chart](player-chart.png)\n\n<picture>\n  <source media=\"(prefers-color-scheme: dark)\" srcset=\"d.png\">\n  <img src=\"l.png\" alt=\"x\">\n</picture>\n\n## How to switch it on\n\nhttps://ravens-arma.github.io/ravens/ or [PLAYER.de.md](PLAYER.de.md#wie-anonym-ist-das).\n"
 	got := Convert(md)
