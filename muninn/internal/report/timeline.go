@@ -35,6 +35,37 @@ type Timeline struct {
 	Events  []TEvent  `json:"events"`
 	Charts  []TChart  `json:"charts"`
 	Notes   []string  `json:"notes,omitempty"`
+	Impact  *TImpact  `json:"impact,omitempty"` // the impact on players, drawn as the background of Bands' charts
+}
+
+// TImpact is the impact on players per stretch of time (see impact.go): the background of the charts in Bands.
+type TImpact struct {
+	Levels    []string `json:"levels"`    // the legend's words, by level
+	Bands     []string `json:"bands"`     // chart IDs that get the background
+	Estimated bool     `json:"estimated"` // from -logStats averages, not Huginn's frame times
+	// Lines are the frame-time thresholds drawn as dashed lines in the frame chart, in ms, with their labels.
+	Lines  []TLine `json:"lines"`
+	Spans  []TSpan `json:"spans"`
+	Weight string  `json:"weight"` // how the impact is computed, for the legend's note
+}
+
+// TLine is a labelled threshold.
+type TLine struct {
+	Ms    float64 `json:"ms"`
+	Label string  `json:"label"`
+}
+
+// TSpan is one stretch: start and end (ms), impact in percent, level, and the values for the tooltip (World 0 and
+// AI -1 when unknown).
+type TSpan struct {
+	S       int64   `json:"s"`
+	E       int64   `json:"e"`
+	Impact  float64 `json:"impact"`
+	Level   int     `json:"level"`
+	World   float64 `json:"world,omitempty"`
+	FPS     float64 `json:"fps"`
+	WorstMs float64 `json:"worst_ms"`
+	AI      int     `json:"ai"`
 }
 
 // TChart is one panel: series of the same unit on one axis.
@@ -266,6 +297,8 @@ func (a *Analysis) Timeline() *Timeline {
 		}
 		tl.Events = append(tl.Events, e)
 	}
+
+	a.impactTimeline(tl)
 
 	// log messages per minute, and one event per minute, level and mod
 	a.messageTimeline(tl)

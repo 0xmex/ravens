@@ -28,6 +28,9 @@ var advice = map[string]string{
 	"fps_from_other_mod":        "Add -logStats 10000 for the engine's own figures; the other mod's FPS are estimates.",
 
 	// server performance
+	"client_log":                     "For the server's view open the server's console.log of the same time; the client log helps with the player's own script errors and mods.",
+	"game_slowed":                    "Find what loaded the server in those minutes (the charts' background and the hitch lines: AI, spawns, a mod's work); a higher -maxFPS does not help there, the server was below its cap. Less AI, fewer entities or the mod behind the load do.",
+	"player_impact":                  "Look at the charts: the background marks the minutes players were likely to notice, and the client FPS show whether they did. Start with the darkest stretch and what happened in it.",
 	"hitch_share":                    "Look at the worst intervals and Huginn's hitch lines: what spawned, which mod's entities, and whether hitches follow a pattern (every N minutes, with player numbers).",
 	"hitches_with_spawns":            "Look at what spawns in the hitch frames (the mods named): an AI or spawn mod with too many units at once, or spawns near players.",
 	"entity_load":                    "Fewer dynamic entities help most: lower AI counts, despawn and garbage settings of the mission and of spawn mods.",

@@ -2,7 +2,8 @@
 //
 //	HGN 1 start version=0.5.0
 //	HGN 1 addon guid=6B0B5C75E278A8F2 id=Huginn vanilla=0
-//	HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [hsup=2] [mem=185432] ev=spawn:12,death:3
+//	HGN 1 min s=60 frames=3598 worst=124 n50=2 n100=1 hitches=1 self=0 [t33=120 t50=74 t100=124 world=1.000 ai=42]
+//	    [hsup=2] [mem=185432] ev=spawn:12,death:3
 //	HGN 1 hitch delay=5003 ms=312 n=2 base=16.8 players=4 ai=120 worst=17,18,312,... frames=60,60,41,...
 //	    evh=spawn:6,edit:1 ev10=join:1 evmods=DCOAI:1
 //	HGN 1 ents why=timer total=23537 vanilla=1928 noprefab=20890 unknown=57 mods=ArmaTerrainCore:658,DCOAI:3 more=0 moresum=0 s=17 maxms=1
@@ -88,6 +89,8 @@ type Summary struct {
 	BusiestSpawns  int            // most character spawns in one minute
 	BusiestSpawnAt time.Time      // end of that minute
 
+	MinuteList []Minute // the min lines, in time order
+
 	Players []Player       // joins, in time order (Huginn 1.9.0 and later)
 	Clients []ClientMinute // opt-in client summaries, in time order
 	Net     []NetMinute    // each player's connection per minute, as the server saw it (Huginn 0.11.10 and later)
@@ -96,6 +99,22 @@ type Summary struct {
 	Hitches    []Hitch // from the hitch lines, worst first
 	Events     int     // hitch events counted by the min lines (hitches=), printed or not
 	Suppressed int     // events without a line because of the hourly limit (hsup=)
+}
+
+// Minute is one min line.
+type Minute struct {
+	Time    time.Time // end of the minute (the line's time)
+	Seconds float64
+	Frames  int
+	WorstMs float64
+	N50     int
+	N100    int
+	// Huginn 1.9.1 and later (HasSlow false before): ms of the minute spent in frames of 33, 50 and 100 ms or more.
+	HasSlow        bool
+	T33, T50, T100 float64
+	World          float64 // game time over wall time, 0 when not logged (first minute, older Huginn)
+	AI             int     // active AI at the minute's end, -1 when not logged
+	LineNo         int
 }
 
 // Hitch is one hitch event: the first hitch frame and up to a few seconds after it.
@@ -244,6 +263,7 @@ func Summarize(lines []Line) Summary {
 		case "config":
 			s.Config = l.Fields
 		case "min":
+			s.MinuteList = append(s.MinuteList, ParseMinute(l))
 			s.Minutes++
 			s.Seconds += intField(l, "s")
 			s.Frames += intField(l, "frames")
@@ -299,6 +319,27 @@ func Summarize(lines []Line) Summary {
 	}
 	sort.SliceStable(s.Hitches, func(i, j int) bool { return s.Hitches[i].Ms > s.Hitches[j].Ms })
 	return s
+}
+
+// ParseMinute reads a min line.
+func ParseMinute(l Line) Minute {
+	m := Minute{Time: l.Time, Frames: intField(l, "frames"), N50: intField(l, "n50"), N100: intField(l, "n100"),
+		AI: -1, LineNo: l.LineNo}
+	m.Seconds, _ = l.Float("s")
+	m.WorstMs, _ = l.Float("worst")
+	t33, ok33 := l.Float("t33")
+	t50, ok50 := l.Float("t50")
+	t100, ok100 := l.Float("t100")
+	if ok33 && ok50 && ok100 {
+		m.HasSlow, m.T33, m.T50, m.T100 = true, t33, t50, t100
+	}
+	if w, ok := l.Float("world"); ok && w >= 0 {
+		m.World = w
+	}
+	if a, ok := l.Float("ai"); ok && a >= 0 {
+		m.AI = int(a)
+	}
+	return m
 }
 
 func intField(l Line, key string) int {

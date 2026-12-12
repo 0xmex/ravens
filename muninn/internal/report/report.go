@@ -152,6 +152,23 @@ func read(in Input) (*session, error) {
 }
 
 // maxFPS returns the -maxFPS cap, 0 if not set or not a number.
+// isClient reports whether the log is a game client's, not a server's: its command line connects to a server
+// (-client <address>) or starts the game's own executable (ArmaReforgerSteam.exe and the like, -exe on Proton). Seen
+// in Ben's -maxFPS lab, 12 December 2026: Muninn took a client log for a server's and asked for -maxFPS and Huginn.
+func (s *session) isClient() bool {
+	if !s.hasCLI {
+		return false
+	}
+	if _, ok := s.params.Get("client"); ok {
+		return true
+	}
+	if exe, ok := s.params.Get("exe"); ok {
+		e := strings.ToLower(exe)
+		return strings.Contains(e, "armareforger") && !strings.Contains(e, "server")
+	}
+	return false
+}
+
 func (s *session) maxFPS() float64 {
 	v, ok := s.params.Get("maxFPS")
 	if !ok {
@@ -261,6 +278,9 @@ func (a *Analysis) Text(w io.Writer) error {
 	}
 	if s.header.Found {
 		p("  started      %s (UTC%s)", s.header.Start.Format("2006-01-02 15:04:05"), offset(s.header.Offset()))
+	}
+	if s.isClient() {
+		p("  kind         a game client's log: the server's findings (start parameters, Huginn, frame times) are left out")
 	}
 	p("  log lines    %d, timestamps: %s", s.lines, s.format)
 	if s.hasCLI {
@@ -705,6 +725,11 @@ func hints(s *session, sum logstats.Summary) []Finding {
 		} else {
 			add("no_command_line", "info", "no 'CLI Params' line found, start parameters unknown")
 		}
+	}
+	if s.isClient() {
+		// a client has no -logStats, -maxFPS or Huginn lines of its own: say what the log is and stop here
+		add("client_log", "info", "this is a game client's log (it connects with -client), not a server's: Muninn shows its messages, script exceptions and mods; the server's findings are left out")
+		return out
 	}
 	statsMs, statsSet := 0, false
 	coarseHint := false

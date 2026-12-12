@@ -2,7 +2,7 @@
 //
 // Usage:
 //
-//	muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-workshop] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
+//	muninn [-addons <folder>]... [-o <folder>] [-n] [-chart] [-colors rg|cb] [-workshop] [-intervals N] [-hitches N] [-messages N] <session log folder | console.log>
 //	muninn compare [-o <folder>] [-n] <session> <session> [<session> ...]
 //	muninn events [-kind <kinds>] [-mod <name>] [-min N] [-from HH:MM] [-to HH:MM] <session>
 //	muninn initcost -config <server config.json> | -mods <GUID>,... [options]
@@ -13,7 +13,8 @@
 // -intervals, -hitches and -messages set how many worst intervals, hitches and message kinds findings.json lists
 // (default 10, 0 to 100); the printed report and report.txt do not change. -chart also writes chart.html: the
 // session's charts on one time axis with event filters, one file that opens offline in any browser (with -n it is
-// the only file written).
+// the only file written). -colors sets the colours of the impact background in chart.html: rg (red to green, the
+// default) or cb (one hue, for a red-green weakness); the page in chart.html can switch them too.
 //
 // With mod packages it also writes mod-reports.md: per mod with exceptions or errors a template for its author
 // (nothing is sent). -workshop asks the Workshop for the newest version of each of those mods, so the reports say
@@ -151,7 +152,8 @@ type options struct {
 	session string
 	outDir  string // where report.txt and findings.json go
 	noFiles bool
-	chart   bool // write chart.html
+	chart   bool   // write chart.html
+	colors  string // impact colours of chart.html: rg or cb
 	limits  report.Options
 	addons  []string // folders with mod packages (-addons)
 	// workshop: read the current version of every mod with errors from the Workshop (-workshop), so the reports
@@ -174,6 +176,12 @@ func parseOptions(args []string) (options, error) {
 			o.noFiles = true
 		case a == "-chart":
 			o.chart = true
+		case a == "-colors":
+			if i+1 >= len(args) || (args[i+1] != "rg" && args[i+1] != "cb") {
+				return o, fmt.Errorf("-colors needs rg (red to green) or cb (colour-blind safe)")
+			}
+			i++
+			o.colors = args[i]
 		case a == "-workshop":
 			o.workshop = true
 		case a == "-addons":
@@ -242,7 +250,7 @@ func run(path string, o options) error {
 	}
 	if o.chart {
 		html := filepath.Join(o.outDir, "chart.html")
-		if err := writeFile(html, func(w io.Writer) error { return chart.Write(w, a) }); err != nil {
+		if err := writeFile(html, func(w io.Writer) error { return chart.WriteColors(w, a, o.colors) }); err != nil {
 			return err
 		}
 		fmt.Fprintf(os.Stderr, "muninn: wrote %s (open it in a browser)\n", html)

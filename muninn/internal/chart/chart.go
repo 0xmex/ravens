@@ -63,14 +63,21 @@ h1 { font-size: 1.3rem; margin: 0 0 .25rem; }
 <script type="application/json" id="timeline">{{.Data}}</script>
 <script>
 {{.Script}}
-RavensChart.render(document.getElementById("chart"), JSON.parse(document.getElementById("timeline").textContent));
+RavensChart.render(document.getElementById("chart"), JSON.parse(document.getElementById("timeline").textContent), {colors: {{.Colors}}});
 </script>
 </body>
 </html>
 `))
 
-// Write writes chart.html for one analysed session.
-func Write(w io.Writer, a *report.Analysis) error {
+// Write writes chart.html for one analysed session, with the default impact colours.
+func Write(w io.Writer, a *report.Analysis) error { return WriteColors(w, a, "") }
+
+// WriteColors writes chart.html with the impact colours: "rg" (red to green, the default) or "cb" (colour-blind
+// safe). The reader can still switch them on the page.
+func WriteColors(w io.Writer, a *report.Analysis, colors string) error {
+	if colors != "cb" {
+		colors = "rg"
+	}
 	tl := a.Timeline()
 	b, err := json.Marshal(tl)
 	if err != nil {
@@ -90,5 +97,6 @@ func Write(w io.Writer, a *report.Analysis) error {
 		"Style":   template.CSS(style),
 		"Script":  template.JS(script),
 		"Data":    template.JS(data),
+		"Colors":  colors,
 	})
 }

@@ -423,10 +423,11 @@ func (a *Analysis) growth() []jsonGrowth {
 func (a *Analysis) moreFindings() []Finding {
 	s, sum := a.s, a.sum
 	var out []Finding
-	if len(s.huginn) == 0 {
+	if len(s.huginn) == 0 && !s.isClient() {
 		out = append(out, Finding{ID: "no_huginn", Severity: "info",
 			Text: "Huginn is not loaded: no exact hitch times, no events or entities per mod (only -logStats)"})
 	}
+	out = append(out, a.impactFindings()...)
 	if sum.Count > 0 && pct(sum.Spikes, sum.Count) >= hitchShareWarn {
 		out = append(out, Finding{ID: "hitch_share", Severity: "warning",
 			Text: fmt.Sprintf("%.1f%% of the stats intervals had a frame of %.0f ms or more", pct(sum.Spikes, sum.Count), 100.0)})

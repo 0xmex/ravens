@@ -126,7 +126,31 @@
 
   let clipSeq = 0; // ids of the clip paths, unique on the page
 
-  function render(root, tl) {
+  // Impact on players (timeline.impact): coloured background of some charts, by level. Two colour schemes, the
+  // reader picks one (kept in localStorage): red to green, and one hue getting stronger for red-green weakness.
+  const SCHEMES = [["rg", "red – green"], ["cb", "colour-blind safe"]];
+  const SCHEME_KEY = "ravens-impact-colours";
+  function savedScheme(fallback) {
+    try {
+      const v = global.localStorage && global.localStorage.getItem(SCHEME_KEY);
+      if (SCHEMES.some(([id]) => id === v)) return v;
+    } catch (e) { /* storage may be blocked (file://, privacy settings) */ }
+    return fallback;
+  }
+  // spanAt returns the impact span at time t, or null.
+  function spanAt(spans, t) {
+    let lo = 0, hi = spans.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (spans[mid].e < t) lo = mid + 1;
+      else if (spans[mid].s > t) hi = mid - 1;
+      else return spans[mid];
+    }
+    return null;
+  }
+
+  function render(root, tl, opts) {
+    opts = opts || {};
     root.textContent = "";
     root.classList.add("rv-chart");
     if (!tl || (!tl.series.length && !tl.events.length)) {
@@ -135,7 +159,9 @@
     }
     const multiDay = new Date(tl.start).getUTCDate() !== new Date(tl.end).getUTCDate() || tl.end - tl.start > 86400000;
     const state = { t0: tl.start, t1: Math.max(tl.end, tl.start + 60000), kinds: new Set(), mod: "", minN: 0, lines: true,
-      hidden: new Set(), h: 200 };
+      hidden: new Set(), h: 200, scheme: savedScheme(opts.colors === "cb" ? "cb" : "rg") };
+    const imp = tl.impact && tl.impact.spans && tl.impact.spans.length ? tl.impact : null;
+    const impBands = new Set(imp ? imp.bands : []);
     for (const s of tl.series) s.gap = gapOf(s.points);
     const present = KINDS.filter(([id]) => tl.events.some((e) => e.kind === id));
     // Messages and minute counts are many: start with the rare, telling kinds on.
@@ -189,6 +215,18 @@
     hSel.addEventListener("change", () => { state.h = Number(hSel.value); draw(); });
     hLab.append(hSel);
     filt.append(minLab, linesLab, hLab);
+    if (imp) {
+      const cLab = el("label", "", "impact colours ");
+      const cSel = el("select");
+      for (const [id, name] of SCHEMES) cSel.add(new Option(name, id, false, id === state.scheme));
+      cSel.addEventListener("change", () => {
+        state.scheme = cSel.value;
+        try { global.localStorage && global.localStorage.setItem(SCHEME_KEY, state.scheme); } catch (e) { /* blocked */ }
+        draw();
+      });
+      cLab.append(cSel);
+      filt.append(cLab);
+    }
     controls.append(range, filt, kindBox);
     root.append(controls);
     if (tl.notes) for (const n of tl.notes) root.append(el("p", "rv-note", n));
@@ -275,6 +313,22 @@
           head.append(el("span", "rv-sub", all[0].label));
         }
         box.append(head);
+        const banded = imp && impBands.has(c.id);
+        if (banded) {
+          // the legend of the background, on every chart that has it: readable without knowing the others
+          const leg = el("div", "rv-implegend");
+          leg.append(el("span", "rv-sub", "background: impact on players"));
+          imp.levels.forEach((name, i) => {
+            const it = el("span", "rv-legend");
+            const sw = el("span", `rv-swatch rv-imp ${state.scheme} l${i}`);
+            it.append(sw, document.createTextNode(name));
+            leg.append(it);
+          });
+          const note = el("span", "rv-sub", imp.estimated ? "(estimated)" : "");
+          note.title = imp.weight;
+          leg.append(note);
+          box.append(leg);
+        }
         // A lone burst (a flood at shutdown, say) would flatten everything else: above four times the 99th
         // percentile the axis stops there and the cut values get a mark at the top.
         const vals = [];
@@ -309,6 +363,31 @@
         s.append(defs);
         const plot = svg("g", { "clip-path": `url(#${clipId})` });
         s.append(plot);
+        if (banded) {
+          const hatchId = `rv-hatch-${clipSeq}`;
+          const pat = svg("pattern", { id: hatchId, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });
+          pat.append(svg("line", { x1: 0, y1: 0, x2: 0, y2: 6 }, "rv-hatchline"));
+          defs.append(pat);
+          for (const sp of imp.spans) {
+            if (sp.e < state.t0 || sp.s > state.t1) continue;
+            const x0 = x(Math.max(sp.s, state.t0)), x1 = x(Math.min(sp.e, state.t1));
+            const w = Math.max(1, x1 - x0);
+            plot.append(svg("rect", { x: x0, y: 6, width: w, height: H }, `rv-imp ${state.scheme} l${sp.level}`));
+            if (sp.level === 3) plot.append(svg("rect", { x: x0, y: 6, width: w, height: H, fill: `url(#${hatchId})` }, "rv-hatch"));
+          }
+        }
+        if (banded && c.unit === "ms") {
+          // frame-time thresholds, labelled, where they fit on the axis
+          for (const ln of imp.lines) {
+            if (ln.ms > yTop) continue;
+            plot.append(svg("line", { x1: PAD_L, x2: width - PAD_R, y1: y(ln.ms), y2: y(ln.ms) }, "rv-threshold"));
+            const t = svg("text", { x: width - PAD_R - 4, y: y(ln.ms) - 3, "text-anchor": "end" }, "rv-axis rv-threshlabel");
+            t.textContent = ln.label;
+            plot.append(t);
+          }
+          const hidden = imp.lines.filter((ln) => ln.ms > yTop).map((ln) => ln.label);
+          if (hidden.length) head.append(el("span", "rv-note", `above the axis: ${hidden.join(", ")}`));
+        }
         if (state.lines && evs.length <= MAX_LINES) {
           for (const e of evs) plot.append(svg("line", { x1: x(e.t), x2: x(e.t), y1: 6, y2: 6 + H }, `rv-evline k${KIND[e.kind].slot}`));
         }
@@ -415,6 +494,19 @@
       }
       tip.textContent = "";
       tip.append(el("div", "rv-tip-time", clock(t, multiDay, true)));
+      if (imp) {
+        const sp = spanAt(imp.spans, t);
+        if (sp) {
+          const row = el("div", "rv-tip-row");
+          let txt = ` impact ${num(sp.impact)} % (${imp.levels[sp.level]})`;
+          if (sp.world) txt += ` · game speed ${sp.world.toFixed(2)}`;
+          txt += ` · ${num(sp.fps)} FPS · longest frame ${num(sp.worst_ms)} ms`;
+          if (sp.ai >= 0) txt += ` · ${sp.ai} AI`;
+          if (imp.estimated) txt += " (estimated)";
+          row.append(el("span", `rv-swatch rv-imp ${state.scheme} l${sp.level}`), el("span", "", txt));
+          tip.append(row);
+        }
+      }
       for (const p of geo.panels) {
         if (p.lane) continue;
         let any = false;
