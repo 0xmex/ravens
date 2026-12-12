@@ -64,7 +64,7 @@ func TestImpactFindings(t *testing.T) {
 	if len(got) != 2 {
 		t.Fatalf("want game_slowed and player_impact, got %q", got)
 	}
-	for _, want := range []string{"slower than real time for 1 minute", "lowest game speed 77% at 11:03",
+	for _, want := range []string{"slower than real time for 1 minute", "lowest game speed 77% in the minute to 11:03",
 		"7.7 FPS against -maxFPS 60: the server was below its cap"} {
 		if !strings.Contains(got[0], want) {
 			t.Errorf("missing %q in %q", want, got[0])

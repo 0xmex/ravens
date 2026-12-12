@@ -82,7 +82,8 @@ type TSeries struct {
 	Label  string       `json:"label"`
 	Source string       `json:"source"` // logStats, CryneX, Huginn, log
 	Step   bool         `json:"step,omitempty"`
-	Points [][2]float64 `json:"points"` // [time ms, value]
+	Group  string       `json:"group,omitempty"` // for client lines: the platform, so the page can group and filter
+	Points [][2]float64 `json:"points"`          // [time ms, value]
 }
 
 // TEvent is one thing that happened: a hitch, an alert, a minute with messages or spawns.

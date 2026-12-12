@@ -98,7 +98,7 @@
 
 /* Impact on players: background bands by level (l0-l3), two schemes. Red to green as Ben chose it; "cb" one hue
    getting stronger, readable with a red-green weakness. Level 3 (the game slows down) is hatched on top. */
-.rv-implegend { display: flex; flex-wrap: wrap; gap: .2rem .9rem; align-items: center; margin: 0 0 .2rem; font-size: 11.5px; }
+.rv-implegend { padding-left: 132px; display: flex; flex-wrap: wrap; gap: .2rem .9rem; align-items: center; margin: 0 0 .2rem; font-size: 11.5px; }
 .rv-swatch { display: inline-block; width: 1.1em; height: .9em; border: 1px solid var(--rv-base); vertical-align: middle; }
 .rv-imp.rg.l0 { fill: #2e9e4f; fill-opacity: .08; background: rgba(46, 158, 79, .18); }
 .rv-imp.rg.l1 { fill: #e8b400; fill-opacity: .16; background: rgba(232, 180, 0, .35); }
@@ -114,7 +114,8 @@
 .rv-threshlabel { font-size: 10.5px; }
 @media (prefers-color-scheme: dark) {
   .rv-imp.rg.l0 { fill-opacity: .12; } .rv-imp.rg.l1 { fill-opacity: .20; }
-  .rv-imp.rg.l2 { fill-opacity: .26; } .rv-imp.rg.l3 { fill-opacity: .34; }
+  .rv-imp.rg.l2 { fill-opacity: .24; } .rv-imp.rg.l3 { fill-opacity: .28; }
   .rv-imp.cb.l1 { fill: #9887ef; fill-opacity: .14; } .rv-imp.cb.l2 { fill: #9887ef; fill-opacity: .26; }
   .rv-imp.cb.l3 { fill: #9887ef; fill-opacity: .42; }
 }
+.rv-platform { font-weight: 600; }

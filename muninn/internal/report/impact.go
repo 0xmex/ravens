@@ -194,15 +194,15 @@ func (a *Analysis) impactFindings() []Finding {
 			Text: fmt.Sprintf("the game ran slower than real time for %s: frames of 100 ms or more advance the world by 100 ms only, so AI, vehicles and timers fell behind%s", minutes(slow), est)}
 		if lowest >= 0 {
 			sp := sps[lowest]
-			f.Text += fmt.Sprintf("; lowest game speed %.0f%% at %s (%s)", 100*sp.World, sp.End.Format("15:04"), capText(sp))
+			f.Text += fmt.Sprintf("; lowest game speed %.0f%% in the minute to %s, at %s", 100*sp.World, sp.End.Format("15:04"), capText(sp))
 		}
 		out = append(out, f)
 	}
 	if clear > 0 || slowN > 0 {
 		sp := sps[deepest]
 		out = append(out, Finding{ID: "player_impact", Severity: "warning",
-			Text: fmt.Sprintf("players were likely to notice the server for %s (impact clear or worse%s); deepest dip %s at %s",
-				minutes(clear+slow), est, capText(sp), sp.End.Format("15:04"))})
+			Text: fmt.Sprintf("players were likely to notice the server for %s (impact clear or worse%s); deepest dip in the minute to %s: %s",
+				minutes(clear+slow), est, sp.End.Format("15:04"), capText(sp))})
 	}
 	return out
 }

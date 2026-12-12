@@ -20,9 +20,6 @@ const clientStutterMs = 100
 // clientLowFPS is the average frame rate below which a client minute counts as slow.
 const clientLowFPS = 30
 
-// clientSeries is how many reporting players get a line of their own in the charts; the rest share one.
-const clientSeries = 7
-
 // clientRow is one reporting player.
 type clientRow struct {
 	Alias     string
@@ -493,44 +490,26 @@ func (a *Analysis) jsonClients() *jsonClients {
 	return j
 }
 
-// clientTimeline adds the Client FPS chart and the stutter minutes as events.
+// clientTimeline adds the Client FPS chart and the stutter minutes as events. Every reporting player gets a line
+// of their own (pseudonym, never the session id), with the platform as its group: the page groups them by platform
+// on request and switches players and platforms on and off (Ben, 12 December 2026).
 func (a *Analysis) clientTimeline(tl *Timeline) {
 	cs := a.cl
 	if len(cs.Rows) == 0 {
 		return
 	}
-	// The first clientSeries players (A to G, the order of their first report) get a line of their own, so a
-	// colour always means the same player; the rest share one with their slowest value per minute.
-	other := map[int64]float64{}
-	for i, r := range cs.Rows {
+	for _, r := range cs.Rows {
 		var pts [][2]float64
 		for _, c := range r.Minutes {
-			if c.Time.IsZero() {
-				continue
+			if !c.Time.IsZero() {
+				pts = append(pts, [2]float64{float64(wall(c.Time)), c.FPS()})
 			}
-			t := wall(c.Time)
-			if i >= clientSeries {
-				m := t / 60000 * 60000
-				if v, ok := other[m]; !ok || c.FPS() < v {
-					other[m] = c.FPS()
-				}
-				continue
-			}
-			pts = append(pts, [2]float64{float64(t), c.FPS()})
 		}
 		if len(pts) > 0 {
+			name, _, _ := platInfo(r.Plat)
 			tl.Series = append(tl.Series, TSeries{ID: "client_" + strings.TrimPrefix(r.Alias, "player "), Chart: "clients",
-				Label: r.Alias + " (" + r.Plat + ")", Source: "Huginn", Points: thin(pts)})
+				Label: r.Alias + " (" + r.Plat + ")", Source: "Huginn", Group: name, Points: thin(pts)})
 		}
-	}
-	if len(other) > 0 {
-		var pts [][2]float64
-		for t, v := range other {
-			pts = append(pts, [2]float64{float64(t), v})
-		}
-		sort.Slice(pts, func(x, y int) bool { return pts[x][0] < pts[y][0] })
-		tl.Series = append(tl.Series, TSeries{ID: "client_other", Chart: "clients", Label: "other clients (slowest)",
-			Source: "Huginn", Points: thin(pts)})
 	}
 	for _, r := range cs.Rows {
 		for _, c := range r.Minutes {

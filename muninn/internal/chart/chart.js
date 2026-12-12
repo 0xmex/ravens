@@ -27,7 +27,38 @@
     client_A: 1, client_B: 2, client_C: 3, client_D: 4, client_E: 5, client_F: 6, client_G: 7, client_other: 8,
   };
   // A series' colour slot: fixed per id; a connection's round trip line (rtt_c<n>) by its index, so it keeps its colour.
-  const slot = (id) => SLOT[id] || (/^rtt_c(\d+)$/.test(id) ? (Number(id.slice(5)) % 8) + 1 : 1);
+  // A player's line beyond G (client_H, client_AB, ...) by the letters of the pseudonym; a platform group by its index.
+  function slot(id) {
+    if (SLOT[id]) return SLOT[id];
+    if (/^rtt_c(\d+)$/.test(id)) return (Number(id.slice(5)) % 8) + 1;
+    if (/^client_[A-Z]+$/.test(id)) {
+      let n = 0;
+      for (const ch of id.slice(7)) n = n * 26 + (ch.charCodeAt(0) - 64);
+      return ((n - 1) % 8) + 1;
+    }
+    if (/^grp_(\d+)$/.test(id)) return (Number(id.slice(4)) % 8) + 1;
+    return 1;
+  }
+  // groupSeries folds the lines of each group into one: per minute the median of its players.
+  function groupSeries(series, groups) {
+    return groups.map((g, i) => {
+      const members = series.filter((s) => s.group === g);
+      const byMin = new Map();
+      for (const s of members) for (const p of s.points) {
+        const m = Math.floor(p[0] / 60000) * 60000;
+        if (!byMin.has(m)) byMin.set(m, []);
+        byMin.get(m).push(p[1]);
+      }
+      const points = [...byMin.entries()].sort((a, b) => a[0] - b[0]).map(([m, vs]) => {
+        vs.sort((a, b) => a - b);
+        const mid = vs.length >> 1;
+        return [m + 30000, vs.length % 2 ? vs[mid] : (vs[mid - 1] + vs[mid]) / 2];
+      });
+      const n = members.length;
+      return { id: `grp_${i}`, chart: members[0] ? members[0].chart : "", label: `${g}: median of ${n} ${n === 1 ? "player" : "players"}`,
+        points, gap: gapOf(points) };
+    });
+  }
   const MANY = 8; // from this many series a panel lists them compactly and the tooltip shows the highest only
   const KINDS = [
     ["hitch", "Huginn hitch", 8],
@@ -159,7 +190,7 @@
     }
     const multiDay = new Date(tl.start).getUTCDate() !== new Date(tl.end).getUTCDate() || tl.end - tl.start > 86400000;
     const state = { t0: tl.start, t1: Math.max(tl.end, tl.start + 60000), kinds: new Set(), mod: "", minN: 0, lines: true,
-      hidden: new Set(), h: 200, scheme: savedScheme(opts.colors === "cb" ? "cb" : "rg") };
+      hidden: new Set(), h: 200, grouped: new Set(), offGroups: new Set(), scheme: savedScheme(opts.colors === "cb" ? "cb" : "rg") };
     const imp = tl.impact && tl.impact.spans && tl.impact.spans.length ? tl.impact : null;
     const impBands = new Set(imp ? imp.bands : []);
     for (const s of tl.series) s.gap = gapOf(s.points);
@@ -284,11 +315,35 @@
       }
 
       for (const c of tl.charts) {
-        const all = tl.series.filter((s) => s.chart === c.id);
+        const raw = tl.series.filter((s) => s.chart === c.id);
+        // lines with a group (players by platform): groups can be switched off, and folded into one line each
+        const groups = [...new Set(raw.map((s) => s.group).filter(Boolean))];
+        const grouped = groups.length > 0 && state.grouped.has(c.id);
+        const inGroup = raw.filter((s) => !s.group || !state.offGroups.has(s.group));
+        const all = grouped ? groupSeries(inGroup, groups.filter((g) => !state.offGroups.has(g))) : inGroup;
         const series = all.filter((s) => !state.hidden.has(s.id));
         const box = el("div", "rv-panel");
         const head = el("div", "rv-head");
         head.append(el("span", "rv-title", c.title), el("span", "rv-sub", `(${c.unit})`));
+        if (groups.length > 0) {
+          const gl = el("label", "rv-sub", "lines ");
+          const gs = el("select");
+          gs.add(new Option("each player", "", false, !grouped));
+          gs.add(new Option("median per platform", "1", false, grouped));
+          gs.addEventListener("change", () => { gs.value ? state.grouped.add(c.id) : state.grouped.delete(c.id); draw(); });
+          gl.append(gs);
+          head.append(gl);
+          for (const g of groups) {
+            const n = raw.filter((s) => s.group === g).length;
+            const off = state.offGroups.has(g);
+            const b = el("button", "rv-legend rv-toggle rv-platform" + (off ? " rv-off" : ""), `${g} (${n})`);
+            b.type = "button";
+            b.setAttribute("aria-pressed", String(!off));
+            b.title = off ? "show this platform" : "hide this platform";
+            b.addEventListener("click", () => { off ? state.offGroups.delete(g) : state.offGroups.add(g); draw(); });
+            head.append(b);
+          }
+        }
         if (all.length > 1) {
           // every line can be hidden and shown again; with many lines also all at once
           if (all.length >= MANY) {
@@ -378,12 +433,17 @@
         }
         if (banded && c.unit === "ms") {
           // frame-time thresholds, labelled, where they fit on the axis
-          for (const ln of imp.lines) {
+          // labels at the right end; one too close to the one above moves left of it
+          let lastY = -1e9, lastX = width - PAD_R - 4;
+          for (const ln of [...imp.lines].sort((p, q) => q.ms - p.ms)) {
             if (ln.ms > yTop) continue;
             plot.append(svg("line", { x1: PAD_L, x2: width - PAD_R, y1: y(ln.ms), y2: y(ln.ms) }, "rv-threshold"));
-            const t = svg("text", { x: width - PAD_R - 4, y: y(ln.ms) - 3, "text-anchor": "end" }, "rv-axis rv-threshlabel");
+            const lx = y(ln.ms) - lastY < 13 ? lastX : width - PAD_R - 4;
+            const t = svg("text", { x: lx, y: y(ln.ms) - 3, "text-anchor": "end" }, "rv-axis rv-threshlabel");
             t.textContent = ln.label;
             plot.append(t);
+            lastY = y(ln.ms);
+            lastX = lx - ln.label.length * 6.6 - 14;
           }
           const hidden = imp.lines.filter((ln) => ln.ms > yTop).map((ln) => ln.label);
           if (hidden.length) head.append(el("span", "rv-note", `above the axis: ${hidden.join(", ")}`));
