@@ -194,6 +194,25 @@ Serverstart neu.
 
 ## Was es dem Admin sagt
 
+![Muninns Diagramme für einen Beispielabend mit 30 Spielern: ein Server-Einbruch von 20:13 bis 20:19, bei dem die FPS aller Spieler mitfallen und der Hintergrund von Gelb nach Rot geht, und ein Einbruch nur der 13 PlayStation-Spieler um 20:31, während der Server flüssig läuft](player-chart.png)
+
+*Ein Beispielabend (erfundene Daten) mit 30 Spielern: 15 am PC (Steam), 13 auf PlayStation, 2 auf Xbox.*
+
+- **Ab 20:13 ist der Server überlastet.** Seine FPS fallen von 60 auf 7, und die FPS aller Spieler gehen mit
+  herunter.
+- **Der Hintergrund zeigt, wie stark die Spieler es merken:**
+  - Grün: gar nicht;
+  - Gelb: leicht;
+  - Orange: deutlich;
+  - Rot und schraffiert: Das Spiel selbst wird langsamer, weil die Frames des Servers länger als 100 ms dauern.
+- **Um 20:31 brechen nur die PlayStation-Spieler für zwei Minuten ein.** Der Server und die PC- und Xbox-Spieler
+  laufen derweil flüssig, und der Hintergrund bleibt grün. Die Ursache liegt bei den Konsolen, nicht beim Server.
+
+Ohne die Meldungen der Spieler sähe der Admin nur den Server-Einbruch um 20:13. Der Konsolen-Einbruch um 20:31 bliebe
+unsichtbar.
+
+Was die Meldungen sonst noch zeigen:
+
 - **Dein Spiel ruckelt, während der Server flüssig läuft:** Die Ursache liegt auf deiner Seite (Hardware,
   Einstellungen, Skripte von Mods auf dem Client). Der Admin kann es dir sagen oder sehen, dass eine Mod alle Spieler
   einer Plattform trifft.

@@ -94,6 +94,7 @@ const foot = `</main>
 var (
 	reCode = regexp.MustCompile("`([^`]+)`")
 	reBold = regexp.MustCompile(`\*\*([^*]+)\*\*`)
+	reImg  = regexp.MustCompile(`^!\[([^\]]*)\]\(([^)\s]+)\)$`)
 	reLink = regexp.MustCompile(`\[([^\]]+)\]\(([^)\s]+)\)`)
 	reURL  = regexp.MustCompile(`(^|[\s(])(https://[^\s)<]+[^\s)<.,;:])`)
 	reOL   = regexp.MustCompile(`^\d+\. `)
@@ -186,6 +187,12 @@ func Convert(md string) string {
 				out.WriteString(html.EscapeString(lines[i]) + "\n")
 			}
 			out.WriteString("</code></pre>\n")
+		case reImg.MatchString(t):
+			// an image on a line of its own; the file sits next to the page (build-web.sh copies it)
+			flushPara()
+			closeList()
+			m := reImg.FindStringSubmatch(t)
+			fmt.Fprintf(&out, "<p class=\"guide-img\"><img src=\"%s\" alt=\"%s\"></p>\n", html.EscapeString(m[2]), html.EscapeString(m[1]))
 		case t == "":
 			flushPara()
 			closeList()

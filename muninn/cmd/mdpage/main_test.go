@@ -9,7 +9,7 @@ import (
 func TestConvert(t *testing.T) {
 	md := "# Title\n\nText with `a<b>` and **bold**, see [ADMIN.md](ADMIN.md) and [here](#how-to-switch-it-on).\n\n" +
 		"- one\n  two\n- three\n\n1. first\n2. second\n\n| A | B |\n| --- | --- |\n| `x` | y |\n\n```\nHGN 1 <line>\n```\n" +
-		"## How to switch it on\n\nhttps://ravens-arma.github.io/ravens/ or [PLAYER.de.md](PLAYER.de.md#wie-anonym-ist-das).\n"
+		"![A chart](player-chart.png)\n\n## How to switch it on\n\nhttps://ravens-arma.github.io/ravens/ or [PLAYER.de.md](PLAYER.de.md#wie-anonym-ist-das).\n"
 	got := Convert(md)
 	for _, want := range []string{
 		`<h1 id="title">Title</h1>`,
@@ -20,6 +20,7 @@ func TestConvert(t *testing.T) {
 		"<tr><th>A</th><th>B</th></tr>", "<tr><td><code>x</code></td><td>y</td></tr>",
 		"<pre><code>HGN 1 &lt;line&gt;\n</code></pre>",
 		`<h2 id="how-to-switch-it-on">`,
+		`<p class="guide-img"><img src="player-chart.png" alt="A chart"></p>`,
 		`<a href="https://ravens-arma.github.io/ravens/">https://ravens-arma.github.io/ravens/</a>`,
 		`<a href="players.de.html#wie-anonym-ist-das">`,
 	} {

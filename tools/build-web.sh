@@ -28,5 +28,6 @@ grep -qF "muninn.wasm?v=$V" "$OUT/app.js" || { echo "build-web: muninn.wasm?v= n
 go run ./cmd/mdpage -lang en -title "Huginn for players – Muninn (Ravens)" "$REPO/docs/PLAYER.md" > "$OUT/players.html"
 go run ./cmd/mdpage -lang de -title "Huginn für Spieler – Muninn (Ravens)" "$REPO/docs/PLAYER.de.md" > "$OUT/players.de.html"
 sed -i "s|href=\"style.css\"|href=\"style.css?v=$V\"|" "$OUT/players.html" "$OUT/players.de.html"
+cp "$REPO/docs/player-chart.png" "$OUT/"
 GOOS=js GOARCH=wasm CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.commit=$COMMIT" -o "$OUT/muninn.wasm" ./cmd/muninn-web
 echo "built $OUT (commit $COMMIT), muninn.wasm $(sha256sum "$OUT/muninn.wasm" | cut -c1-64)"

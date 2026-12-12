@@ -327,3 +327,4 @@ footer p { margin: .25rem 0; overflow-wrap: anywhere; }
 .guide th, .guide td { text-align: left; vertical-align: top; padding: .35rem .6rem; border-bottom: 1px solid var(--line); }
 .guide th { color: var(--muted); font-weight: 600; }
 .guide li { margin: .2rem 0; }
+.guide-img img { max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }

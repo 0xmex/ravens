@@ -186,6 +186,24 @@ either: the number starts again with every server start.
 
 ## What it tells the admin
 
+![Muninn's charts for an example evening with 30 players: a server dip at 20:13 to 20:19 with every player's FPS going down and a yellow to red background, and a dip of the 13 PlayStation players alone at 20:31 while the server runs smoothly](player-chart.png)
+
+*An example evening (made-up data) with 30 players: 15 on PC (Steam), 13 on PlayStation, 2 on Xbox.*
+
+- **From 20:13 the server is overloaded.** Its FPS fall from 60 to 7, and every player's FPS go down with it.
+- **The background shows how much the players feel it:**
+  - green: nothing;
+  - yellow: slight;
+  - orange: clear;
+  - red and hatched: the game itself slows down, because the server's frames take longer than 100 ms.
+- **At 20:31 only the PlayStation players drop for two minutes.** The server and the PC and Xbox players run smoothly
+  meanwhile, and the background stays green. The cause is on the consoles' side, not the server.
+
+Without the players' reports, the admin would see only the server's dip at 20:13. The console dip at 20:31 would stay
+invisible.
+
+What else the reports tell:
+
 - **Your game stutters while the server runs smoothly:** the cause is on your side (hardware, settings, client-side
   mod scripts). The admin can tell you, or see that a mod hits all players of one platform.
 - **Your game and the server stutter together:** the server is the cause, and the admin has to act.
