@@ -11,6 +11,13 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+## [Muninn 0.11.27] - 2026-12-12 (Spieler-Anleitung)
+
+### Neu
+- Die Webseite hat die Anleitung für Spieler, auf Englisch und Deutsch (players.html, players.de.html, aus
+  docs/PLAYER.md): warum Admins fragen, was das Spiel sendet, was es kostet, wie anonym es ist, und jede
+  Spielerzeile im Log, mit einem Beispieldiagramm in Hell und Dunkel.
+
 ### Geändert
 - Diagramme: hellere Auswirkungsfarben im Dark Mode, damit "slight" und "clear" auf dunklem Grund unterscheidbar bleiben.
 

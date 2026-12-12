@@ -11,6 +11,13 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+## [Muninn 0.11.27] - 2026-12-12 (player guide)
+
+### Added
+- The web page has the guide for players, in English and German (players.html, players.de.html, from
+  docs/PLAYER.md): why admins ask, what the game sends, what it costs, how anonymous it is, and every player line
+  in the log, with an example chart in light and dark.
+
 ### Changed
 - Charts: brighter impact colours in dark mode, so "slight" and "clear" stay apart on the dark background.
 

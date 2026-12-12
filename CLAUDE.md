@@ -215,7 +215,8 @@
 - Muninn 0.11.26 and Huginn 1.9.1 (12 December 2026, Ben wanted them the same day): impact on players as the
   charts' background (Huginn's `t33/t50/t100/world/ai`, Muninn `internal/report/impact.go`), colour schemes,
   platform toggles, client logs, findings `game_slowed`/`player_impact`, and the `-read`/`-only` change.
-- Next: Muninn 0.11.27 with `muninn bisect` (docs/DESIGN.md "Plan: `muninn bisect`") and the rest planned there
+- Muninn 0.11.27 (12 December 2026): the player guide on the page and brighter dark-mode impact colours.
+- Next: Muninn 0.11.28 with `muninn bisect` (docs/DESIGN.md "Plan: `muninn bisect`") and the rest planned there
   (Ben, 10 December 2026, not started): mod folders from the log's CLI Params, `initcost -add`, percent next to
   functions/types, `-h`/`--help`, the not-started-server fixes, and ravens-data's retry and self-starting runs.
 - Huginn 1.9.2 (Ben, 12 December 2026): the same session number for a player after a rejoin (DESIGN.md "Plan: Huginn

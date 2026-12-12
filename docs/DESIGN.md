@@ -623,11 +623,11 @@ only there.
 - The documentation warns: a measurement starts the server several times and costs CPU and memory; on the live
   server's machine only outside play time and on other ports.
 
-## Plan: `muninn bisect` (9 December 2026, next: Muninn 0.11.27)
+## Plan: `muninn bisect` (9 December 2026, next: Muninn 0.11.28)
 
 Ben's idea: find the mod behind a log message by splitting the modset, instead of by hand. It goes out with Muninn
-0.11.27. Ben released 0.11.26 on 12 December 2026 without it, with the player-impact background, the platform
-toggles, client logs and the `-read` change of `eaa7126`; the rest of this plan moved to 0.11.27.
+0.11.28. Ben released 0.11.26 on 12 December 2026 without it, with the player-impact background, the platform
+toggles, client logs and the `-read` change of `eaa7126`; the rest of this plan moved to 0.11.28 (0.11.27 was the player guide).
 
 - `muninn bisect -config server.json -match "<text>"` (or `-mods`, `-regex`); the match is a text, script path or
   identifier, searched in console.log, script.log and error.log of each start.
@@ -655,7 +655,7 @@ toggles, client logs and the `-read` change of `eaa7126`; the rest of this plan 
   same mods start locally and in other CI groups. Retry the full start (after a pause) before giving up, and keep the
   server's console log of a failed start in the artifact so the cause can be seen.
 
-### Also in 0.11.27 (Ben, 10 December 2026, from the Quartermaster session's feedback; moved from 0.11.26)
+### Also in 0.11.28 (Ben, 10 December 2026, from the Quartermaster session's feedback; moved from 0.11.26)
 
 Planned, not started. Source: the QM session's notes (testdata/feedback-from-qm-2026-12-09.md, not in Git) and its
 test-run analyses.
@@ -757,7 +757,7 @@ test-run analyses.
   the page, findings), also its share of the vanilla room, e.g. "121 functions/types (2.66 %)".
 - **`-h`, `-help`, `--help`** print the usage (top level and every subcommand) and exit 0 instead of
   "unknown option".
-- Later, not 0.11.27: when a client is kicked for a script checksum mismatch, hint at mods loaded unpacked on a
+- Later, not 0.11.28: when a client is kicked for a script checksum mismatch, hint at mods loaded unpacked on a
   Linux server whose script folder differs in case (`Scripts/` against `scripts/`); seen with QM and Bacon.
 - Effort with `bisect`: about one day, plus "Add a mod" on the page.
 
