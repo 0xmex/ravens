@@ -94,6 +94,7 @@ const foot = `</main>
 var (
 	reCode = regexp.MustCompile("`([^`]+)`")
 	reBold = regexp.MustCompile(`\*\*([^*]+)\*\*`)
+	reEm   = regexp.MustCompile(`(^|[\s(])\*([^*\s][^*]*[^*\s]|[^*\s])\*`)
 	reImg  = regexp.MustCompile(`^!\[([^\]]*)\]\(([^)\s]+)\)$`)
 	reLink = regexp.MustCompile(`\[([^\]]+)\]\(([^)\s]+)\)`)
 	reURL  = regexp.MustCompile(`(^|[\s(])(https://[^\s)<]+[^\s)<.,;:])`)
@@ -109,6 +110,7 @@ func inline(s string) string {
 	})
 	s = html.EscapeString(s)
 	s = reBold.ReplaceAllString(s, "<strong>$1</strong>")
+	s = reEm.ReplaceAllString(s, "$1<em>$2</em>")
 	s = reLink.ReplaceAllStringFunc(s, func(m string) string {
 		p := reLink.FindStringSubmatch(m)
 		return `<a href="` + href(html.UnescapeString(p[2])) + `">` + p[1] + `</a>`
@@ -187,6 +189,18 @@ func Convert(md string) string {
 				out.WriteString(html.EscapeString(lines[i]) + "\n")
 			}
 			out.WriteString("</code></pre>\n")
+		case strings.HasPrefix(t, "<picture"):
+			// light and dark picture (GitHub's way); the guides are ours, so the block goes through as it is
+			flushPara()
+			closeList()
+			out.WriteString("<p class=\"guide-img\">")
+			for ; i < len(lines); i++ {
+				out.WriteString(strings.TrimSpace(lines[i]))
+				if strings.HasPrefix(strings.TrimSpace(lines[i]), "</picture>") {
+					break
+				}
+			}
+			out.WriteString("</p>\n")
 		case reImg.MatchString(t):
 			// an image on a line of its own; the file sits next to the page (build-web.sh copies it)
 			flushPara()

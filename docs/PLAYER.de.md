@@ -194,7 +194,10 @@ Serverstart neu.
 
 ## Was es dem Admin sagt
 
-![Muninns Diagramme für einen Beispielabend mit 30 Spielern: ein Server-Einbruch von 20:13 bis 20:19, bei dem die FPS aller Spieler mitfallen und der Hintergrund von Gelb nach Rot geht, und ein Einbruch nur der 13 PlayStation-Spieler um 20:31, während der Server flüssig läuft](player-chart.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="player-chart-dark.png">
+  <img src="player-chart.png" alt="Muninns Diagramme für einen Beispielabend mit 30 Spielern: ein Server-Einbruch von 20:13 bis 20:19, bei dem die FPS aller Spieler mitfallen und der Hintergrund von Gelb nach Rot geht, und ein Einbruch nur der 13 PlayStation-Spieler um 20:31, während der Server flüssig läuft">
+</picture>
 
 *Ein Beispielabend (erfundene Daten) mit 30 Spielern: 15 am PC (Steam), 13 auf PlayStation, 2 auf Xbox.*
 

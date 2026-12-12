@@ -6,7 +6,8 @@ No real data.
 Render the picture again:
   python3 tools/demo-player-chart.py /tmp/demo/console.log
   muninn -n -chart -o /tmp/demo /tmp/demo/console.log
-  then screenshot chart.html with headless Brave (1400x1085), showing only Server FPS, Client FPS and Frame time.
+  then screenshot chart.html with headless Brave (1400x1085), showing only Server FPS, Client FPS and Frame time;
+  once more with --force-dark-mode --blink-settings=preferredColorScheme=0 for docs/player-chart-dark.png.
 """
 import datetime
 import random

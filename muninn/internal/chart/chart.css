@@ -113,9 +113,13 @@
 .rv-threshold { stroke: var(--rv-ink-2); stroke-width: 1; stroke-dasharray: 4 4; opacity: .7; }
 .rv-threshlabel { font-size: 10.5px; }
 @media (prefers-color-scheme: dark) {
-  .rv-imp.rg.l0 { fill-opacity: .12; } .rv-imp.rg.l1 { fill-opacity: .20; }
-  .rv-imp.rg.l2 { fill-opacity: .24; } .rv-imp.rg.l3 { fill-opacity: .28; }
-  .rv-imp.cb.l1 { fill: #9887ef; fill-opacity: .14; } .rv-imp.cb.l2 { fill: #9887ef; fill-opacity: .26; }
-  .rv-imp.cb.l3 { fill: #9887ef; fill-opacity: .42; }
+  /* brighter steps on the dark surface, so slight and clear stay apart (Ben, 12 December 2026) */
+  .rv-imp.rg.l0 { fill: #3ccb68; fill-opacity: .08; background: rgba(60, 203, 104, .22); }
+  .rv-imp.rg.l1 { fill: #ffd84a; fill-opacity: .34; background: rgba(255, 216, 74, .45); }
+  .rv-imp.rg.l2 { fill: #ff8f4d; fill-opacity: .40; background: rgba(255, 143, 77, .55); }
+  .rv-imp.rg.l3 { fill: #ff5c5c; fill-opacity: .48; background: rgba(255, 92, 92, .7); }
+  .rv-imp.cb.l1 { fill: #b3a6ff; fill-opacity: .16; background: rgba(179, 166, 255, .25); }
+  .rv-imp.cb.l2 { fill: #b3a6ff; fill-opacity: .30; background: rgba(179, 166, 255, .45); }
+  .rv-imp.cb.l3 { fill: #b3a6ff; fill-opacity: .46; background: rgba(179, 166, 255, .7); }
 }
 .rv-platform { font-weight: 600; }

@@ -186,7 +186,10 @@ either: the number starts again with every server start.
 
 ## What it tells the admin
 
-![Muninn's charts for an example evening with 30 players: a server dip at 20:13 to 20:19 with every player's FPS going down and a yellow to red background, and a dip of the 13 PlayStation players alone at 20:31 while the server runs smoothly](player-chart.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="player-chart-dark.png">
+  <img src="player-chart.png" alt="Muninn's charts for an example evening with 30 players: a server dip at 20:13 to 20:19 with every player's FPS going down and a yellow to red background, and a dip of the 13 PlayStation players alone at 20:31 while the server runs smoothly">
+</picture>
 
 *An example evening (made-up data) with 30 players: 15 on PC (Steam), 13 on PlayStation, 2 on Xbox.*
 

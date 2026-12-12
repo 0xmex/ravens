@@ -11,6 +11,9 @@ Englische Fassung: [CHANGELOG.md](CHANGELOG.md).
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Diagramme: hellere Auswirkungsfarben im Dark Mode, damit "slight" und "clear" auf dunklem Grund unterscheidbar bleiben.
+
 ## [Huginn 1.9.1] - 2026-12-12 (Auswirkungsfelder)
 
 ### Neu

@@ -11,6 +11,9 @@ German version: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [Unreleased]
 
+### Changed
+- Charts: brighter impact colours in dark mode, so "slight" and "clear" stay apart on the dark background.
+
 ## [Huginn 1.9.1] - 2026-12-12 (impact fields)
 
 ### Added
