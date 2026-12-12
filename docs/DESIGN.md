@@ -710,10 +710,22 @@ test-run analyses.
   say it is an estimate. Huginn (next Huginn release, separate from Muninn 0.11.26): the minute line gets the
   world time that passed (`BaseWorld.GetWorldTime()` against `System.GetTickCount()`, both used by the lab mod
   `LAB_FpsLab.c`), e.g. `world=0.70`.
-- **Check the "-maxFPS 60 to 120 (Bohemia recommends)" wording** in advice.go and docs/ADMIN.md: the lab could not
-  reach the BI wiki to confirm it is Bohemia's words. Either cite the source or say what the lab measured: above
-  120 costs CPU only (60: 171 CPU seconds, uncapped: 512, same AI progress), and a cap does not protect a server
-  under load (it is below the cap then).
+- **Game time and -maxFPS together** (Ben, 12 December 2026): the slow-game-time finding and the -maxFPS findings
+  are shown in context: for the minutes the game ran slow, say the server's FPS against its cap ("6.9 FPS against
+  -maxFPS 60: the server was far below its cap, the cap played no part; the load did"), and the cap findings
+  mention the deepest dips of the session (lowest FPS and how long), so an admin sees whether a dip reached the
+  range where the game slows (below 10 FPS) or players feel it (below about 30).
+- **The -maxFPS advice waits for a test** (Ben, 12 December 2026). Ben's experience on the FschJgRgt server (the
+  A400M mod, later load tests): with a high cap, dips under load stayed at 50-70/100 FPS instead of falling to 30 or
+  below. The lab did not refute that: its load was a fixed time per frame (busy waiting N ms), which by design cannot
+  show the two open effects, the CPU clock (at a low cap the CPU clocks down, and a spike meets a slower core) and
+  per-frame queues. Before changing advice.go and docs/ADMIN.md ("Bohemia recommends 60 to 120", source not found):
+  1. Lab test with fixed work per frame instead of fixed time (the open item of the lab), cap 60 against 120 against
+     360/none, same work, the CPU governor and clock logged; compare the FPS during the dips.
+  2. If available, the FschJgRgt logs around the A400M dips (with Huginn): lowest FPS and how long, against the cap.
+  Then word the advice by the result: either "a higher cap softens dips (CPU clock)" with the measured numbers and a
+  note on the CPU cost (lab: 171 against 512 CPU seconds), or "above 120 costs CPU only". Cite Bohemia only with a
+  source.
 - **Percent next to functions/types**: everywhere a function/type count stands against the room (initcost, `-local`,
   the page, findings), also its share of the vanilla room, e.g. "121 functions/types (2.66 %)".
 - **`-h`, `-help`, `--help`** print the usage (top level and every subcommand) and exit 0 instead of
